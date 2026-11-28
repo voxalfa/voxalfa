@@ -846,27 +846,9 @@ fn build_header(data: &FinalOutput) -> HeaderView {
     let description = data.header.get_metadata(|m| &m.description).cloned();
     let language = data.header.get_metadata(|m| &m.language).cloned();
 
-    let authors = data
-        .header
-        .get_metadata(|m| &m.author)
-        .map(|author| {
-            author
-                .iter()
-                .map(|item| item.value.clone())
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
-
-    let composers = data
-        .header
-        .get_metadata(|m| &m.composer)
-        .map(|composer| {
-            composer
-                .iter()
-                .map(|item| item.value.clone())
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
+    let authors = data.header.collect_meta_list(|m| &m.author);
+    let composers = data.header.collect_meta_list(|m| &m.composer);
+    let arrangers = data.header.collect_meta_list(|m| &m.arranger);
 
     let key = data.header.get_params(|p| &p.key).map(|key| key_text(*key));
 
@@ -898,6 +880,7 @@ fn build_header(data: &FinalOutput) -> HeaderView {
         title,
         authors,
         composers,
+        arrangers,
         language,
         description,
         key,

@@ -204,8 +204,8 @@ impl FaceRole {
             "note-text" | "octave-text" | "divider-text" => Self::SOLFA,
             "lyrics-text" => Self::LYRIC,
             "title-text" | "key-text" | "key-label" | "jump-label" | "volta-label" => Self::TEXT_B,
-            "author-text" | "composer-text" | "time-text" | "meter-text" | "footer-text"
-            | "time-label" => Self::TEXT,
+            "author-text" | "composer-text" | "arranger-text" | "time-text" | "meter-text"
+            | "footer-text" | "time-label" => Self::TEXT,
             "mark-label" | "tempo-label" => Self::SERIF_I,
             "bpm-label" => Self::SERIF,
             "dynamic-label" => Self::SERIF_BI,
@@ -236,11 +236,8 @@ pub fn default_font_style(element: &str) -> Option<(u16, bool, FontStretch)> {
     FaceRole::for_element(element).map(|role| (role.weight, role.italic, role.stretch))
 }
 
-pub fn default_font_face(
-    element: &str,
-) -> Option<(&'static str, u16, bool, FontStretch)> {
-    FaceRole::for_element(element)
-        .map(|role| (role.family, role.weight, role.italic, role.stretch))
+pub fn default_font_face(element: &str) -> Option<(&'static str, u16, bool, FontStretch)> {
+    FaceRole::for_element(element).map(|role| (role.family, role.weight, role.italic, role.stretch))
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -371,6 +368,7 @@ pub struct TextFonts {
     pub lyric: FontMetrics,
     pub title: FontMetrics,
     pub author: FontMetrics,
+    pub arranger: FontMetrics,
     pub composer: FontMetrics,
     pub header: FontMetrics,
     pub header_row: FontMetrics,
@@ -439,6 +437,7 @@ impl TextFonts {
             title: builder.metric(FaceRole::TEXT_B, opts.title_font_size, &styles.title)?,
             author: builder.metric(FaceRole::TEXT, opts.name_font_size, &styles.author)?,
             composer: builder.metric(FaceRole::TEXT, opts.name_font_size, &styles.composer)?,
+            arranger: builder.metric(FaceRole::TEXT, opts.name_font_size, &styles.arranger)?,
             header: builder.metric(FaceRole::TEXT, meta, &styles.header)?,
             header_row: builder.metric(FaceRole::TEXT, meta, &styles.header_row)?,
             key: builder.metric(FaceRole::TEXT_B, opts.marker_font_size, &styles.key)?,

@@ -19,6 +19,7 @@ pub struct HeaderView {
     pub title: Option<String>,
     pub authors: Vec<String>,
     pub composers: Vec<String>,
+    pub arrangers: Vec<String>,
     pub language: Option<String>,
     pub description: Option<String>,
     pub key: Option<String>,

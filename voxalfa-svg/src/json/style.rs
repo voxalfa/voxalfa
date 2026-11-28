@@ -143,7 +143,7 @@ fn default_font_size(name: &str, options: &RenderOptions) -> f32 {
         "octave-text" => options.octave_font_size,
         "lyrics-text" => options.lyric_font_size,
         "title-text" => options.title_font_size,
-        "author-text" | "composer-text" => options.name_font_size,
+        "author-text" | "composer-text" | "aranger-text" => options.name_font_size,
         "header-text" | "header-row" | "meter-text" => options.meta_font_size,
         "footer-text" => options.footer_font_size,
         _ => options.marker_font_size,

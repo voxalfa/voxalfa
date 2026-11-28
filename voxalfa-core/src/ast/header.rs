@@ -39,6 +39,16 @@ impl Header {
     {
         func(&self.params).as_ref().map(|f| &f.value)
     }
+
+    pub fn collect_meta_list<F, T>(&self, f: F) -> Vec<T>
+    where
+        T: Clone,
+        F: Fn(&HeaderMetadata) -> &Option<SymbolRef<Vec<SymbolRef<T>>>>,
+    {
+        self.get_metadata(f)
+            .map(|v| v.iter().map(|s| s.value.clone()).collect())
+            .unwrap_or_default()
+    }
 }
 
 #[derive(Debug, Default)]
@@ -46,6 +56,7 @@ pub struct HeaderMetadata {
     pub title: Field<String>,
     pub author: Field<List<String>>,
     pub composer: Field<List<String>>,
+    pub arranger: Field<List<String>>,
     pub verses: Field<usize>,
     pub meter: Field<List<usize>>,
     pub description: Field<String>,
@@ -60,6 +71,7 @@ impl FieldAssign for HeaderMetadata {
             "title" => context.assign_field(data, &mut self.title),
             "author" => context.assign_field(data, &mut self.author),
             "composer" => context.assign_field(data, &mut self.composer),
+            "arranger" => context.assign_field(data, &mut self.arranger),
             "verses" => context.assign_field(data, &mut self.verses),
             "meter" => context.assign_field(data, &mut self.meter),
             "description" => context.assign_field(data, &mut self.description),

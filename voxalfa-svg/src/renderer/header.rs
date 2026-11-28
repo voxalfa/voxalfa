@@ -51,6 +51,7 @@ macro_rules! impl_header_styles {
 impl_header_styles! {
     "title-text" => (text.title, title),
     "author-text" => (text.author, author),
+    "arranger-text" => (text.arranger, author),
     "composer-text" => (text.composer, composer),
     "header-text" => (text.header, header),
     "header-row" => (text.header_row, header_row),
@@ -292,7 +293,7 @@ impl<'a> HeaderRows<'a> {
                 if let Some((index, style)) = &previous
                     && *index != segment.id
                 {
-                    x += style.element.gap_to(&segment.style.element);
+                    x += style.element.gap_to(segment.style.element);
                 }
 
                 let segment_width = segment.style.font.width(&segment.text);
@@ -328,7 +329,7 @@ impl<'a> HeaderRows<'a> {
         if previous.id == current.id {
             0.0
         } else {
-            previous.style.element.gap_to(&current.style.element)
+            previous.style.element.gap_to(current.style.element)
         }
     }
 
@@ -422,6 +423,7 @@ impl<'a> HeaderRows<'a> {
             HeaderField::Title => self.header.title.clone().unwrap_or_default(),
             HeaderField::Author => self.header.authors.join(", "),
             HeaderField::Composer => self.header.composers.join(", "),
+            HeaderField::Arranger => self.header.arrangers.join(", "),
             HeaderField::Key => self.format_key(),
             HeaderField::Time => self.header.time.clone().unwrap_or_default(),
             HeaderField::Tempo => self.header.tempo.clone().unwrap_or_default(),
@@ -591,6 +593,14 @@ fn default_rows(is_bpm: bool) -> Vec<HeaderRowDirective> {
                 "composer-text",
             )])),
             style: Some("header-row".to_string()),
+        },
+        HeaderRowDirective {
+            right: Some(cell_parts(&[(
+                field(HeaderField::Arranger),
+                "arranger-text",
+            )])),
+            style: Some("header-row".to_string()),
+            ..Default::default()
         },
         HeaderRowDirective {
             left: Some(cell_parts(&[

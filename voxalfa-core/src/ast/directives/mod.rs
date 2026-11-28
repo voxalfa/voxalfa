@@ -23,6 +23,7 @@ pub const STYLE_ELEMENTS: &[&str] = &[
     "title-text",
     "author-text",
     "composer-text",
+    "arranger-text",
     "header-text",
     "header-row",
     "key-text",

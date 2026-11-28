@@ -30,6 +30,7 @@ pub struct HeaderMetadataDump {
     pub title: Option<String>,
     pub authors: Vec<String>,
     pub composers: Vec<String>,
+    pub arrangers: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub verses: Option<usize>,
     pub meter: Vec<usize>,
@@ -179,33 +180,18 @@ fn dump_metadata(header: &Header) -> HeaderMetadataDump {
 
     HeaderMetadataDump {
         title: metadata.title.as_ref().map(|value| value.value.clone()),
-        authors: metadata
-            .author
-            .as_ref()
-            .map(|list| list.value.iter().map(|item| item.value.clone()).collect())
-            .unwrap_or_default(),
-        composers: metadata
-            .composer
-            .as_ref()
-            .map(|list| list.value.iter().map(|item| item.value.clone()).collect())
-            .unwrap_or_default(),
+        authors: header.collect_meta_list(|m| &m.author),
+        composers: header.collect_meta_list(|m| &m.composer),
+        arrangers: header.collect_meta_list(|m| &m.arranger),
         verses: metadata.verses.as_ref().map(|value| value.value),
-        meter: metadata
-            .meter
-            .as_ref()
-            .map(|list| list.value.iter().map(|item| item.value).collect())
-            .unwrap_or_default(),
+        meter: header.collect_meta_list(|m| &m.meter),
         description: metadata
             .description
             .as_ref()
             .map(|value| value.value.clone()),
         release: metadata.release.as_ref().map(|value| value.value),
         language: metadata.language.as_ref().map(|value| value.value.clone()),
-        tags: metadata
-            .tags
-            .as_ref()
-            .map(|list| list.value.iter().map(|item| item.value.clone()).collect())
-            .unwrap_or_default(),
+        tags: header.collect_meta_list(|m| &m.tags),
     }
 }
 
@@ -379,6 +365,7 @@ fn header_field_name(field: HeaderField) -> &'static str {
         HeaderField::Title => "title",
         HeaderField::Author => "author",
         HeaderField::Composer => "composer",
+        HeaderField::Arranger => "arranger",
         HeaderField::Key => "key",
         HeaderField::Time => "time",
         HeaderField::Tempo => "tempo",

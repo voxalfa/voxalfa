@@ -175,6 +175,7 @@ define_element_styles! {
     "title-text" => title,
     "author-text" => author,
     "composer-text" => composer,
+    "arranger-text" => arranger,
     "header-text" => header,
     "header-row" => header_row,
     "key-text" => key,
