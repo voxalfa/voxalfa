@@ -26,6 +26,12 @@ pub const HEADER_PARAMS: &[ParamSpec] = &[
         doc: "Header metadata field listing composer(s) of the piece.",
     },
     ParamSpec {
+        name: "arranger",
+        type_str: "{string...}",
+        snippet: "arranger={\"${1:value}\"}",
+        doc: "Header metadata field listing arranger(s) of the piece.",
+    },
+    ParamSpec {
         name: "verses",
         type_str: "integer",
         snippet: "verses={${1:1}}",
