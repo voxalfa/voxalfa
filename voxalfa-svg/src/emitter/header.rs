@@ -1,6 +1,6 @@
 use crate::{error::Result, options::RenderOptions, renderer::header::HeaderLayout};
 
-use super::primitives::emit_text;
+use super::primitives::{Text, emit_text};
 
 pub fn emit_header(
     svg: &mut String,
@@ -9,14 +9,16 @@ pub fn emit_header(
     offset_y: f32,
 ) -> Result<()> {
     for line in &header.lines {
-        emit_text(
-            svg,
-            line.x,
-            options.page_margin.top + offset_y + line.y,
-            &line.text,
-            &line.class,
-            line.anchor.as_str(),
-        )?;
+        let text = Text {
+            x: line.x,
+            y: options.page_margin.top + offset_y + line.y,
+            text: &line.text,
+            class: &line.class,
+            anchor: line.anchor.as_str(),
+            underline: line.underline,
+        };
+
+        emit_text(svg, &text)?;
     }
 
     Ok(())

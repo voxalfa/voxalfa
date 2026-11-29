@@ -130,8 +130,7 @@ fn emit_symbol_styles(svg: &mut String, fonts: &Fonts) -> Result<()> {
 
     .underline {{
       stroke: #222222;
-      stroke-width: {underline};
-      stroke-linecap: round;
+      stroke-linecap: butt;
     }}
 
     .touch-fill {{
@@ -156,7 +155,6 @@ fn emit_symbol_styles(svg: &mut String, fonts: &Fonts) -> Result<()> {
         barline = fonts.text.note.size() * BARLINE_STROKE_WIDTH,
         brace = fonts.text.note.size() * BARLINE_STROKE_WIDTH,
         accent = fonts.text.note.size() * ACCENT_STROKE_WIDTH,
-        underline = fonts.text.note.size() * UNDERLINE_STROKE_WIDTH,
     )?;
 
     Ok(())

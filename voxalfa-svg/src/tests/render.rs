@@ -708,6 +708,62 @@ fn test_element_fonts() {
 }
 
 #[test]
+fn test_underline_thickness() {
+    let output = analyze(
+        r#"
+;; @style name="note-text" | underline={3}
+;; @style name="lyrics-text" | underline={4}
+
+[#] verses={1}
+
+[$] key={C} | time={4,4} | tempo={100} | voices={S}
+
+---
+
+[S] |`d :r !m :f` ||
+
+[1] `do re mi fa`
+"#,
+    );
+
+    let svg = render(&output).unwrap();
+
+    assert!(svg.contains(r#"class="underline" stroke-width="3.00""#));
+    assert!(svg.contains(r#"class="underline" stroke-width="4.00""#));
+}
+
+#[test]
+fn test_text_underline() {
+    let output = analyze(
+        r#"
+;; @style name="title-text" | underline={2}
+;; @style name="key-label" | underline={3}
+
+[#] title="Underlined"
+
+[$] key={C} | time={4,4} | tempo={100} | voices={S}
+
+---
+
+[S] |d :r !m :f ||
+
+--
+
+[$] key={G}
+
+[S] |d :r !m :f ||
+"#,
+    );
+
+    let svg = render(&output).unwrap();
+
+    assert!(svg.contains(r#"class="title-text">Underlined</text>"#));
+    assert!(svg.contains(r#"class="underline" stroke-width="2.00""#));
+    assert!(svg.contains(r#"class="key-label">"#));
+    assert!(svg.contains(r#"class="underline" stroke-width="3.00""#));
+}
+
+#[test]
 fn test_element_colors() {
     let output = analyze(
         r##"

@@ -300,3 +300,10 @@ impl TextAnchor {
         }
     }
 }
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct TextUnderline {
+    pub width: f32,
+    pub thickness: f32,
+    pub offset: f32,
+}

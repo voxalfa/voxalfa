@@ -9,6 +9,7 @@ use voxalfa_core::{
 use crate::{
     RenderOptions,
     fonts::{TEXT_FAMILY, default_font_face},
+    renderer::constants::DEFAULT_UNDERLINE_THICKNESS,
 };
 
 #[derive(Debug, Clone, Serialize)]
@@ -53,6 +54,7 @@ pub struct ElementStyle {
     pub font_stretch: String,
     pub font_style: String,
     pub color: Option<String>,
+    pub underline: Option<f32>,
     pub margin: Edges,
     pub padding: Edges,
 }
@@ -132,6 +134,10 @@ fn resolve_style(name: &str, options: &RenderOptions) -> Option<ElementStyle> {
             "normal".to_string()
         },
         color: style.color.clone(),
+        underline: style.underline.or_else(|| match name {
+            "note-text" | "lyrics-text" => Some(DEFAULT_UNDERLINE_THICKNESS),
+            _ => None,
+        }),
         margin: edges(style.margin),
         padding: edges(style.padding),
     })

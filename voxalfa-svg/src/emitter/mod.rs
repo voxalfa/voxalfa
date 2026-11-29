@@ -24,6 +24,7 @@ use crate::{
 
 use defs::emit_defs;
 use header::emit_header;
+use primitives::{Text, emit_text};
 use systems::{SystemPlacement, emit_system};
 
 const INITIAL_SVG_CAPACITY: usize = 32 * 1024;
@@ -122,12 +123,18 @@ pub fn render_pages(
             let x = options.page.width / 2.0 + (style.left() - style.right()) / 2.0;
             let y = options.page.height - options.page_margin.bottom / 2.0 - style.bottom()
                 + style.top();
+            let label = (page_id + 1).to_string();
 
-            writeln!(
-                svg,
-                r#"<text x="{x:.2}" y="{y:.2}" text-anchor="middle" class="footer-text">{}</text>"#,
-                page_id + 1,
-            )?;
+            let text = Text {
+                x,
+                y,
+                text: &label,
+                class: "footer-text",
+                anchor: "middle",
+                underline: fonts.text.footer.underline(style, &label),
+            };
+
+            emit_text(&mut svg, &text)?;
         }
 
         writeln!(svg, "</svg>")?;

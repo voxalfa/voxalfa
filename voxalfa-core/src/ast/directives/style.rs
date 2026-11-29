@@ -97,6 +97,7 @@ pub struct ElementStyle {
     pub font_stretch: Option<FontStretch>,
     pub italic: Option<bool>,
     pub color: Option<String>,
+    pub underline: Option<f32>,
     pub margin: EdgeValues,
     pub padding: EdgeValues,
 }
@@ -140,6 +141,10 @@ impl ElementStyle {
         self.font_size.unwrap_or(default)
     }
 
+    pub fn underline(&self, default: f32) -> f32 {
+        self.underline.unwrap_or(default)
+    }
+
     pub fn merge(&mut self, patch: &Self) {
         merge_option(&mut self.font_family, &patch.font_family);
         merge_option(&mut self.font_size, &patch.font_size);
@@ -147,6 +152,7 @@ impl ElementStyle {
         merge_option(&mut self.font_stretch, &patch.font_stretch);
         merge_option(&mut self.italic, &patch.italic);
         merge_option(&mut self.color, &patch.color);
+        merge_option(&mut self.underline, &patch.underline);
         self.margin.merge(&patch.margin);
         self.padding.merge(&patch.padding);
     }
@@ -346,6 +352,15 @@ pub fn parse_style(
                 let color = context.parse_node::<String>(value_node, scope_id)?;
 
                 style.color = Some(color);
+            }
+            "underline" => {
+                let width = context.parse_node::<f32>(value_node, scope_id)?;
+
+                if !width.is_finite() || width <= 0.0 {
+                    invalid_directive(context, key_node.range(), "style", "non-positive value");
+                } else {
+                    style.underline = Some(width);
+                }
             }
             _ => apply_box_modifier(
                 context,

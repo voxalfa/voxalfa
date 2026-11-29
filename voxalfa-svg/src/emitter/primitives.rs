@@ -5,7 +5,7 @@ use voxalfa_core::data_types::Touch;
 use crate::{
     error::Result,
     fonts::Fonts,
-    model::MarkerGlyph,
+    model::{MarkerGlyph, TextUnderline},
     symbols::{
         FERMATA_GROUP, FERMATA_HEIGHT, FERMATA_WIDTH, MARCATO_HEIGHT, MARCATO_PATH, MARCATO_WIDTH,
         SEGNO_HEIGHT_SCALE, SEGNO_PATH, SEGNO_PATH_TRANSFORM, STACCATO_PATH, STACCATO_SIZE,
@@ -14,19 +14,43 @@ use crate::{
 
 use crate::renderer::{constants::*, geometry::segno_width};
 
-pub fn emit_text(
-    svg: &mut String,
-    x: f32,
-    y: f32,
-    text: &str,
-    class: &str,
-    anchor: &str,
-) -> Result<()> {
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Text<'a> {
+    pub x: f32,
+    pub y: f32,
+    pub text: &'a str,
+    pub class: &'a str,
+    pub anchor: &'a str,
+    pub underline: Option<TextUnderline>,
+}
+
+pub fn emit_text(svg: &mut String, text: &Text<'_>) -> Result<()> {
     writeln!(
         svg,
-        r#"<text x="{x:.2}" y="{y:.2}" text-anchor="{anchor}" class="{class}">{}</text>"#,
-        xml_escape(text),
+        r#"<text x="{:.2}" y="{:.2}" text-anchor="{}" class="{}">{}</text>"#,
+        text.x,
+        text.y,
+        text.anchor,
+        text.class,
+        xml_escape(text.text),
     )?;
+
+    if let Some(underline) = text.underline {
+        let (x1, x2) = match text.anchor {
+            "middle" => (text.x - underline.width / 2.0, text.x + underline.width / 2.0),
+            "end" => (text.x - underline.width, text.x),
+            _ => (text.x, text.x + underline.width),
+        };
+
+        emit_underline(
+            svg,
+            x1,
+            text.y + underline.offset,
+            x2,
+            text.y + underline.offset,
+            underline.thickness,
+        )?;
+    }
 
     Ok(())
 }
@@ -35,6 +59,22 @@ pub fn emit_line(svg: &mut String, x1: f32, y1: f32, x2: f32, y2: f32, class: &s
     writeln!(
         svg,
         r#"<line x1="{x1:.2}" y1="{y1:.2}" x2="{x2:.2}" y2="{y2:.2}" class="{class}"/>"#,
+    )?;
+
+    Ok(())
+}
+
+pub fn emit_underline(
+    svg: &mut String,
+    x1: f32,
+    y1: f32,
+    x2: f32,
+    y2: f32,
+    width: f32,
+) -> Result<()> {
+    writeln!(
+        svg,
+        r#"<line x1="{x1:.2}" y1="{y1:.2}" x2="{x2:.2}" y2="{y2:.2}" class="underline" stroke-width="{width:.2}"/>"#,
     )?;
 
     Ok(())

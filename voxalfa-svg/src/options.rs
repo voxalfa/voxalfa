@@ -16,7 +16,8 @@ use std::collections::BTreeMap;
 use voxalfa_core::ast::directives::{BlockStyle, EdgeValues, ElementStyle, HeaderDirective};
 
 use crate::renderer::constants::{
-    HEADER_KEY_RIGHT_MARGIN, HEADER_ROW_MARGIN_BOTTOM, HEADER_TIME_RIGHT_MARGIN,
+    DEFAULT_UNDERLINE_THICKNESS, HEADER_KEY_RIGHT_MARGIN, HEADER_ROW_MARGIN_BOTTOM,
+    HEADER_TIME_RIGHT_MARGIN,
 };
 
 #[derive(Debug, Clone)]
@@ -78,10 +79,18 @@ fn default_element_styles() -> ElementStyles {
 
 impl Default for RenderOptions {
     fn default() -> Self {
+        let solfa_font_size = 12.0;
+        let lyric_font_size = 11.0;
+
+        let mut elements = default_element_styles();
+
+        elements.note.underline = Some(DEFAULT_UNDERLINE_THICKNESS);
+        elements.lyrics.underline = Some(DEFAULT_UNDERLINE_THICKNESS);
+
         Self {
             page: PageSize::A4,
-            solfa_font_size: 12.0,
-            lyric_font_size: 11.0,
+            solfa_font_size,
+            lyric_font_size,
             octave_font_size: 7.0,
             title_font_size: 18.0,
             name_font_size: 13.0,
@@ -96,7 +105,7 @@ impl Default for RenderOptions {
             lyric_row_height: 20.0,
             system_layout: default_system_layout(),
             header_layout: default_header_layout(),
-            elements: default_element_styles(),
+            elements,
         }
     }
 }

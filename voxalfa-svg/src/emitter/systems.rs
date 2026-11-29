@@ -19,7 +19,9 @@ use crate::{
     },
 };
 
-use super::primitives::{BraceSide, emit_brace, emit_line, emit_segno, emit_text, emit_touch};
+use super::primitives::{
+    BraceSide, Text, emit_brace, emit_line, emit_segno, emit_text, emit_touch, emit_underline,
+};
 
 pub fn emit_system(
     svg: &mut String,
@@ -108,14 +110,18 @@ impl<'a> SystemRender<'a> {
             let baseline = y + marker.y;
 
             match &marker.glyph {
-                MarkerGlyph::Text(text) => emit_text(
-                    self.svg,
-                    x,
-                    baseline,
-                    text.as_str(),
-                    marker_class(marker.kind),
-                    marker.anchor.as_str(),
-                )?,
+                MarkerGlyph::Text(text) => {
+                    let node = Text {
+                        x,
+                        y: baseline,
+                        text: text.as_str(),
+                        class: marker_class(marker.kind),
+                        anchor: marker.anchor.as_str(),
+                        underline: marker.underline,
+                    };
+
+                    emit_text(self.svg, &node)?;
+                }
                 MarkerGlyph::Segno => emit_segno(self.svg, x, baseline, self.fonts)?,
                 MarkerGlyph::Touch(_) => {
                     emit_touch(self.svg, &marker.glyph, x, baseline, self.fonts)?
@@ -138,27 +144,32 @@ impl<'a> SystemRender<'a> {
                     "dynamic-dash",
                 )?;
             } else if let Some(label) = &span.label {
-                let label_class = if is_tempo {
-                    "tempo-label"
+                let (label_class, label_font, label_style) = if is_tempo {
+                    (
+                        "tempo-label",
+                        &self.fonts.label.tempo,
+                        &self.options.elements.tempo,
+                    )
                 } else {
-                    "dynamic-label"
+                    (
+                        "dynamic-label",
+                        &self.fonts.label.dynamic,
+                        &self.options.elements.dynamic,
+                    )
                 };
 
-                emit_text(
-                    self.svg,
-                    start_x,
-                    y + span.baseline,
-                    label,
-                    label_class,
-                    "start",
-                )?;
-
-                let label_size = if is_tempo {
-                    self.fonts.label.tempo.size()
-                } else {
-                    self.fonts.label.dynamic.size()
+                let text = Text {
+                    x: start_x,
+                    y: y + span.baseline,
+                    text: label,
+                    class: label_class,
+                    anchor: "start",
+                    underline: label_font.underline(label_style, label),
                 };
-                let dash_start = start_x + span.label_width + label_size * DYNAMIC_DASH_GAP;
+
+                emit_text(self.svg, &text)?;
+
+                let dash_start = start_x + span.label_width + label_font.size() * DYNAMIC_DASH_GAP;
 
                 if dash_start < end_x {
                     emit_line(
@@ -239,14 +250,20 @@ impl<'a> SystemRender<'a> {
             let tick = volta.label_baseline - volta.line_y;
 
             if !volta.open_start {
-                emit_text(
-                    self.svg,
-                    self.origin_x + volta.label_x,
-                    y + volta.label_baseline,
-                    &volta.label,
-                    "volta-label",
-                    "start",
-                )?;
+                let text = Text {
+                    x: self.origin_x + volta.label_x,
+                    y: y + volta.label_baseline,
+                    text: &volta.label,
+                    class: "volta-label",
+                    anchor: "start",
+                    underline: self
+                        .fonts
+                        .label
+                        .volta
+                        .underline(&self.options.elements.volta, &volta.label),
+                };
+
+                emit_text(self.svg, &text)?;
 
                 emit_line(self.svg, start_x, line_y, start_x, line_y + tick, "volta")?;
             }
@@ -334,6 +351,12 @@ impl<'a> SystemRender<'a> {
         let mut last_note_end = self.origin_x;
         let note_offset = self.options.elements.note.left();
 
+        let underline_width = self
+            .options
+            .elements
+            .note
+            .underline(DEFAULT_UNDERLINE_THICKNESS);
+
         let underline_y = baseline
             + self.fonts.text.note.descent()
             + self.fonts.text.note.size() * SOLFA_UNDERLINE_OFFSET;
@@ -385,14 +408,16 @@ impl<'a> SystemRender<'a> {
                 if !symbol.is_empty() {
                     let style = &self.options.elements.divider;
 
-                    emit_text(
-                        self.svg,
-                        cell_x + self.lead / 2.0 + (style.left() - style.right()) / 2.0,
-                        baseline + style.top() - style.bottom(),
-                        symbol,
-                        "divider-text",
-                        "middle",
-                    )?;
+                    let node = Text {
+                        x: cell_x + self.lead / 2.0 + (style.left() - style.right()) / 2.0,
+                        y: baseline + style.top() - style.bottom(),
+                        text: symbol,
+                        class: "divider-text",
+                        anchor: "middle",
+                        ..Text::default()
+                    };
+
+                    emit_text(self.svg, &node)?;
                 }
 
                 if !matches!(column.note, NoteKind::EmptyNote) {
@@ -411,14 +436,16 @@ impl<'a> SystemRender<'a> {
                     note_end = glyph_start + glyph_width + self.options.elements.note.right();
                     last_note_end = note_end;
 
-                    emit_text(
-                        self.svg,
-                        glyph_center,
-                        baseline,
-                        &text,
-                        "note-text",
-                        "middle",
-                    )?;
+                    let node = Text {
+                        x: glyph_center,
+                        y: baseline,
+                        text: &text,
+                        class: "note-text",
+                        anchor: "middle",
+                        ..Text::default()
+                    };
+
+                    emit_text(self.svg, &node)?;
 
                     if let Some(octave) = octave {
                         let style = &self.options.elements.octave;
@@ -435,14 +462,18 @@ impl<'a> SystemRender<'a> {
                         } + style.top()
                             - style.bottom();
 
-                        emit_text(
-                            self.svg,
-                            octave_x,
-                            octave_y,
-                            &octave.abs().to_string(),
-                            "octave-text",
-                            "middle",
-                        )?;
+                        let octave_text = octave.abs().to_string();
+
+                        let node = Text {
+                            x: octave_x,
+                            y: octave_y,
+                            text: &octave_text,
+                            class: "octave-text",
+                            anchor: "middle",
+                            ..Text::default()
+                        };
+
+                        emit_text(self.svg, &node)?;
                     }
                 }
 
@@ -453,13 +484,13 @@ impl<'a> SystemRender<'a> {
                 if column.underline.right
                     && let Some(start) = underline_start.take()
                 {
-                    emit_line(
+                    emit_underline(
                         self.svg,
                         start,
                         underline_y,
                         note_end,
                         underline_y,
-                        "underline",
+                        underline_width,
                     )?;
                 }
 
@@ -468,13 +499,13 @@ impl<'a> SystemRender<'a> {
         }
 
         if let Some(start) = underline_start {
-            emit_line(
+            emit_underline(
                 self.svg,
                 start,
                 underline_y,
                 last_note_end,
                 underline_y,
-                "underline",
+                underline_width,
             )?;
         }
 
@@ -504,14 +535,16 @@ impl<'a> SystemRender<'a> {
             PulseAccent::Weak => {
                 let style = &self.options.elements.divider;
 
-                emit_text(
-                    self.svg,
-                    cell_x + lead / 2.0 + (style.left() - style.right()) / 2.0,
-                    baseline + style.top() - style.bottom(),
-                    ":",
-                    "divider-text",
-                    "middle",
-                )?;
+                let node = Text {
+                    x: cell_x + lead / 2.0 + (style.left() - style.right()) / 2.0,
+                    y: baseline + style.top() - style.bottom(),
+                    text: ":",
+                    class: "divider-text",
+                    anchor: "middle",
+                    ..Text::default()
+                };
+
+                emit_text(self.svg, &node)?;
             }
         }
 
@@ -522,6 +555,12 @@ impl<'a> SystemRender<'a> {
         let fonts = self.fonts;
         let origin_x = self.origin_x;
         let lead = self.lead;
+
+        let underline_width = self
+            .options
+            .elements
+            .lyrics
+            .underline(DEFAULT_UNDERLINE_THICKNESS);
 
         for token in tokens {
             if token.text.is_empty() {
@@ -549,7 +588,16 @@ impl<'a> SystemRender<'a> {
 
             let end_x = (end_x - style.right()).max(x);
 
-            emit_text(self.svg, x, baseline, &token.text, "lyrics-text", "start")?;
+            let node = Text {
+                x,
+                y: baseline,
+                text: &token.text,
+                class: "lyrics-text",
+                anchor: "start",
+                ..Text::default()
+            };
+
+            emit_text(self.svg, &node)?;
 
             if token.underline {
                 let min_width = fonts.text.lyric.size() * MIN_UNDERLINE_WIDTH;
@@ -561,13 +609,13 @@ impl<'a> SystemRender<'a> {
                     + fonts.text.lyric.descent()
                     + fonts.text.lyric.size() * LYRIC_UNDERLINE_OFFSET;
 
-                emit_line(
+                emit_underline(
                     self.svg,
                     x,
                     underline_y,
                     x + width,
                     underline_y,
-                    "underline",
+                    underline_width,
                 )?;
             }
         }

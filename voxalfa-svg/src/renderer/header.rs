@@ -6,7 +6,7 @@ use voxalfa_core::ast::directives::{
 use crate::{
     fonts::{FontMetrics, Fonts},
     locale::Locale,
-    model::{HeaderView, TextAnchor},
+    model::{HeaderView, TextAnchor, TextUnderline},
     options::RenderOptions,
 };
 
@@ -489,6 +489,7 @@ impl<'a> HeaderRows<'a> {
                     x: text.x,
                     y: y + text.baseline,
                     anchor: text.anchor,
+                    underline: text.underline,
                 });
             }
 
@@ -510,6 +511,7 @@ pub struct HeaderLine {
     pub x: f32,
     pub y: f32,
     pub anchor: TextAnchor,
+    pub underline: Option<TextUnderline>,
 }
 
 #[derive(Debug)]
@@ -522,15 +524,18 @@ struct HeaderText {
     line: usize,
     line_height: f32,
     anchor: TextAnchor,
+    underline: Option<TextUnderline>,
 }
 
 impl HeaderText {
     fn new(text: impl Into<String>, x: f32, anchor: TextAnchor, style: HeaderStyle<'_>) -> Self {
+        let text = text.into();
         let line_height = style.font.line_height();
         let baseline = style.element.top() + line_height;
 
         Self {
-            text: text.into(),
+            underline: style.font.underline(style.element, &text),
+            text,
             class: style.class.clone(),
             x: anchor.align_x(x, style.element),
             baseline,
@@ -542,10 +547,12 @@ impl HeaderText {
     }
 
     fn start(text: impl Into<String>, x: f32, style: HeaderStyle<'_>, line: usize) -> Self {
+        let text = text.into();
         let line_height = style.font.line_height();
 
         Self {
-            text: text.into(),
+            underline: style.font.underline(style.element, &text),
+            text,
             class: style.class.clone(),
             x,
             baseline: style.element.top() + line_height,

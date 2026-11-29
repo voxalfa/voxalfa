@@ -122,6 +122,8 @@ pub struct StyleDump {
     pub font_style: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub underline: Option<f32>,
     pub margin: EdgesDump,
     pub padding: EdgesDump,
 }
@@ -291,6 +293,7 @@ fn dump_style(style: &ElementStyle) -> StyleDump {
             }
         }),
         color: style.color.clone(),
+        underline: style.underline,
         margin: dump_edges(
             style.margin.top,
             style.margin.right,

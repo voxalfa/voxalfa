@@ -2,7 +2,7 @@ use voxalfa_core::{ast::directives::ElementStyle, data_types::Touch};
 
 use crate::{
     fonts::{FontMetrics, Fonts},
-    model::{MarkerGlyph, MarkerKind, SystemMarker, SystemSpan, TextAnchor, VoiceInstance},
+    model::{MarkerGlyph, MarkerKind, SystemMarker, SystemSpan, TextAnchor, TextUnderline, VoiceInstance},
     options::RenderOptions,
     renderer::context::LayoutContext,
 };
@@ -106,6 +106,12 @@ fn place_marker(
         MarkerGlyph::Touch(_) => touch_width(&marker.glyph, ctx.fonts),
     };
 
+    let underline = match &marker.glyph {
+        MarkerGlyph::Text(text) => marker_style(marker.kind, ctx.options)
+            .and_then(|style| font.underline(style, text)),
+        _ => None,
+    };
+
     let fallback_x = geometry.note_x(marker.pulse, marker.unit);
 
     let x = match marker.kind {
@@ -135,6 +141,7 @@ fn place_marker(
         kind: marker.kind,
         glyph: marker.glyph.clone(),
         width,
+        underline,
         x,
         y: 0.0,
         anchor,
@@ -237,6 +244,7 @@ pub struct PlacedMarker {
     pub kind: MarkerKind,
     pub glyph: MarkerGlyph,
     pub width: f32,
+    pub underline: Option<TextUnderline>,
     pub anchor: TextAnchor,
     pub x: f32,
     pub y: f32,

@@ -9,7 +9,12 @@ use voxalfa_core::{
     output::metrics::StringMetric,
 };
 
-use crate::{error::Result, options::RenderOptions};
+use crate::{
+    error::Result,
+    model::TextUnderline,
+    options::RenderOptions,
+    renderer::constants::TEXT_UNDERLINE_OFFSET,
+};
 
 pub const SOLFA_FONT: &[u8] = include_bytes!("../fonts/FiraSans-Bold.ttf");
 pub const TEXT_FONT: &[u8] = include_bytes!("../fonts/NotoSans-Regular.ttf");
@@ -343,6 +348,14 @@ impl FontMetrics {
             .filter_map(|ch| charmap.map(ch))
             .filter_map(|id| glyph_metrics.advance_width(id))
             .sum()
+    }
+
+    pub fn underline(&self, style: &ElementStyle, text: &str) -> Option<TextUnderline> {
+        style.underline.map(|thickness| TextUnderline {
+            width: self.width(text),
+            thickness,
+            offset: self.descent() + self.size() * TEXT_UNDERLINE_OFFSET,
+        })
     }
 }
 
