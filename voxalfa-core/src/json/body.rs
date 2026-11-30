@@ -52,8 +52,19 @@ pub struct SectionDump {
     pub merge: bool,
     pub base_index: f32,
     pub range: RangeDump,
+    pub time: Option<FieldDump>,
+    pub ending: Option<FieldDump>,
+    pub repeat: Option<FieldDump>,
     pub params: Vec<ParamDump>,
     pub sub_sections: Vec<SubSectionDump>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct FieldDump {
+    pub value: String,
+    pub range: RangeDump,
+    pub declaration_range: RangeDump,
 }
 
 #[derive(Debug, Clone, Default, Serialize, PartialEq)]
@@ -122,27 +133,34 @@ impl BodyDump {
                     }
 
                     let base_index = section_base;
-                    let mut sub_section_base = section_base;
+                    let mut section_width: f32 = 0.0;
 
                     let sub_sections = section
                         .items
                         .iter()
                         .enumerate()
                         .map(|(index, sub_section)| {
-                            let dump =
-                                dump_sub_section(index, sub_section, symbols, sub_section_base);
-                            sub_section_base += sub_section_width(sub_section);
-                            dump
+                            section_width = section_width.max(sub_section_width(sub_section));
+                            dump_sub_section(index, sub_section, symbols, base_index)
                         })
                         .collect();
 
-                    section_base = sub_section_base;
+                    section_base += section_width;
 
                     SectionDump {
                         index,
                         merge: section.merge,
                         base_index,
                         range: symbols.get_scope_range(section.sid).into(),
+                        time: field_dump(&section.params.time, symbols, |time| {
+                            format!("{}/{}", time.top, time.bottom)
+                        }),
+                        ending: field_dump(&section.params.ending, symbols, |ending| {
+                            ending.to_string()
+                        }),
+                        repeat: field_dump(&section.params.repeat, symbols, |repeat| {
+                            repeat.to_string()
+                        }),
                         params: dump_section_params(&section.params, symbols),
                         sub_sections,
                     }
@@ -172,6 +190,22 @@ fn dump_section_params(params: &SectionParams, symbols: &SymbolTree) -> Vec<Para
     .into_iter()
     .flatten()
     .collect()
+}
+
+fn field_dump<T>(
+    field: &Field<T>,
+    symbols: &SymbolTree,
+    label: impl Fn(&T) -> String,
+) -> Option<FieldDump> {
+    let symbol = field.as_ref()?;
+    let range = symbols.get_symbol_range(symbol.sid);
+    let declaration_range = symbols.get_scope_range(symbols.get_symbol(symbol.sid).scope);
+
+    Some(FieldDump {
+        value: label(&symbol.value),
+        range: range.into(),
+        declaration_range: declaration_range.into(),
+    })
 }
 
 fn dump_sub_section(
