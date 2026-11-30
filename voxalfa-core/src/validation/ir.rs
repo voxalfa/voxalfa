@@ -1,7 +1,6 @@
 use crate::{
     ast::{
         header::Header,
-        params::SubSectionParams,
         symbols::{SymbolRef, SymbolTree},
     },
     data_types::{TimedList, TimedValue},
@@ -9,7 +8,7 @@ use crate::{
         reporter::DiagnosticReporter,
         types::{DiagnosticKind, ReportStage},
     },
-    ir::{BodyIr, SectionIr, SubSectionIr},
+    ir::{BodyIr, PulseView, SectionIr, SubSectionIr},
     output::event::{JumpEvent, TimedPlacement, TimelineMap, ToEventKind},
     validation::event::EventBuffer,
 };
@@ -63,22 +62,18 @@ impl<'a> IrValidator<'a> {
             for (sub_id, sub_section) in section.items.iter().enumerate() {
                 buffer.init_sub_section();
 
-                let dynamics = self
-                    .resolve_root_params(section_id, sub_id, &body.sections)
-                    .and_then(|p| p.dynamics.as_ref());
+                let dynamics = sub_section.params.dynamics.as_ref();
+                let views = combined_views(&body.sections, section_id, sub_id);
 
-                let next_section = body.sections.get(section_id + 1);
-                let is_last = next_section.is_some_and(|s| !s.merge) || next_section.is_none();
-
-                self.process_events(dynamics, sub_section, is_last, &mut buffer);
-                self.process_events(tempo, sub_section, is_last, &mut buffer);
-                self.process_events(touches, sub_section, is_last, &mut buffer);
-                self.process_events(key, sub_section, is_last, &mut buffer);
-                self.process_events(mark, sub_section, is_last, &mut buffer);
-                self.process_events(barline, sub_section, is_last, &mut buffer);
+                self.process_events(dynamics, sub_section, &views, &mut buffer);
+                self.process_events(tempo, sub_section, &views, &mut buffer);
+                self.process_events(touches, sub_section, &views, &mut buffer);
+                self.process_events(key, sub_section, &views, &mut buffer);
+                self.process_events(mark, sub_section, &views, &mut buffer);
+                self.process_events(barline, sub_section, &views, &mut buffer);
 
                 if let Some(jumps) = self.build_jump_events(section) {
-                    self.process_events_value(&jumps, sub_section, is_last, &mut buffer);
+                    self.process_events_value(&jumps, sub_section, &views, &mut buffer);
                 }
 
                 if sub_id == section.items.len() - 1 {
@@ -99,13 +94,13 @@ impl<'a> IrValidator<'a> {
         &mut self,
         events: Option<&SymbolRef<TimedList<T>>>,
         sub_section: &SubSectionIr,
-        is_last: bool,
+        views: &[PulseView],
         buffer: &mut EventBuffer,
     ) {
         self.validate_timestamps(events);
 
         if let Some(events) = events {
-            self.process_events_value(&events.value, sub_section, is_last, buffer);
+            self.process_events_value(&events.value, sub_section, views, buffer);
         }
     }
 
@@ -113,14 +108,11 @@ impl<'a> IrValidator<'a> {
         &mut self,
         events: &TimedList<T>,
         sub_section: &SubSectionIr,
-        is_last: bool,
+        views: &[PulseView],
         buffer: &mut EventBuffer,
     ) {
-        buffer.process_local_events(sub_section, events);
-
-        if is_last {
-            self.validate_event_buffer(events, buffer);
-        }
+        buffer.process_local_events_over(sub_section, views, events);
+        self.validate_event_buffer(events, buffer);
     }
 
     fn validate_sub_section_ir(&mut self, sub_section: &SubSectionIr) {
@@ -267,17 +259,24 @@ impl<'a> IrValidator<'a> {
                 .collect()
         })
     }
+}
 
-    fn resolve_root_params<'b>(
-        &self,
-        section_id: usize,
-        sub_id: usize,
-        sections: &'b [SectionIr],
-    ) -> Option<&'b SubSectionParams> {
-        sections[..=section_id]
-            .iter()
-            .rev()
-            .find(|s| !s.merge)
-            .and_then(|s| s.items.get(sub_id).map(|sub| &sub.params))
+fn combined_views(sections: &[SectionIr], section_id: usize, sub_id: usize) -> Vec<PulseView> {
+    let mut views = sections[section_id]
+        .items
+        .get(sub_id)
+        .map(|sub_section| sub_section.views.clone())
+        .unwrap_or_default();
+
+    for section in &sections[section_id + 1..] {
+        if !section.merge {
+            break;
+        }
+
+        if let Some(sub_section) = section.items.get(sub_id) {
+            views.extend(sub_section.views.iter().cloned());
+        }
     }
+
+    views
 }

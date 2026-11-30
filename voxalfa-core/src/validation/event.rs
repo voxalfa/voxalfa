@@ -13,7 +13,6 @@ pub const FLOAT_ERROR: f32 = 0.05; // allow 0.3 and 0.7 to match 1/3 and 2/3
 #[derive(Debug, Default)]
 pub struct EventBuffer {
     elapsed: usize,
-    offset: usize,
     results: Vec<BufferedEvent>,
     processed: Vec<SymbolId>,
     last_ending: Option<u8>,
@@ -36,7 +35,6 @@ impl EventBuffer {
     }
 
     pub fn init_section(&mut self) {
-        self.offset = 0;
         self.processed.clear();
     }
 
@@ -49,7 +47,6 @@ impl EventBuffer {
     }
 
     pub fn add_offset(&mut self, offset: usize) {
-        self.offset += offset;
         self.elapsed += get_note_ticks(offset as u8, 1);
     }
 
@@ -82,15 +79,24 @@ impl EventBuffer {
         sub_section: &SubSectionIr,
         events: &TimedList<T>,
     ) {
+        self.process_local_events_over(sub_section, &sub_section.views, events);
+    }
+
+    pub fn process_local_events_over<T: ToEventKind + TimedPlacement>(
+        &mut self,
+        sub_section: &SubSectionIr,
+        views: &[PulseView],
+        events: &TimedList<T>,
+    ) {
         if events.is_empty() {
             return;
         }
 
-        let last_index = self.section_last_index(&sub_section.views);
-        let mut relative_offset = self.offset as f32;
+        let last_index = self.section_last_index(views);
+        let mut relative_offset = 0.0;
         let mut elapsed = self.elapsed;
 
-        for view in &sub_section.views {
+        for view in views {
             for &duration in &view.durations {
                 let note_ticks = get_note_ticks(duration, view.factor);
                 let note_start = relative_offset;
@@ -199,7 +205,7 @@ impl EventBuffer {
     }
 
     fn section_last_index(&self, views: &[PulseView]) -> f32 {
-        let mut index = self.offset as f32;
+        let mut index = 0.0;
         let mut last = index;
 
         for view in views {

@@ -10,9 +10,7 @@ use voxalfa_core::{
 };
 
 use crate::{
-    error::Result,
-    model::TextUnderline,
-    options::RenderOptions,
+    error::Result, model::TextUnderline, options::RenderOptions,
     renderer::constants::TEXT_UNDERLINE_OFFSET,
 };
 

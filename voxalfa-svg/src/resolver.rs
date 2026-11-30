@@ -189,7 +189,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
 
         self.add_start_markers(&context);
         self.add_dynamic_markers(section_id, &context);
-        self.add_tempo_spans(&context);
+        self.add_tempo_spans(section_id, &context);
         self.add_touch_markers(context.start, section);
         self.add_jump_markers(&context);
         self.add_barline_markers(&context);
@@ -408,10 +408,6 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
     }
 
     fn add_dynamic_markers(&mut self, section_id: usize, context: &SectionContext) {
-        if context.section.merge {
-            return;
-        }
-
         for (sub_id, sub) in context.section.items.iter().enumerate() {
             let views = combined_views(&self.data.body.sections, section_id, sub_id);
             let voice = context.voices[sub_id].first().copied();
@@ -474,12 +470,13 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
         }
     }
 
-    fn add_tempo_spans(&mut self, context: &SectionContext) {
+    fn add_tempo_spans(&mut self, section_id: usize, context: &SectionContext) {
         let Some(tempos) = &context.section.params.tempo else {
             return;
         };
 
-        let positions = section_positions(context);
+        let views = combined_views(&self.data.body.sections, section_id, 0);
+        let positions = make_indexed_notes(&views);
         let last_index = positions.last().map(|note| note.abs_index).unwrap_or(0.0);
 
         for tempo in &tempos.value {

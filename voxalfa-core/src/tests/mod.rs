@@ -387,6 +387,32 @@ fn test_unused_lyrics_join_error() {
 }
 
 #[test]
+fn test_section_relative_params() {
+    let source = r#"
+[$] key={C} | time={4,4} | voices={S}
+
+---
+
+[$] dynamics={p}
+
+[S] |d :r !m :f ||
+
+<<
+
+[$] key={Gb:0}
+[$] dynamics={cresc:0..4}
+
+[S] |s :l !t :d+1 ||
+
+<<
+
+[S] |d :r !m :f ||
+"#;
+
+    assert_diagnostic_snapshot("section_relative_params", source);
+}
+
+#[test]
 fn test_unmatched_timestamp_error() {
     let source = r#"
 [$] time={4,4} | voices={S}

@@ -37,7 +37,10 @@ pub fn emit_text(svg: &mut String, text: &Text<'_>) -> Result<()> {
 
     if let Some(underline) = text.underline {
         let (x1, x2) = match text.anchor {
-            "middle" => (text.x - underline.width / 2.0, text.x + underline.width / 2.0),
+            "middle" => (
+                text.x - underline.width / 2.0,
+                text.x + underline.width / 2.0,
+            ),
             "end" => (text.x - underline.width, text.x),
             _ => (text.x, text.x + underline.width),
         };

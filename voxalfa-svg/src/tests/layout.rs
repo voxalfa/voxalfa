@@ -112,6 +112,31 @@ fn test_subsection_span() {
 }
 
 #[test]
+fn test_merged_section_local_ranges() {
+    let (_, layouts) = build_layout(
+        r#"
+[$] key={C} | time={4,4} | tempo={100} | voices={S}
+---
+
+[S] |d :r !m :f ||
+
+<<
+
+[$] tempo={rit:0..4}
+[$] dynamics={cresc:0..4}
+
+[S] |s :l !t :d+1 ||
+
+<<
+
+[S] |d :r !m :f ||
+"#,
+    );
+
+    assert_eq!(layouts[0].spans.len(), 2);
+}
+
+#[test]
 fn test_span_endpoint() {
     let (fonts, layouts) = build_layout(
         r#"
