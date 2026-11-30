@@ -107,7 +107,7 @@ impl<'a> IrBuilder<'a> {
             let mut beat_buffer = BeatBuffer::default();
 
             if stream.peek().is_none() || stream.peek().is_some_and(|t| t.value.is_beat_divider()) {
-                pulse_ir.add_column(NoteKind::EmptyNote);
+                pulse_ir.add_column(NoteKind::EmptyNote, None);
                 beat_buffer.append_note();
             }
 
@@ -115,7 +115,7 @@ impl<'a> IrBuilder<'a> {
                 if token.value.is_beat_divider()
                     && (pulse_ir.columns.is_empty() || stream.peek().is_none())
                 {
-                    pulse_ir.add_column(NoteKind::EmptyNote);
+                    pulse_ir.add_column(NoteKind::EmptyNote, None);
                     beat_buffer.append_note();
                     break;
                 } else if token.value.is_note() {
@@ -124,10 +124,10 @@ impl<'a> IrBuilder<'a> {
 
                 match &token.value {
                     PulseTokenKind::ProlongedNote => {
-                        pulse_ir.add_column(NoteKind::ProlongedNote);
+                        pulse_ir.add_column(NoteKind::ProlongedNote, Some(token.sid));
                     }
                     PulseTokenKind::Note(note) => {
-                        pulse_ir.add_column(NoteKind::Note(*note));
+                        pulse_ir.add_column(NoteKind::Note(*note), Some(token.sid));
                     }
                     PulseTokenKind::HalfDivision => {
                         beat_buffer.divide();
@@ -276,6 +276,7 @@ impl<'a> IrBuilder<'a> {
                     duration,
                     underline: UnderlineMarker::default(),
                     note: NoteKind::EmptyNote,
+                    sid: None,
                 });
             }
         }

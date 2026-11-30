@@ -1,7 +1,7 @@
 use crate::{
     ast::{
         solfa::{Note, PulseAccent},
-        symbols::ScopeId,
+        symbols::{ScopeId, SymbolId},
     },
     data_types::Voice,
     ir::utils::{UnderlineMarker, UnderlineRange},
@@ -52,9 +52,10 @@ impl PulseIr {
         }
     }
 
-    pub fn add_column(&mut self, note: NoteKind) {
+    pub fn add_column(&mut self, note: NoteKind, sid: Option<SymbolId>) {
         self.columns.push(PulseColumn {
             note,
+            sid,
             duration: 0,
             underline: UnderlineMarker::default(),
         });
@@ -78,6 +79,7 @@ pub struct PulseColumn {
     pub duration: u8,
     pub underline: UnderlineMarker,
     pub note: NoteKind,
+    pub sid: Option<SymbolId>,
 }
 
 impl PulseColumn {
