@@ -1,0 +1,40 @@
+---
+source: voxalfa-formatter/src/tests/utils.rs
+expression: output
+---
+FILE: test_directive_formatting
+
+=== SOURCE ===
+
+;;   @version   0.1.0-alpha.3
+
+;; @page width ={ 794 } | height = {1123} | margin={ 56.7 }
+;;@style name="title-text"| font-size={ 24} | font-style="italic"
+
+[#] title="foo"
+[#] verses={1}
+[$] time={4,4} | voices={S}
+
+---
+
+[S] |d :r !m :f ||
+
+[1] do re mi fa
+
+
+=== FORMATTED ===
+;; @version 0.1.0-alpha.3
+
+[#] title="foo"
+[#] verses={1}
+
+[$] time={4,4} | voices={S}
+
+;; @page width={794} | height={1123} | margin={56.7}
+;; @style name="title-text" | font-size={24} | font-style="italic"
+
+---
+
+[S] |d   :r   !m   :f   ||
+
+[1] do   re   mi   fa

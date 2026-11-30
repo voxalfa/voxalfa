@@ -71,6 +71,11 @@
     }
   },
   {
+    "type": "identifier",
+    "named": true,
+    "fields": {}
+  },
+  {
     "type": "inline_comment",
     "named": true,
     "extra": true,
@@ -815,11 +820,15 @@
     "named": false
   },
   {
-    "type": "header_delimiter",
-    "named": true
+    "type": "header",
+    "named": false
   },
   {
-    "type": "identifier",
+    "type": "header-row",
+    "named": false
+  },
+  {
+    "type": "header_delimiter",
     "named": true
   },
   {
@@ -863,6 +872,10 @@
     "named": true
   },
   {
+    "type": "page",
+    "named": false
+  },
+  {
     "type": "prolonged_note",
     "named": true
   },
@@ -883,8 +896,16 @@
     "named": true
   },
   {
+    "type": "style",
+    "named": false
+  },
+  {
     "type": "sub_section_delimiter",
     "named": true
+  },
+  {
+    "type": "system",
+    "named": false
   },
   {
     "type": "true",

@@ -230,10 +230,25 @@ export default grammar({
       seq(
         ";;",
         "@",
+        choice($._style_directive, $._single_value_directive),
+      ),
+
+    _style_directive: ($) =>
+      seq(
+        field("name", alias($._style_directive_name, $.identifier)),
+        $._space,
+        field("value", $.style_assignments),
+      ),
+
+    _single_value_directive: ($) =>
+      seq(
         field("name", $.identifier),
         $._space,
-        field("value", choice(prec(1, $.style_assignments), $.inline_string)),
+        field("value", $.inline_string),
       ),
+
+    _style_directive_name: () =>
+      choice("page", "header", "system", "style", "header-row"),
 
     style_assignments: ($) =>
       prec.right(sep1($._kv_separator, $.parameter_assignment)),

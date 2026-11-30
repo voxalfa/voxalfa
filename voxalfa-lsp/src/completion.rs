@@ -1,13 +1,15 @@
 use async_lsp::lsp_types::{
-    CompletionItem, CompletionItemKind, CompletionList, Documentation, InsertTextFormat,
+    CompletionItem, CompletionItemKind, CompletionList, CompletionTextEdit, Documentation,
+    InsertTextFormat, Position, Range, TextEdit,
 };
 use tree_sitter::{Node, Point};
 use voxalfa_core::{
+    ast::directives::STYLE_ELEMENTS,
     data_types::{TimeSignature, Voice},
     ts_utils::node_types,
 };
 
-use crate::{builtin::*, parameters::*, state::Document};
+use crate::{builtin::*, directives::*, parameters::*, state::Document};
 
 pub fn get_completion_context(
     doc: &Document,
@@ -16,6 +18,11 @@ pub fn get_completion_context(
 ) -> Option<CompletionContext> {
     let root = doc.data.tree.as_ref().map(|t| t.root_node())?;
     let line_str = doc.source.split('\n').nth(line)?; // use split to keep trailing newlines
+
+    if let Some(context) = DirectiveContext::from_line(doc, line, line_str, column) {
+        return Some(CompletionContext::Directive(context));
+    }
+
     let target = resolve_node_at(doc, root, line, column).unwrap_or(root);
 
     match target.kind_id() {
@@ -83,6 +90,7 @@ pub enum CompletionContext {
     SectionParams,
     Section(SectionContext),
     Builtin(Builtin),
+    Directive(DirectiveContext),
 }
 
 impl CompletionContext {
@@ -93,15 +101,19 @@ impl CompletionContext {
                 self.snippet_item("parameters ($)", "Initial Parameters", "[\\$] ${0}"),
                 self.snippet_item("metadata (#)", "Header metadata", "[#] ${0}"),
             ],
-            CompletionContext::Metadata => self.build_param_snippets(HEADER_PARAMS),
-            CompletionContext::InitialParams => self.build_param_snippets(INITIAL_PARAMS),
-            CompletionContext::SectionParams => self.build_param_snippets(SECTION_PARAMS),
+            CompletionContext::Metadata => build_param_snippets(HEADER_PARAMS),
+            CompletionContext::InitialParams => build_param_snippets(INITIAL_PARAMS),
+            CompletionContext::SectionParams => build_param_snippets(SECTION_PARAMS),
             CompletionContext::Section(context) => self.build_section_snippets(context),
             CompletionContext::Builtin(builtin) => builtin.completion_items(),
+            CompletionContext::Directive(context) => context.completion_items(),
         };
 
         CompletionList {
-            is_incomplete: matches!(self, CompletionContext::Section(_)),
+            is_incomplete: matches!(
+                self,
+                CompletionContext::Section(_) | CompletionContext::Directive(_)
+            ),
             items,
         }
     }
@@ -127,21 +139,6 @@ impl CompletionContext {
         ]);
 
         items
-    }
-
-    fn build_param_snippets(&self, specs: &[ParamSpec]) -> Vec<CompletionItem> {
-        specs
-            .iter()
-            .map(|spec| CompletionItem {
-                label: spec.name.to_string(),
-                kind: Some(CompletionItemKind::PROPERTY),
-                detail: Some(format!("{}: {}", spec.name, spec.type_str)),
-                documentation: Some(Documentation::String(spec.doc.to_string())),
-                insert_text_format: Some(InsertTextFormat::SNIPPET),
-                insert_text: Some(spec.snippet.to_string()),
-                ..Default::default()
-            })
-            .collect()
     }
 
     fn build_document_template_snippet(&self) -> CompletionItem {
@@ -189,6 +186,141 @@ impl CompletionContext {
             insert_text_format: Some(InsertTextFormat::SNIPPET),
             ..Default::default()
         }
+    }
+}
+
+#[derive(Debug)]
+pub struct DirectiveContext {
+    target: DirectiveTarget,
+    style_names: Vec<String>,
+    line: u32,
+    token_start: u32,
+    cursor: u32,
+}
+
+#[derive(Debug)]
+enum DirectiveTarget {
+    Name,
+    Key(DirectiveKind),
+    Value {
+        kind: DirectiveKind,
+        key: String,
+        quoted: bool,
+    },
+}
+
+impl DirectiveContext {
+    fn from_line(doc: &Document, line: usize, source: &str, column: usize) -> Option<Self> {
+        let prefix = source.chars().take(column).collect::<String>();
+        let rest = prefix.trim_start().strip_prefix(";;")?;
+        let rest = rest.trim_start().strip_prefix('@')?;
+        let rest_start = prefix.chars().count() - rest.chars().count();
+
+        let name_end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+        let name = &rest[..name_end];
+
+        let (target, token_start) = if rest.len() <= name_end {
+            (DirectiveTarget::Name, rest_start)
+        } else {
+            let kind = DirectiveKind::from_name(name)?;
+            let value = &rest[name_end..];
+            let segment = value.rsplit('|').next().unwrap_or_default();
+            let segment_start = value.len() - segment.len();
+            let leading_space = segment.chars().take_while(|c| c.is_whitespace()).count();
+
+            let token_start = rest_start
+                + rest[..name_end].chars().count()
+                + value[..segment_start].chars().count()
+                + leading_space;
+
+            let target = match segment.trim_start().split_once('=') {
+                Some((key, value)) => DirectiveTarget::Value {
+                    kind,
+                    key: key.trim().to_string(),
+                    quoted: value.matches('"').count() % 2 == 1,
+                },
+                None => DirectiveTarget::Key(kind),
+            };
+
+            (target, token_start)
+        };
+
+        let mut style_names = STYLE_ELEMENTS
+            .iter()
+            .map(|name| name.to_string())
+            .collect::<Vec<_>>();
+
+        style_names.extend(doc.data.header.directives.elements.keys().cloned());
+        style_names.sort();
+        style_names.dedup();
+
+        Some(Self {
+            target,
+            style_names,
+            line: line as u32,
+            token_start: token_start as u32,
+            cursor: column as u32,
+        })
+    }
+
+    fn completion_items(&self) -> Vec<CompletionItem> {
+        let mut items = match &self.target {
+            DirectiveTarget::Name => DIRECTIVES
+                .iter()
+                .map(|spec| CompletionItem {
+                    label: spec.name.to_string(),
+                    kind: Some(CompletionItemKind::KEYWORD),
+                    detail: Some(spec.detail.to_string()),
+                    documentation: Some(Documentation::String(spec.doc.to_string())),
+                    insert_text_format: Some(InsertTextFormat::SNIPPET),
+                    insert_text: Some(spec.snippet.to_string()),
+                    ..Default::default()
+                })
+                .collect::<Vec<_>>(),
+            DirectiveTarget::Key(kind) => build_param_snippets(kind.params()),
+            DirectiveTarget::Value { kind, key, quoted } => {
+                if kind.uses_style_name(key) {
+                    self.style_items(*quoted)
+                } else if let Some(specs) = kind.value_specs(key) {
+                    build_value_completion(specs, *quoted)
+                } else {
+                    Vec::new()
+                }
+            }
+        };
+
+        if !matches!(self.target, DirectiveTarget::Value { .. }) {
+            let range = Range::new(
+                Position::new(self.line, self.token_start),
+                Position::new(self.line, self.cursor),
+            );
+
+            for item in &mut items {
+                item.text_edit = Some(CompletionTextEdit::Edit(TextEdit {
+                    range,
+                    new_text: item.insert_text.clone().unwrap_or_default(),
+                }));
+            }
+        }
+
+        items
+    }
+
+    fn style_items(&self, quoted: bool) -> Vec<CompletionItem> {
+        self.style_names
+            .iter()
+            .map(|name| CompletionItem {
+                label: name.clone(),
+                kind: Some(CompletionItemKind::ENUM_MEMBER),
+                detail: Some("Text style".to_string()),
+                insert_text: Some(if quoted {
+                    name.clone()
+                } else {
+                    format!("\"{name}\"")
+                }),
+                ..Default::default()
+            })
+            .collect()
     }
 }
 
@@ -361,6 +493,39 @@ impl SectionContext {
     }
 }
 
+fn build_param_snippets(specs: &[ParamSpec]) -> Vec<CompletionItem> {
+    specs
+        .iter()
+        .map(|spec| CompletionItem {
+            label: spec.name.to_string(),
+            kind: Some(CompletionItemKind::PROPERTY),
+            detail: Some(format!("{}: {}", spec.name, spec.type_str)),
+            documentation: Some(Documentation::String(spec.doc.to_string())),
+            insert_text_format: Some(InsertTextFormat::SNIPPET),
+            insert_text: Some(spec.snippet.to_string()),
+            ..Default::default()
+        })
+        .collect()
+}
+
+fn build_value_completion(specs: &[BuiltinValueSpec], quoted: bool) -> Vec<CompletionItem> {
+    specs
+        .iter()
+        .map(|spec| CompletionItem {
+            label: spec.label.to_string(),
+            kind: Some(CompletionItemKind::ENUM_MEMBER),
+            detail: Some(spec.detail.to_string()),
+            documentation: Some(Documentation::String(spec.doc.to_string())),
+            insert_text: Some(if quoted {
+                spec.label.to_string()
+            } else {
+                format!("\"{}\"", spec.label)
+            }),
+            ..Default::default()
+        })
+        .collect()
+}
+
 fn format_voice_groups(groups: &[Vec<Voice>]) -> String {
     groups
         .iter()
@@ -522,5 +687,80 @@ mod tests {
             assert!(result.is_incomplete);
             assert!(snippet_match,);
         }
+    }
+
+    fn completion_labels(context: CompletionContext) -> Vec<String> {
+        context
+            .completion_items()
+            .items
+            .into_iter()
+            .map(|item| item.label)
+            .collect()
+    }
+
+    #[test]
+    fn test_directive_name_completion() {
+        let doc = document(";; @st");
+        let context = get_completion_context(&doc, 0, 6).unwrap();
+        let labels = completion_labels(context);
+
+        assert!(labels.contains(&"style".to_string()));
+        assert!(labels.contains(&"header-row".to_string()));
+    }
+
+    #[test]
+    fn test_page_directive_completion() {
+        let doc = document(";; @page ");
+        let context = get_completion_context(&doc, 0, 9).unwrap();
+        let labels = completion_labels(context);
+
+        assert!(labels.contains(&"width".to_string()));
+        assert!(labels.contains(&"height".to_string()));
+        assert!(labels.contains(&"margin-x".to_string()));
+    }
+
+    #[test]
+    fn test_style_directive_completion() {
+        let doc = document(";; @style name=\"title-text\" | ");
+        let context = get_completion_context(&doc, 0, 30).unwrap();
+        let labels = completion_labels(context);
+
+        assert!(labels.contains(&"name".to_string()));
+        assert!(labels.contains(&"font-size".to_string()));
+        assert!(labels.contains(&"padding-y".to_string()));
+    }
+
+    #[test]
+    fn test_style_directive_value_completion() {
+        let doc = document(";; @style name=\"title-text\" | font-style=\"");
+        let context = get_completion_context(&doc, 0, 45).unwrap();
+        let items = context.completion_items().items;
+
+        assert!(items.iter().any(|item| item.label == "italic"));
+        assert!(items.iter().any(|item| {
+            item.label == "italic" && item.insert_text.as_deref() == Some("italic")
+        }));
+    }
+
+    #[test]
+    fn test_style_name_value_completion() {
+        let doc =
+            document(";; @style name=\"credit\" | font-size={10}\n;; @header-row left-style=\"");
+        let context = get_completion_context(&doc, 1, 26).unwrap();
+        let labels = completion_labels(context);
+
+        assert!(labels.contains(&"credit".to_string()));
+        assert!(labels.contains(&"title-text".to_string()));
+    }
+
+    #[test]
+    fn test_header_row_directive_completion() {
+        let doc = document(";; @header-row left=\"Author\" | ");
+        let context = get_completion_context(&doc, 0, 31).unwrap();
+        let labels = completion_labels(context);
+
+        assert!(labels.contains(&"left".to_string()));
+        assert!(labels.contains(&"left-style".to_string()));
+        assert!(labels.contains(&"style".to_string()));
     }
 }

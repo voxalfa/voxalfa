@@ -35,7 +35,7 @@ impl LanguageServer for ServerState {
                 document_formatting_provider: Some(OneOf::Left(true)),
                 completion_provider: Some(CompletionOptions {
                     resolve_provider: Some(false),
-                    trigger_characters: Some("{,+".chars().map(|c| c.to_string()).collect()),
+                    trigger_characters: Some("{,+@|=".chars().map(|c| c.to_string()).collect()),
                     ..Default::default()
                 }),
                 references_provider: Some(OneOf::Left(true)),

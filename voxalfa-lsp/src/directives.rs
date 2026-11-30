@@ -1,0 +1,539 @@
+use crate::{builtin::BuiltinValueSpec, parameters::ParamSpec};
+
+#[derive(Debug, Clone, Copy)]
+pub struct DirectiveSpec {
+    pub name: &'static str,
+    pub detail: &'static str,
+    pub snippet: &'static str,
+    pub doc: &'static str,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DirectiveKind {
+    Version,
+    Page,
+    Header,
+    System,
+    Style,
+    HeaderRow,
+}
+
+impl DirectiveKind {
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "version" => Some(Self::Version),
+            "page" => Some(Self::Page),
+            "header" => Some(Self::Header),
+            "system" => Some(Self::System),
+            "style" => Some(Self::Style),
+            "header-row" => Some(Self::HeaderRow),
+            _ => None,
+        }
+    }
+
+    pub fn params(&self) -> &'static [ParamSpec] {
+        match self {
+            Self::Version => &[],
+            Self::Page => PAGE_PARAMS,
+            Self::Header | Self::System => BLOCK_PARAMS,
+            Self::Style => STYLE_PARAMS,
+            Self::HeaderRow => HEADER_ROW_PARAMS,
+        }
+    }
+}
+
+pub const DIRECTIVES: &[DirectiveSpec] = &[
+    DirectiveSpec {
+        name: "version",
+        detail: "directive",
+        snippet: "version ${1:0.1.0-alpha.3}",
+        doc: "Declares the compiler version targeted by this file.",
+    },
+    DirectiveSpec {
+        name: "page",
+        detail: "styling directive",
+        snippet: "page ",
+        doc: "Sets the page size and margins.",
+    },
+    DirectiveSpec {
+        name: "header",
+        detail: "styling directive",
+        snippet: "header ",
+        doc: "Sets the spacing around the header.",
+    },
+    DirectiveSpec {
+        name: "system",
+        detail: "styling directive",
+        snippet: "system ",
+        doc: "Sets the spacing around each system.",
+    },
+    DirectiveSpec {
+        name: "style",
+        detail: "styling directive",
+        snippet: "style name=\"${1:title-text}\" | ${0}",
+        doc: "Changes the font, color, and spacing of a text style.",
+    },
+    DirectiveSpec {
+        name: "header-row",
+        detail: "styling directive",
+        snippet: "header-row ",
+        doc: "Replaces the default header layout with a custom row.",
+    },
+];
+
+pub const PAGE_PARAMS: &[ParamSpec] = &[
+    ParamSpec {
+        name: "width",
+        type_str: "number",
+        snippet: "width={${1:794}}",
+        doc: "Page width in SVG user units. Must be positive.",
+    },
+    ParamSpec {
+        name: "height",
+        type_str: "number",
+        snippet: "height={${1:1123}}",
+        doc: "Page height in SVG user units. Must be positive.",
+    },
+    ParamSpec {
+        name: "margin",
+        type_str: "number",
+        snippet: "margin={${1:56.7}}",
+        doc: "Margin on all sides.",
+    },
+    ParamSpec {
+        name: "margin-top",
+        type_str: "number",
+        snippet: "margin-top={${1:56.7}}",
+        doc: "Margin on the top side.",
+    },
+    ParamSpec {
+        name: "margin-right",
+        type_str: "number",
+        snippet: "margin-right={${1:56.7}}",
+        doc: "Margin on the right side.",
+    },
+    ParamSpec {
+        name: "margin-bottom",
+        type_str: "number",
+        snippet: "margin-bottom={${1:56.7}}",
+        doc: "Margin on the bottom side.",
+    },
+    ParamSpec {
+        name: "margin-left",
+        type_str: "number",
+        snippet: "margin-left={${1:56.7}}",
+        doc: "Margin on the left side.",
+    },
+    ParamSpec {
+        name: "margin-x",
+        type_str: "number",
+        snippet: "margin-x={${1:56.7}}",
+        doc: "Horizontal margin (left and right).",
+    },
+    ParamSpec {
+        name: "margin-y",
+        type_str: "number",
+        snippet: "margin-y={${1:56.7}}",
+        doc: "Vertical margin (top and bottom).",
+    },
+];
+
+pub const BLOCK_PARAMS: &[ParamSpec] = &[
+    ParamSpec {
+        name: "margin",
+        type_str: "number",
+        snippet: "margin={${1:0}}",
+        doc: "Margin on all sides.",
+    },
+    ParamSpec {
+        name: "margin-top",
+        type_str: "number",
+        snippet: "margin-top={${1:0}}",
+        doc: "Margin on the top side.",
+    },
+    ParamSpec {
+        name: "margin-right",
+        type_str: "number",
+        snippet: "margin-right={${1:0}}",
+        doc: "Margin on the right side.",
+    },
+    ParamSpec {
+        name: "margin-bottom",
+        type_str: "number",
+        snippet: "margin-bottom={${1:0}}",
+        doc: "Margin on the bottom side.",
+    },
+    ParamSpec {
+        name: "margin-left",
+        type_str: "number",
+        snippet: "margin-left={${1:0}}",
+        doc: "Margin on the left side.",
+    },
+    ParamSpec {
+        name: "margin-x",
+        type_str: "number",
+        snippet: "margin-x={${1:0}}",
+        doc: "Horizontal margin (left and right).",
+    },
+    ParamSpec {
+        name: "margin-y",
+        type_str: "number",
+        snippet: "margin-y={${1:0}}",
+        doc: "Vertical margin (top and bottom).",
+    },
+    ParamSpec {
+        name: "padding",
+        type_str: "number",
+        snippet: "padding={${1:0}}",
+        doc: "Padding on all sides.",
+    },
+    ParamSpec {
+        name: "padding-top",
+        type_str: "number",
+        snippet: "padding-top={${1:0}}",
+        doc: "Padding on the top side.",
+    },
+    ParamSpec {
+        name: "padding-right",
+        type_str: "number",
+        snippet: "padding-right={${1:0}}",
+        doc: "Padding on the right side.",
+    },
+    ParamSpec {
+        name: "padding-bottom",
+        type_str: "number",
+        snippet: "padding-bottom={${1:0}}",
+        doc: "Padding on the bottom side.",
+    },
+    ParamSpec {
+        name: "padding-left",
+        type_str: "number",
+        snippet: "padding-left={${1:0}}",
+        doc: "Padding on the left side.",
+    },
+    ParamSpec {
+        name: "padding-x",
+        type_str: "number",
+        snippet: "padding-x={${1:0}}",
+        doc: "Horizontal padding (left and right).",
+    },
+    ParamSpec {
+        name: "padding-y",
+        type_str: "number",
+        snippet: "padding-y={${1:0}}",
+        doc: "Vertical padding (top and bottom).",
+    },
+];
+
+pub const STYLE_PARAMS: &[ParamSpec] = &[
+    ParamSpec {
+        name: "name",
+        type_str: "string",
+        snippet: "name=\"${1:title-text}\"",
+        doc: "Name of the style. Use a built-in name or a custom one.",
+    },
+    ParamSpec {
+        name: "font-family",
+        type_str: "string",
+        snippet: "font-family=\"${1:serif}\"",
+        doc: "Font family.",
+    },
+    ParamSpec {
+        name: "font-size",
+        type_str: "number",
+        snippet: "font-size={${1:24}}",
+        doc: "Font size. Must be positive.",
+    },
+    ParamSpec {
+        name: "font-style",
+        type_str: "string",
+        snippet: "font-style=\"${1:normal}\"",
+        doc: "Font style: \"normal\" or \"italic\".",
+    },
+    ParamSpec {
+        name: "font-stretch",
+        type_str: "string",
+        snippet: "font-stretch=\"${1:normal}\"",
+        doc: "Font stretch, from \"ultra-condensed\" to \"ultra-expanded\".",
+    },
+    ParamSpec {
+        name: "font-weight",
+        type_str: "string",
+        snippet: "font-weight=\"${1:normal}\"",
+        doc: "Font weight, from \"thin\" to \"black\".",
+    },
+    ParamSpec {
+        name: "color",
+        type_str: "string",
+        snippet: "color=\"${1:#333333}\"",
+        doc: "Text color.",
+    },
+    ParamSpec {
+        name: "underline",
+        type_str: "number",
+        snippet: "underline={${1:2}}",
+        doc: "Underline thickness. Must be positive.",
+    },
+    ParamSpec {
+        name: "margin",
+        type_str: "number",
+        snippet: "margin={${1:0}}",
+        doc: "Margin on all sides.",
+    },
+    ParamSpec {
+        name: "margin-top",
+        type_str: "number",
+        snippet: "margin-top={${1:0}}",
+        doc: "Margin on the top side.",
+    },
+    ParamSpec {
+        name: "margin-right",
+        type_str: "number",
+        snippet: "margin-right={${1:0}}",
+        doc: "Margin on the right side.",
+    },
+    ParamSpec {
+        name: "margin-bottom",
+        type_str: "number",
+        snippet: "margin-bottom={${1:0}}",
+        doc: "Margin on the bottom side.",
+    },
+    ParamSpec {
+        name: "margin-left",
+        type_str: "number",
+        snippet: "margin-left={${1:0}}",
+        doc: "Margin on the left side.",
+    },
+    ParamSpec {
+        name: "margin-x",
+        type_str: "number",
+        snippet: "margin-x={${1:0}}",
+        doc: "Horizontal margin (left and right).",
+    },
+    ParamSpec {
+        name: "margin-y",
+        type_str: "number",
+        snippet: "margin-y={${1:0}}",
+        doc: "Vertical margin (top and bottom).",
+    },
+    ParamSpec {
+        name: "padding",
+        type_str: "number",
+        snippet: "padding={${1:0}}",
+        doc: "Padding on all sides.",
+    },
+    ParamSpec {
+        name: "padding-top",
+        type_str: "number",
+        snippet: "padding-top={${1:0}}",
+        doc: "Padding on the top side.",
+    },
+    ParamSpec {
+        name: "padding-right",
+        type_str: "number",
+        snippet: "padding-right={${1:0}}",
+        doc: "Padding on the right side.",
+    },
+    ParamSpec {
+        name: "padding-bottom",
+        type_str: "number",
+        snippet: "padding-bottom={${1:0}}",
+        doc: "Padding on the bottom side.",
+    },
+    ParamSpec {
+        name: "padding-left",
+        type_str: "number",
+        snippet: "padding-left={${1:0}}",
+        doc: "Padding on the left side.",
+    },
+    ParamSpec {
+        name: "padding-x",
+        type_str: "number",
+        snippet: "padding-x={${1:0}}",
+        doc: "Horizontal padding (left and right).",
+    },
+    ParamSpec {
+        name: "padding-y",
+        type_str: "number",
+        snippet: "padding-y={${1:0}}",
+        doc: "Vertical padding (top and bottom).",
+    },
+];
+
+pub const HEADER_ROW_PARAMS: &[ParamSpec] = &[
+    ParamSpec {
+        name: "left",
+        type_str: "string | {string...}",
+        snippet: "left=\"${1:Author}\"",
+        doc: "Templates displayed in the left cell of the row.",
+    },
+    ParamSpec {
+        name: "center",
+        type_str: "string | {string...}",
+        snippet: "center=\"${1:Title}\"",
+        doc: "Templates displayed in the center cell of the row.",
+    },
+    ParamSpec {
+        name: "right",
+        type_str: "string | {string...}",
+        snippet: "right=\"${1:Composer}\"",
+        doc: "Templates displayed in the right cell of the row.",
+    },
+    ParamSpec {
+        name: "left-style",
+        type_str: "string | {string...}",
+        snippet: "left-style=\"${1:header-text}\"",
+        doc: "Styles used by the templates in the left cell, in order.",
+    },
+    ParamSpec {
+        name: "center-style",
+        type_str: "string | {string...}",
+        snippet: "center-style=\"${1:header-text}\"",
+        doc: "Styles used by the templates in the center cell, in order.",
+    },
+    ParamSpec {
+        name: "right-style",
+        type_str: "string | {string...}",
+        snippet: "right-style=\"${1:header-text}\"",
+        doc: "Styles used by the templates in the right cell, in order.",
+    },
+    ParamSpec {
+        name: "style",
+        type_str: "string",
+        snippet: "style=\"${1:header-row}\"",
+        doc: "Style used for the row's own spacing.",
+    },
+];
+
+pub const FONT_STYLE_VALUES: &[BuiltinValueSpec] = &[
+    BuiltinValueSpec {
+        label: "normal",
+        detail: "Normal",
+        doc: "Upright text.",
+    },
+    BuiltinValueSpec {
+        label: "italic",
+        detail: "Italic",
+        doc: "Slanted text.",
+    },
+];
+
+pub const FONT_WEIGHT_VALUES: &[BuiltinValueSpec] = &[
+    BuiltinValueSpec {
+        label: "thin",
+        detail: "Thin",
+        doc: "Font weight 100.",
+    },
+    BuiltinValueSpec {
+        label: "extra-light",
+        detail: "Extra Light",
+        doc: "Font weight 200.",
+    },
+    BuiltinValueSpec {
+        label: "light",
+        detail: "Light",
+        doc: "Font weight 300.",
+    },
+    BuiltinValueSpec {
+        label: "normal",
+        detail: "Normal",
+        doc: "Font weight 400.",
+    },
+    BuiltinValueSpec {
+        label: "medium",
+        detail: "Medium",
+        doc: "Font weight 500.",
+    },
+    BuiltinValueSpec {
+        label: "semibold",
+        detail: "Semibold",
+        doc: "Font weight 600.",
+    },
+    BuiltinValueSpec {
+        label: "bold",
+        detail: "Bold",
+        doc: "Font weight 700.",
+    },
+    BuiltinValueSpec {
+        label: "extra-bold",
+        detail: "Extra Bold",
+        doc: "Font weight 800.",
+    },
+    BuiltinValueSpec {
+        label: "black",
+        detail: "Black",
+        doc: "Font weight 900.",
+    },
+];
+
+pub const FONT_STRETCH_VALUES: &[BuiltinValueSpec] = &[
+    BuiltinValueSpec {
+        label: "ultra-condensed",
+        detail: "Ultra Condensed",
+        doc: "The most condensed font width.",
+    },
+    BuiltinValueSpec {
+        label: "extra-condensed",
+        detail: "Extra Condensed",
+        doc: "A very condensed font width.",
+    },
+    BuiltinValueSpec {
+        label: "condensed",
+        detail: "Condensed",
+        doc: "A condensed font width.",
+    },
+    BuiltinValueSpec {
+        label: "semi-condensed",
+        detail: "Semi Condensed",
+        doc: "A slightly condensed font width.",
+    },
+    BuiltinValueSpec {
+        label: "normal",
+        detail: "Normal",
+        doc: "The default font width.",
+    },
+    BuiltinValueSpec {
+        label: "semi-expanded",
+        detail: "Semi Expanded",
+        doc: "A slightly expanded font width.",
+    },
+    BuiltinValueSpec {
+        label: "expanded",
+        detail: "Expanded",
+        doc: "An expanded font width.",
+    },
+    BuiltinValueSpec {
+        label: "extra-expanded",
+        detail: "Extra Expanded",
+        doc: "A very expanded font width.",
+    },
+    BuiltinValueSpec {
+        label: "ultra-expanded",
+        detail: "Ultra Expanded",
+        doc: "The most expanded font width.",
+    },
+];
+
+impl DirectiveKind {
+    pub fn value_specs(&self, key: &str) -> Option<&'static [BuiltinValueSpec]> {
+        match self {
+            Self::Style => match key {
+                "font-style" => Some(FONT_STYLE_VALUES),
+                "font-weight" => Some(FONT_WEIGHT_VALUES),
+                "font-stretch" => Some(FONT_STRETCH_VALUES),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    pub fn uses_style_name(&self, key: &str) -> bool {
+        match self {
+            Self::Style => key == "name",
+            Self::HeaderRow => {
+                matches!(key, "left-style" | "center-style" | "right-style" | "style")
+            }
+            _ => false,
+        }
+    }
+}

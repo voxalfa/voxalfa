@@ -1,3 +1,4 @@
+mod directive;
 mod injection;
 mod metrics;
 mod primitives;
@@ -31,6 +32,7 @@ use voxalfa_core::{
 };
 
 use crate::{
+    directive::{STYLE_DIRECTIVES, format_directive},
     metrics::CharMeasurer,
     primitives::Formattable,
     types::{Assignment, LineRank, PartialLine},
@@ -449,7 +451,7 @@ impl<'a> Formatter<'a> {
         let content = if self.mergable_lines.contains(&line_id) {
             format!(" {trimmed}")
         } else {
-            trimmed.to_string()
+            format_directive(trimmed).unwrap_or_else(|| trimmed.to_string())
         };
 
         self.partials.push(PartialLine {
@@ -469,7 +471,10 @@ impl<'a> Formatter<'a> {
 
             let rank = if comment.value.starts_with(";; @slots") {
                 LineRank::LyricsAnnotation
-            } else if comment.value.contains("=") {
+            } else if STYLE_DIRECTIVES
+                .iter()
+                .any(|directive| comment.value.contains(directive))
+            {
                 LineRank::StyleDirective
             } else {
                 LineRank::LangDirective

@@ -114,6 +114,28 @@ fn test_wildcard_lyrics_formatting() {
 }
 
 #[test]
+fn test_directive_formatting() {
+    let input = r#"
+;;   @version   0.1.0-alpha.3
+
+;; @page width ={ 794 } | height = {1123} | margin={ 56.7 }
+;;@style name="title-text"| font-size={ 24} | font-style="italic"
+
+[#] title="foo"
+[#] verses={1}
+[$] time={4,4} | voices={S}
+
+---
+
+[S] |d :r !m :f ||
+
+[1] do re mi fa
+"#;
+
+    assert_formatted_snapshot("test_directive_formatting", input);
+}
+
+#[test]
 fn test_comment_ranking() {
     let input = r#"
 

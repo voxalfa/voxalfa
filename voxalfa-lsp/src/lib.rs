@@ -14,6 +14,7 @@ mod builtin;
 mod completion;
 mod definition;
 mod diagnostics;
+mod directives;
 mod docs;
 mod parameters;
 mod rename;
