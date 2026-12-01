@@ -1,7 +1,8 @@
 use std::collections::HashMap;
 
 use async_lsp::lsp_types::{
-    CodeAction, CodeActionKind, CodeActionOrCommand, Position, TextEdit, WorkspaceEdit,
+    CodeAction, CodeActionKind, CodeActionOrCommand, CodeActionParams, Diagnostic, NumberOrString,
+    Position, Range as LspRange, TextEdit, WorkspaceEdit,
 };
 use voxalfa_core::{
     ast::symbols::{Scope, ScopeId, ScopeKind},
@@ -16,16 +17,34 @@ use crate::{
 
 pub fn resolve_action_commands(
     doc: &Document,
-    position: Position,
+    params: &CodeActionParams,
 ) -> Option<Vec<CodeActionOrCommand>> {
-    let position = lsp_pos_to_ts(&doc.rope, position);
+    let position = lsp_pos_to_ts(&doc.rope, params.range.start);
     let scope_id = doc.data.symbols.query_scope(&position);
     let scope = doc.data.symbols.get_scope(scope_id);
     let resolver = CodeActionResolver { doc };
+    let diagnostics = &params.context.diagnostics;
 
-    match scope.kind {
-        ScopeKind::Pulse => resolver.get_pulse_actions(scope),
-        _ => None,
+    let mut result = Vec::new();
+
+    if let Some(action) = resolver.get_missing_anchor_action(diagnostics) {
+        result.push(action);
+    }
+
+    if let Some(action) = resolver.get_unused_anchor_action(diagnostics) {
+        result.push(action);
+    }
+
+    if matches!(scope.kind, ScopeKind::Pulse)
+        && let Some(pulse_actions) = resolver.get_pulse_actions(scope)
+    {
+        result.extend(pulse_actions);
+    }
+
+    if result.is_empty() {
+        None
+    } else {
+        Some(result)
     }
 }
 
@@ -35,6 +54,80 @@ struct CodeActionResolver<'a> {
 }
 
 impl CodeActionResolver<'_> {
+    fn has_code(diagnostic: &Diagnostic, code: &str) -> bool {
+        matches!(
+            &diagnostic.code,
+            Some(NumberOrString::String(value)) if value == code
+        )
+    }
+
+    fn make_quickfix(
+        &self,
+        title: &str,
+        diagnostic: &Diagnostic,
+        edits: Vec<TextEdit>,
+    ) -> CodeActionOrCommand {
+        let edit = HashMap::from([(self.doc.uri.clone(), edits)]);
+
+        let action = CodeAction {
+            title: title.to_string(),
+            kind: Some(CodeActionKind::QUICKFIX),
+            diagnostics: Some(vec![diagnostic.clone()]),
+            edit: Some(WorkspaceEdit::new(edit)),
+            ..Default::default()
+        };
+
+        CodeActionOrCommand::CodeAction(action)
+    }
+
+    fn get_missing_anchor_action(&self, diagnostics: &[Diagnostic]) -> Option<CodeActionOrCommand> {
+        let diagnostic = diagnostics.iter().find(|diagnostic| {
+            Self::has_code(diagnostic, "E020") || Self::has_code(diagnostic, "E029")
+        })?;
+
+        let line_number = diagnostic.range.start.line as usize;
+        let line = self.doc.rope.get_line(line_number)?.to_string();
+        let text = line.trim_end_matches('\n').trim_end_matches('\r');
+
+        let insert = match text.chars().next_back() {
+            Some(' ' | '_' | '\\') => "@@",
+            _ => " @@",
+        };
+
+        let range = LspRange::new(
+            Position::new(line_number as u32, 0),
+            Position::new(line_number as u32, text.encode_utf16().count() as u32),
+        );
+
+        let fix = self.make_quickfix(
+            "Add missing lyrics anchor",
+            diagnostic,
+            vec![TextEdit {
+                range,
+                new_text: format!("{text}{insert}"),
+            }],
+        );
+
+        Some(fix)
+    }
+
+    fn get_unused_anchor_action(&self, diagnostics: &[Diagnostic]) -> Option<CodeActionOrCommand> {
+        let diagnostic = diagnostics
+            .iter()
+            .find(|diagnostic| Self::has_code(diagnostic, "E030"))?;
+
+        let fix = self.make_quickfix(
+            "Remove unused lyrics anchor",
+            diagnostic,
+            vec![TextEdit {
+                range: diagnostic.range,
+                new_text: String::new(),
+            }],
+        );
+
+        Some(fix)
+    }
+
     fn get_pulse_actions(&self, pulse: &Scope) -> Option<Vec<CodeActionOrCommand>> {
         let symbols = &self.doc.data.symbols;
         let solfa = symbols.get_scope(pulse.parent?);
@@ -348,4 +441,80 @@ struct PulseContext<'a> {
 struct GroupedRows {
     solfa: Vec<Range>,
     lyrics: Vec<Range>,
+}
+
+#[cfg(test)]
+mod tests {
+    use async_lsp::lsp_types::{CodeActionContext, TextDocumentIdentifier};
+
+    use super::*;
+    use crate::utils::tests::{diagnostic, document};
+
+    #[test]
+    fn test_lyrics_anchor_actions() {
+        let source = "[#] verses={1}
+[$] time={4,4} | voices={S}
+---
+[S] |d :r !m :f ||
+[1] do re mi fa\\
+
+--
+[S] |d :r !m :f ||
+[1] do re mi fa
+";
+        let doc = document(source);
+        let missing = diagnostic(&doc, "E029");
+
+        let mut params = CodeActionParams {
+            text_document: TextDocumentIdentifier {
+                uri: doc.uri.clone(),
+            },
+            range: LspRange::new(Position::new(4, 0), Position::new(4, 0)),
+            context: CodeActionContext {
+                diagnostics: vec![missing.clone()],
+                ..Default::default()
+            },
+            work_done_progress_params: Default::default(),
+            partial_result_params: Default::default(),
+        };
+
+        let actions = resolve_action_commands(&doc, &params).unwrap();
+
+        let CodeActionOrCommand::CodeAction(action) = &actions[0] else {
+            panic!("expected a code action");
+        };
+
+        let edits = action
+            .edit
+            .as_ref()
+            .and_then(|edit| edit.changes.as_ref())
+            .and_then(|changes| changes.values().next())
+            .unwrap();
+
+        assert_eq!(action.title, "Add missing lyrics anchor");
+        assert_eq!(action.kind, Some(CodeActionKind::QUICKFIX));
+        assert_eq!(
+            edits[0].range,
+            LspRange::new(Position::new(4, 0), Position::new(4, 16))
+        );
+        assert_eq!(edits[0].new_text, "[1] do re mi fa\\@@");
+        assert_eq!(action.diagnostics.as_ref().unwrap()[0].range, missing.range);
+
+        let e020 = diagnostic(&doc, "E020");
+
+        params.context.diagnostics = vec![e020.clone()];
+
+        let actions = resolve_action_commands(&doc, &params).unwrap();
+        let CodeActionOrCommand::CodeAction(action) = &actions[0] else {
+            panic!("expected a code action");
+        };
+
+        assert_eq!(action.title, "Add missing lyrics anchor");
+        assert_eq!(action.diagnostics.as_ref().unwrap()[0].range, e020.range);
+
+        params.range = LspRange::new(Position::new(8, 0), Position::new(8, 0));
+        params.context.diagnostics.clear();
+
+        assert!(resolve_action_commands(&doc, &params).is_none());
+    }
 }

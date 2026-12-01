@@ -29,3 +29,28 @@ pub fn lsp_pos_to_ts(rope: &Rope, position: lsp_types::Position) -> Position {
         column: byte_col,
     }
 }
+
+#[cfg(test)]
+pub mod tests {
+    use async_lsp::lsp_types::{Diagnostic, Url};
+    use voxalfa_core::validation::Validator;
+
+    use crate::{diagnostics::convert_diagnostic, state::Document};
+
+    pub fn document(source: &str) -> Document {
+        let mut validator = Validator::init().unwrap();
+        let data = validator.analyze(source);
+        let uri = Url::parse("file:///test.vfa").unwrap();
+
+        Document::new(uri, source.to_string(), data)
+    }
+
+    pub fn diagnostic(doc: &Document, code: &str) -> Diagnostic {
+        doc.data
+            .diagnostics
+            .iter()
+            .find(|diagnostic| diagnostic.kind.get_code() == code)
+            .and_then(|diagnostic| convert_diagnostic(doc, diagnostic).into_iter().next())
+            .unwrap_or_else(|| panic!("missing diagnostic {code}"))
+    }
+}

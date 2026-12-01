@@ -592,21 +592,8 @@ fn get_section_context(document: &Document, line: usize) -> Option<SectionContex
 
 #[cfg(test)]
 mod tests {
-    use async_lsp::lsp_types::Url;
-    use voxalfa_core::validation::Validator;
-
     use super::*;
-
-    fn document(source: &str) -> Document {
-        let mut validator = Validator::init().unwrap();
-        let data = validator.analyze(source);
-
-        Document::new(
-            Url::parse("file:///test.vfa").unwrap(),
-            source.to_string(),
-            data,
-        )
-    }
+    use crate::utils::tests::document;
 
     #[test]
     fn test_initial_completion_context() {

@@ -44,7 +44,10 @@ impl LanguageServer for ServerState {
                 rename_provider: Some(OneOf::Left(true)),
                 code_action_provider: Some(CodeActionProviderCapability::Options(
                     CodeActionOptions {
-                        code_action_kinds: Some(vec![CodeActionKind::REFACTOR_REWRITE]),
+                        code_action_kinds: Some(vec![
+                            CodeActionKind::QUICKFIX,
+                            CodeActionKind::REFACTOR_REWRITE,
+                        ]),
                         ..Default::default()
                     },
                 )),
@@ -237,13 +240,10 @@ impl LanguageServer for ServerState {
         &mut self,
         params: CodeActionParams,
     ) -> Response<Option<Vec<CodeActionOrCommand>>, Self::Error> {
-        let uri = params.text_document.uri;
-        let position = params.range.start;
-
         let result = self
             .documents
-            .get(&uri)
-            .and_then(|doc| resolve_action_commands(doc, position));
+            .get(&params.text_document.uri)
+            .and_then(|doc| resolve_action_commands(doc, &params));
 
         Box::pin(async { Ok(result) })
     }
