@@ -28,6 +28,49 @@ pub const VOICE_BUILTINS: &[BuiltinValueSpec] = &[
     },
 ];
 
+pub const METER_BUILTINS: &[BuiltinValueSpec] = &[
+    BuiltinValueSpec {
+        label: "SM",
+        detail: "S.M.",
+        doc: "Short meter (6.6.8.6).",
+    },
+    BuiltinValueSpec {
+        label: "CM",
+        detail: "C.M.",
+        doc: "Common meter (8.6.8.6).",
+    },
+    BuiltinValueSpec {
+        label: "LM",
+        detail: "L.M.",
+        doc: "Long meter (8.8.8.8).",
+    },
+    BuiltinValueSpec {
+        label: "PM",
+        detail: "P.M.",
+        doc: "Peculiar or irregular meter.",
+    },
+    BuiltinValueSpec {
+        label: "SMD",
+        detail: "S.M.D.",
+        doc: "Doubled short meter (6.6.8.6.D.).",
+    },
+    BuiltinValueSpec {
+        label: "CMD",
+        detail: "C.M.D.",
+        doc: "Doubled common meter (8.6.8.6.D.).",
+    },
+    BuiltinValueSpec {
+        label: "LMD",
+        detail: "L.M.D.",
+        doc: "Doubled long meter (8.8.8.8.D.).",
+    },
+    BuiltinValueSpec {
+        label: "PMD",
+        detail: "P.M.D.",
+        doc: "Doubled peculiar or irregular meter.",
+    },
+];
+
 pub const KEY_BUILTINS: &[BuiltinValueSpec] = &[
     BuiltinValueSpec {
         label: "C",

@@ -39,9 +39,9 @@ pub const HEADER_PARAMS: &[ParamSpec] = &[
     },
     ParamSpec {
         name: "meter",
-        type_str: "{number...}",
-        snippet: "meter={${1:4}}",
-        doc: "Header metadata field defining poetic or rhythmic meter structure.",
+        type_str: "meter | {number...}",
+        snippet: "meter={${1:CM}}",
+        doc: "Header metadata field defining poetic meter using an abbreviation or syllable counts.",
     },
     ParamSpec {
         name: "description",

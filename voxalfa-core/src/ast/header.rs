@@ -5,7 +5,7 @@ use crate::{
         parser::Parser,
         symbols::{Field, FieldAssign, ScopeId, SymbolRef},
     },
-    data_types::List,
+    data_types::{List, Meter},
     diagnostics::types::DiagnosticKind,
     ts_utils::types::AssignmentData,
 };
@@ -58,7 +58,7 @@ pub struct HeaderMetadata {
     pub composer: Field<List<String>>,
     pub arranger: Field<List<String>>,
     pub verses: Field<usize>,
-    pub meter: Field<List<usize>>,
+    pub meter: Field<Meter>,
     pub description: Field<String>,
     pub release: Field<usize>,
     pub language: Field<String>,

@@ -157,7 +157,7 @@ fn test_header_layout() {
     assert!(svg.contains(r#"text-anchor="start" class="key-text">Do est C</text>"#));
     assert!(svg.contains(r#"text-anchor="start" class="time-text">4/4</text>"#));
     assert!(svg.contains(r#"text-anchor="start" class="bpm-label">M. 100.</text>"#));
-    assert!(svg.contains(r#"text-anchor="middle" class="meter-text">8.8.8.8</text>"#));
+    assert!(svg.contains(r#"text-anchor="middle" class="meter-text">8.8.8.8.</text>"#));
 }
 
 #[test]

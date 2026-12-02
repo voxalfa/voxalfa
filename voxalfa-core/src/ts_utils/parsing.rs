@@ -7,8 +7,8 @@ use crate::{
         symbols::{Primitive, ScopeId, ScopeKind, SymbolKind, SymbolRef, Value},
     },
     data_types::{
-        Barline, Dynamic, ExtendedTempo, Jump, Key, Mark, StaticTempo, TimeSignature, TimedValue,
-        Touch, Voice,
+        Barline, Dynamic, ExtendedTempo, Jump, Key, Mark, Meter, StaticTempo, TimeSignature,
+        TimedValue, Touch, Voice,
     },
     diagnostics::types::DiagnosticKind,
     ts_utils::{node_types, primitives::ToPrimitve},
@@ -155,6 +155,36 @@ impl ParseNode for TimeSignature {
 
     fn symbol_kind() -> SymbolKind {
         SymbolKind::Value(Value::List(Primitive::Integer))
+    }
+}
+
+impl ParseNode for Meter {
+    fn parse_node(context: &mut Parser, node: Node<'_>, scope_id: ScopeId) -> Option<Self> {
+        if node.kind_id() == node_types::LIST {
+            let items = context.parse_node::<Vec<_>>(node, scope_id)?;
+            let values = items.into_iter().map(|item| item.value).collect();
+
+            return Some(Self::Numeric(values));
+        }
+
+        let text = if node.kind_id() == node_types::STRING {
+            context.parse_node::<String>(node, scope_id)?
+        } else {
+            context.resolve_node_string(node)?
+        };
+
+        if let Ok(meter) = Self::try_from(text.clone()) {
+            Some(meter)
+        } else {
+            context
+                .reporter
+                .error(node.range(), DiagnosticKind::ExpectedType("meter", text));
+            None
+        }
+    }
+
+    fn symbol_kind() -> SymbolKind {
+        SymbolKind::primitive_value(Primitive::String)
     }
 }
 

@@ -1,6 +1,7 @@
 mod barline;
 mod dynamics;
 mod key;
+mod meter;
 mod navigation;
 mod tempo;
 mod time_signature;
@@ -10,6 +11,7 @@ mod voice;
 pub use barline::Barline;
 pub use dynamics::Dynamic;
 pub use key::{BaseKey, Key, KeyAccidental};
+pub use meter::Meter;
 pub use navigation::{Jump, Mark};
 pub use tempo::{ExtendedTempo, ProgressiveTempo, StaticTempo};
 pub use time_signature::TimeSignature;

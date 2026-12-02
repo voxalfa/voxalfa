@@ -33,7 +33,7 @@ pub struct HeaderMetadataDump {
     pub arrangers: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub verses: Option<usize>,
-    pub meter: Vec<usize>,
+    pub meter: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -192,7 +192,11 @@ fn dump_metadata(header: &Header) -> HeaderMetadataDump {
         composers: header.collect_meta_list(|m| &m.composer),
         arrangers: header.collect_meta_list(|m| &m.arranger),
         verses: metadata.verses.as_ref().map(|value| value.value),
-        meter: header.collect_meta_list(|m| &m.meter),
+        meter: metadata
+            .meter
+            .as_ref()
+            .map(|meter| meter.value.to_source())
+            .unwrap_or_default(),
         description: metadata
             .description
             .as_ref()
@@ -418,7 +422,7 @@ mod tests {
 
         assert_eq!(dump.metadata.title.as_deref(), Some("Hello"));
         assert_eq!(dump.metadata.authors, vec!["Alice", "Bob"]);
-        assert_eq!(dump.metadata.meter, vec![4, 4]);
+        assert_eq!(dump.metadata.meter, "4,4");
         assert_eq!(dump.params.key.as_deref(), Some("G"));
         assert_eq!(dump.params.time.map(|time| time.top), Some(4));
         assert_eq!(dump.directives.styles["title-text"].font_size, Some(24.0));

@@ -885,13 +885,10 @@ fn build_header(data: &FinalOutput) -> HeaderView {
         }
     });
 
-    let meter = data.header.get_metadata(|m| &m.meter).map(|meter| {
-        meter
-            .iter()
-            .map(|item| item.value.to_string())
-            .collect::<Vec<_>>()
-            .join(".")
-    });
+    let meter = data
+        .header
+        .get_metadata(|m| &m.meter)
+        .map(|meter| meter.to_string());
 
     HeaderView {
         title,
