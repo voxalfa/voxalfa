@@ -48,6 +48,7 @@ pub const STYLE_ELEMENTS: &[&str] = &[
 enum BlockTarget {
     Header,
     System,
+    Footer,
 }
 
 #[derive(Debug, Default)]
@@ -56,6 +57,7 @@ pub struct HeaderDirective {
     pub page: Field<PageStyle>,
     pub header: Field<BlockStyle>,
     pub system: Field<BlockStyle>,
+    pub footer: Field<BlockStyle>,
     pub rows: Vec<Row>,
     pub footer_rows: Vec<Row>,
     pub elements: BTreeMap<String, SymbolRef<ElementStyle>>,
@@ -68,6 +70,7 @@ impl FieldAssign for HeaderDirective {
             "page" => self.assign_page(data, context),
             "header" => self.assign_block(data, context, BlockTarget::Header),
             "system" => self.assign_block(data, context, BlockTarget::System),
+            "footer" => self.assign_block(data, context, BlockTarget::Footer),
             "style" => self.assign_style(data, context),
             "header-row" if let Some(row) = parse_row(context, &data, "header-row") => {
                 self.rows.push(row);
@@ -110,6 +113,7 @@ impl HeaderDirective {
             match target {
                 BlockTarget::Header => self.header = Some(value),
                 BlockTarget::System => self.system = Some(value),
+                BlockTarget::Footer => self.footer = Some(value),
             }
         }
     }

@@ -18,6 +18,7 @@ pub struct HeaderStyle {
     pub page: PageStyle,
     pub header: BlockStyle,
     pub system: BlockStyle,
+    pub footer: BlockStyle,
     pub styles: BTreeMap<String, ElementStyle>,
 }
 
@@ -34,6 +35,7 @@ pub struct PageStyle {
 pub struct BlockStyle {
     pub margin: Edges,
     pub padding: Edges,
+    pub center: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -99,10 +101,17 @@ impl HeaderStyle {
             header: BlockStyle {
                 margin: edges(options.header_layout.margin),
                 padding: edges(options.header_layout.padding),
+                center: None,
             },
             system: BlockStyle {
                 margin: edges(options.system_layout.margin),
                 padding: edges(options.system_layout.padding),
+                center: None,
+            },
+            footer: BlockStyle {
+                margin: edges(options.footer_layout.margin),
+                padding: edges(options.footer_layout.padding),
+                center: options.footer_layout.center,
             },
             styles,
         }

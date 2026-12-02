@@ -59,10 +59,10 @@ pub fn render_pages(
         .collect::<Vec<_>>();
 
     let pages = paginate(&system_layouts, header.height, options);
-    let page_count = pages.len().max(1);
+    let page_count = pages.len();
     let max_pulses_per_line = max_pulses_per_line(&score.systems, content_width);
 
-    let mut result = Vec::with_capacity(pages.len());
+    let mut result = Vec::with_capacity(page_count);
     let mut current_offset = 0.0;
     let mut currente_time: Option<TimeSignature> = None;
 
@@ -124,11 +124,15 @@ pub fn render_pages(
 
         if !footer_rows.is_empty() || page_count > 1 {
             let footer = layout_footer(footer_rows, &score.header, page_id + 1, &fonts, options);
+            let config = &options.footer_layout;
+            let footer_height = config.padding.top + footer.height + config.padding.bottom;
+            let available = options.page_margin.bottom - footer_height;
+            let center = config.center.unwrap_or(true);
+            let offset = if center { available / 2.0 } else { 0.0 };
+            let band_top = options.page.height - options.page_margin.bottom;
+            let footer_top = band_top + config.padding.top + offset;
 
-            let top = options.page.height - options.page_margin.bottom
-                + (options.page_margin.bottom - footer.height).max(0.0) / 2.0;
-
-            emit_rows(&mut svg, &footer, top)?;
+            emit_rows(&mut svg, &footer, footer_top)?;
         }
 
         writeln!(svg, "</svg>")?;
@@ -159,7 +163,8 @@ fn max_pulses_per_line(systems: &[System<'_>], printable_width: f32) -> usize {
 }
 
 fn paginate(layouts: &[SystemLayout], header_height: f32, options: &RenderOptions) -> Vec<Page> {
-    let bottom = options.page.height - options.page_margin.bottom;
+    let footer = &options.footer_layout;
+    let bottom = (options.page.height - options.page_margin.bottom - footer.margin.top).max(0.0);
     let header = &options.header_layout;
     let system = &options.system_layout;
 

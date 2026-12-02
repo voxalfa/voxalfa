@@ -73,6 +73,8 @@ pub struct HeaderDirectivesDump {
     pub header: Option<BlockStyleDump>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub system: Option<BlockStyleDump>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub footer: Option<BlockStyleDump>,
     pub styles: BTreeMap<String, StyleDump>,
     pub rows: Vec<RowDump>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -94,6 +96,8 @@ pub struct PageDump {
 pub struct BlockStyleDump {
     pub margin: EdgesDump,
     pub padding: EdgesDump,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub center: Option<bool>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, PartialEq)]
@@ -239,6 +243,10 @@ fn dump_directives(header: &Header) -> HeaderDirectivesDump {
             .system
             .as_ref()
             .map(|value| dump_block(&value.value)),
+        footer: directives
+            .footer
+            .as_ref()
+            .map(|value| dump_block(&value.value)),
         styles: directives
             .elements
             .iter()
@@ -276,6 +284,7 @@ fn dump_block(block: &BlockStyle) -> BlockStyleDump {
             block.padding.bottom,
             block.padding.left,
         ),
+        center: block.center,
     }
 }
 

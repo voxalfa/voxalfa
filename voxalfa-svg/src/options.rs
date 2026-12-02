@@ -42,6 +42,7 @@ pub struct RenderOptions {
 
     pub system_layout: BlockStyle,
     pub header_layout: BlockStyle,
+    pub footer_layout: BlockStyle,
 
     pub elements: ElementStyles,
 }
@@ -53,6 +54,7 @@ fn default_header_layout() -> BlockStyle {
             ..EdgeValues::default()
         },
         padding: EdgeValues::default(),
+        center: None,
     }
 }
 
@@ -64,7 +66,12 @@ fn default_system_layout() -> BlockStyle {
             ..EdgeValues::default()
         },
         padding: EdgeValues::default(),
+        center: None,
     }
+}
+
+fn default_footer_layout() -> BlockStyle {
+    BlockStyle::default()
 }
 
 fn default_element_styles() -> ElementStyles {
@@ -105,6 +112,7 @@ impl Default for RenderOptions {
             lyric_row_height: 20.0,
             system_layout: default_system_layout(),
             header_layout: default_header_layout(),
+            footer_layout: default_footer_layout(),
             elements,
         }
     }
@@ -146,6 +154,15 @@ impl RenderOptions {
         if let Some(system) = &directives.system {
             self.system_layout.margin.merge(&system.value.margin);
             self.system_layout.padding.merge(&system.value.padding);
+        }
+
+        if let Some(footer) = &directives.footer {
+            self.footer_layout.margin.merge(&footer.value.margin);
+            self.footer_layout.padding.merge(&footer.value.padding);
+
+            if footer.value.center.is_some() {
+                self.footer_layout.center = footer.value.center;
+            }
         }
     }
 }

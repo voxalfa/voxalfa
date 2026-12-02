@@ -820,6 +820,10 @@
     "named": false
   },
   {
+    "type": "footer",
+    "named": false
+  },
+  {
     "type": "footer-row",
     "named": false
   },

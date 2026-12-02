@@ -995,6 +995,27 @@ fn test_printable_width() {
 }
 
 #[test]
+fn test_footer_hidden_on_single_page() {
+    let output = analyze(
+        r#"
+;; @page width={300} | height={300} | margin={30}
+
+[#] title="Footer"
+
+[$] key={C} | time={4,4} | tempo={100} | voices={S}
+
+---
+
+[S] |d :r !m :f ||
+"#,
+    );
+
+    let svg = render(&output).unwrap();
+
+    assert!(!svg.contains(r#"class="footer-text">1</text>"#));
+}
+
+#[test]
 fn test_custom_footer_row() {
     let output = analyze(
         r#"

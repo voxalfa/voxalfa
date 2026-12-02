@@ -1181,6 +1181,10 @@
         },
         {
           "type": "STRING",
+          "value": "footer"
+        },
+        {
+          "type": "STRING",
           "value": "style"
         },
         {

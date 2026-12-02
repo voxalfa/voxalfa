@@ -102,10 +102,11 @@ pub struct ElementStyle {
     pub padding: EdgeValues,
 }
 
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct BlockStyle {
     pub margin: EdgeValues,
     pub padding: EdgeValues,
+    pub center: Option<bool>,
 }
 
 impl ElementStyle {
@@ -253,6 +254,7 @@ pub fn parse_block_style(
     let mut style = BlockStyle {
         margin: EdgeValues::unset(),
         padding: EdgeValues::unset(),
+        center: None,
     };
     let mut cursor = node.walk();
 
@@ -262,6 +264,11 @@ pub fn parse_block_style(
         }
 
         let assignment = assignment_parts(context, assignment)?;
+
+        if assignment.key == "center" {
+            style.center = context.parse_node::<bool>(assignment.value_node, scope_id);
+            continue;
+        }
 
         apply_box_modifier(
             context,

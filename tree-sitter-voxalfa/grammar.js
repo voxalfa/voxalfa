@@ -248,7 +248,15 @@ export default grammar({
       ),
 
     _style_directive_name: () =>
-      choice("page", "header", "system", "style", "header-row", "footer-row"),
+      choice(
+        "page",
+        "header",
+        "system",
+        "footer",
+        "style",
+        "header-row",
+        "footer-row"
+      ),
 
     style_assignments: ($) =>
       prec.right(sep1($._kv_separator, $.parameter_assignment)),
