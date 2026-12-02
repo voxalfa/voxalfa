@@ -64,13 +64,24 @@ impl fmt::Display for Meter {
             Self::CMD => write!(f, "C.M.D."),
             Self::LMD => write!(f, "L.M.D."),
             Self::PMD => write!(f, "P.M.D."),
-            Self::Numeric(items) => {
-                for item in items {
-                    write!(f, "{item}.")?;
-                }
-
-                Ok(())
-            }
+            Self::Numeric(items) => write_numeric(items, f),
         }
     }
+}
+
+fn write_numeric(items: &[usize], f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    let (items, doubled) = match items.split_at_checked(items.len() / 2) {
+        Some((first, second)) if items.len() >= 8 && first == second => (first, true),
+        _ => (items, false),
+    };
+
+    for item in items {
+        write!(f, "{item}.")?;
+    }
+
+    if doubled {
+        write!(f, "D.")?;
+    }
+
+    Ok(())
 }

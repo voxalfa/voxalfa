@@ -207,10 +207,10 @@ impl FaceRole {
             "note-text" | "octave-text" | "divider-text" => Self::SOLFA,
             "lyrics-text" => Self::LYRIC,
             "title-text" | "key-text" | "key-label" | "jump-label" | "volta-label" => Self::TEXT_B,
-            "author-text" | "composer-text" | "arranger-text" | "time-text" | "meter-text"
-            | "footer-text" | "time-label" => Self::TEXT,
+            "author-text" | "composer-text" | "arranger-text" | "time-text" | "footer-text"
+            | "time-label" => Self::TEXT,
             "mark-label" | "tempo-label" => Self::SERIF_I,
-            "bpm-label" => Self::SERIF,
+            "meter-text" | "bpm-label" => Self::SERIF,
             "dynamic-label" => Self::SERIF_BI,
             _ => return None,
         };
@@ -453,7 +453,7 @@ impl TextFonts {
             header_row: builder.metric(FaceRole::TEXT, meta, &styles.header_row)?,
             key: builder.metric(FaceRole::TEXT_B, opts.marker_font_size, &styles.key)?,
             time: builder.metric(FaceRole::TEXT, opts.marker_font_size, &styles.time)?,
-            meter: builder.metric(FaceRole::TEXT, meta, &styles.meter)?,
+            meter: builder.metric(FaceRole::SERIF, meta, &styles.meter)?,
             footer: builder.metric(FaceRole::TEXT, opts.footer_font_size, &styles.footer)?,
             divider: builder.metric(FaceRole::SOLFA, opts.solfa_font_size, &styles.divider)?,
         })
