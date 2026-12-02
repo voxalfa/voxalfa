@@ -37,6 +37,7 @@ impl<'a> Converter<'a> {
 
         let key = *self.extract_field("key", params.key.as_ref())?;
         let time = *self.extract_field("time", params.time.as_ref())?;
+        let tempo = *self.extract_field("tempo", params.tempo.as_ref())?;
         let voices = self.extract_field("voice", params.voices.as_ref())?;
 
         let lyrics_builder = LyricsBuilder::new(DummyMeasurer {});
@@ -54,7 +55,7 @@ impl<'a> Converter<'a> {
             });
 
             let voice_line = self.source.build_voice_line(voice_id);
-            let task = MeasureTask::new(voice.value, key, time, &lyrics_map);
+            let task = MeasureTask::new(voice.value, key, time, tempo, &lyrics_map);
             let measures = task.process(voice_line);
 
             score.part.push(Part {

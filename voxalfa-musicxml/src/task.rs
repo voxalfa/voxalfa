@@ -24,6 +24,7 @@ pub struct MeasureTask<'a> {
     voice: Voice,
     key: KeySignature,
     time: TimeSignature,
+    initial_tempo: StaticTempo,
     items: Vec<MeasureItem>,
     pending_time: Option<TimeSignature>,
     pending_wedge: bool,
@@ -40,12 +41,14 @@ impl<'a> MeasureTask<'a> {
         voice: Voice,
         initial_key: KeySignature,
         initial_time: TimeSignature,
+        initial_tempo: StaticTempo,
         lyrics_map: &'a LyricsMap<()>,
     ) -> Self {
         Self {
             voice,
             key: initial_key,
             time: initial_time,
+            initial_tempo,
             last_note: None,
             pending_time: None,
             pending_wedge: false,
@@ -71,6 +74,7 @@ impl<'a> MeasureTask<'a> {
             if note_id == 0 {
                 self.implicit = !bounds.start;
                 self.set_initial_attributes();
+                self.handle_tempo_event(self.initial_tempo);
             }
 
             if bounds.start && note_id > 0 {
