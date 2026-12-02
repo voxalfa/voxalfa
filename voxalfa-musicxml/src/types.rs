@@ -73,7 +73,7 @@ pub struct Part {
 #[derive(Debug, Serialize)]
 pub struct Measure {
     #[serde(rename = "@number")]
-    pub number: usize,
+    pub number: String,
     #[serde(rename = "@implicit")]
     pub implicit: Choice,
     #[serde(rename = "$value")]

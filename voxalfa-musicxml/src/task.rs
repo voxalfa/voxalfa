@@ -28,6 +28,8 @@ pub struct MeasureTask<'a> {
     pending_time: Option<TimeSignature>,
     pending_wedge: bool,
     pending_notation: Option<Notations>,
+    implicit: bool,
+    next_measure: usize,
     result: Vec<Measure>,
     last_note: Option<CoreNote>,
     lyrics_map: &'a LyricsMap<()>,
@@ -48,6 +50,8 @@ impl<'a> MeasureTask<'a> {
             pending_time: None,
             pending_wedge: false,
             pending_notation: None,
+            implicit: false,
+            next_measure: 1,
             items: Vec::new(),
             result: Vec::new(),
             lyrics_map,
@@ -56,15 +60,24 @@ impl<'a> MeasureTask<'a> {
 
     pub fn process(mut self, voice_line: VoiceLine<'_>) -> Vec<Measure> {
         for (note_id, note) in voice_line.notes.iter().enumerate() {
+            let bounds = MeasureBounds {
+                start: note.measure_start,
+                end: voice_line
+                    .notes
+                    .get(note_id + 1)
+                    .is_none_or(|next| next.measure_start),
+            };
+
             if note_id == 0 {
+                self.implicit = !bounds.start;
                 self.set_initial_attributes();
             }
 
-            if note.measure_start && note_id > 0 {
+            if bounds.start && note_id > 0 {
                 self.insert_measure();
             }
 
-            self.handle_events(&voice_line.timeline, note_id, EventAnchor::Before);
+            self.handle_events(&voice_line.timeline, note_id, EventAnchor::Before, bounds);
 
             let duration = ((MEASURE_DIVISION * note.column.duration as u16) / note.factor as u16)
                 / (4 / self.time.bottom as u16);
@@ -77,7 +90,7 @@ impl<'a> MeasureTask<'a> {
                 NoteKind::EmptyNote => self.handle_empty_note(duration),
             }
 
-            self.handle_events(&voice_line.timeline, note_id, EventAnchor::After);
+            self.handle_events(&voice_line.timeline, note_id, EventAnchor::After, bounds);
             self.handle_pending_updates();
         }
 
@@ -103,24 +116,63 @@ impl<'a> MeasureTask<'a> {
     }
 
     fn insert_measure(&mut self) {
+        self.push_measure(self.implicit);
+        self.implicit = false;
+    }
+
+    fn push_measure(&mut self, implicit: bool) {
+        let pickup = self.result.is_empty() && implicit;
+        let number = if pickup { 0 } else { self.next_measure };
+
+        if !pickup {
+            self.next_measure += 1;
+        }
+
         self.result.push(Measure {
-            number: self.result.len() + 1,
-            implicit: Choice::No, // FIXME: todo
+            number: number.to_string(),
+            implicit: implicit.into(),
             items: std::mem::take(&mut self.items),
         });
     }
 
-    fn handle_events(&mut self, timeline: &NoteTimeline, note_id: NoteId, anchor: EventAnchor) {
+    fn has_notes(&self) -> bool {
+        self.items
+            .iter()
+            .any(|item| matches!(item, MeasureItem::Note(_)))
+    }
+
+    fn split_measure(&mut self) {
+        if !self.has_notes() {
+            return;
+        }
+
+        self.insert_measure();
+        self.implicit = true;
+    }
+
+    fn handle_events(
+        &mut self,
+        timeline: &NoteTimeline,
+        note_id: NoteId,
+        anchor: EventAnchor,
+        bounds: MeasureBounds,
+    ) {
         let events = timeline
             .get_events(note_id)
-            .filter(|event| event.anchor == anchor);
+            .filter(|event| event.anchor == anchor)
+            .collect::<Vec<_>>();
+
+        for event in &events {
+            if let EventKind::Barline(barline) = event.kind {
+                self.handle_barline_event(barline, bounds.start);
+            }
+        }
 
         for event in events {
             match event.kind {
                 EventKind::Key(key) => self.handle_key_change(key),
                 EventKind::Jump(jump) => self.handle_jump_event(jump),
-                EventKind::Mark(mark) => self.handle_mark_event(mark),
-                EventKind::Barline(barline) => self.handle_barline_event(barline),
+                EventKind::Mark(mark) => self.handle_mark(mark, bounds),
                 EventKind::Dynamic(dynamic) => self.handle_dynamics_event(dynamic),
                 EventKind::Tempo(tempo) => self.handle_tempo_event(tempo),
                 EventKind::Touch(touch) => self.handle_touch(touch),
@@ -128,6 +180,7 @@ impl<'a> MeasureTask<'a> {
                 EventKind::ProgressiveTempo(_) if event.role == EventRole::End => {}
                 EventKind::ProgressiveTempo(tempo) => self.handle_progressive_tempo(tempo),
                 EventKind::TimeSignature(time) => self.pending_time = Some(time),
+                _ => {}
             }
         }
     }
@@ -154,6 +207,26 @@ impl<'a> MeasureTask<'a> {
         };
 
         self.items.push(MeasureItem::Direction(direction));
+    }
+
+    fn handle_mark(&mut self, mark: Mark, bounds: MeasureBounds) {
+        let at_boundary = match mark {
+            Mark::Segno | Mark::Coda => bounds.start,
+            Mark::Fine | Mark::ToCoda => bounds.end,
+        };
+
+        let split_before = !at_boundary && matches!(mark, Mark::Segno | Mark::Coda);
+        let split_after = !at_boundary && matches!(mark, Mark::Fine | Mark::ToCoda);
+
+        if split_before {
+            self.split_measure();
+        }
+
+        self.handle_mark_event(mark);
+
+        if split_after {
+            self.split_measure();
+        }
     }
 
     fn handle_mark_event(&mut self, mark: Mark) {
@@ -214,13 +287,24 @@ impl<'a> MeasureTask<'a> {
         }
     }
 
-    fn handle_barline_event(&mut self, barline: CoreBarline) {
-        match barline {
-            CoreBarline::Double => self.items.push(MeasureItem::Barline(Barline {
-                location: BarlineLocation::Right,
-                bar_style: Some(BarStyle::LightLight),
-                ending: None,
-            })),
+    fn handle_barline_event(&mut self, barline: CoreBarline, measure_start: bool) {
+        if barline != CoreBarline::Double {
+            return;
+        }
+
+        let item = MeasureItem::Barline(Barline {
+            location: BarlineLocation::Right,
+            bar_style: Some(BarStyle::LightLight),
+            ending: None,
+        });
+
+        if !measure_start && self.has_notes() {
+            self.items.push(item);
+            self.split_measure();
+        } else if let Some(measure) = self.result.last_mut() {
+            measure.items.push(item);
+        } else {
+            self.items.push(item);
         }
     }
 
@@ -431,6 +515,12 @@ impl<'a> MeasureTask<'a> {
 
         Step::from(key_index + note_index)
     }
+}
+
+#[derive(Clone, Copy)]
+struct MeasureBounds {
+    start: bool,
+    end: bool,
 }
 
 fn resolve_syllabic(current: &LyricContext, prev: Option<&LyricContext>) -> Syllabic {
