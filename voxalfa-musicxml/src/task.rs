@@ -34,6 +34,7 @@ pub struct MeasureTask<'a> {
     result: Vec<Measure>,
     last_note: Option<CoreNote>,
     lyrics_map: &'a LyricsMap<()>,
+    slur: Option<Position>,
 }
 
 impl<'a> MeasureTask<'a> {
@@ -57,6 +58,7 @@ impl<'a> MeasureTask<'a> {
             next_measure: 1,
             items: Vec::new(),
             result: Vec::new(),
+            slur: None,
             lyrics_map,
         }
     }
@@ -88,10 +90,22 @@ impl<'a> MeasureTask<'a> {
 
             let lyrics = self.resole_lyrics(note_id, &voice_line.notes);
 
+            if note.column.underline.left {
+                self.slur = Some(Position::Start);
+            }
+
+            if note.column.underline.right {
+                self.slur = Some(Position::Stop);
+            }
+
             match note.column.note {
                 NoteKind::Note(note) => self.handle_note(note, duration, lyrics, false),
                 NoteKind::ProlongedNote => self.handle_prolonged_note(duration, lyrics),
                 NoteKind::EmptyNote => self.handle_empty_note(duration),
+            }
+
+            if self.slur == Some(Position::Start) {
+                self.slur = Some(Position::Continue);
             }
 
             self.handle_events(&voice_line.timeline, note_id, EventAnchor::After, bounds);
@@ -417,6 +431,11 @@ impl<'a> MeasureTask<'a> {
 
         note_item.notations = self.pending_notation.take();
 
+        if let Some(slur) = self.slur {
+            note_item.notations.get_or_insert_default().slur = Some(Slur { r#type: slur });
+            self.slur.take_if(|p| *p == Position::Stop);
+        }
+
         if tied {
             note_item.add_tie(Position::Stop);
         }
@@ -521,7 +540,7 @@ impl<'a> MeasureTask<'a> {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 struct MeasureBounds {
     start: bool,
     end: bool,

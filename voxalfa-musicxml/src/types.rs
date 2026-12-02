@@ -216,6 +216,14 @@ pub struct Notations {
     pub fermata: Option<()>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub articulations: Option<TagEnum<Articulations>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub slur: Option<Slur>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Slur {
+    #[serde(rename = "@type")]
+    pub r#type: Position,
 }
 
 #[derive(Debug, Serialize)]
@@ -286,11 +294,12 @@ pub enum Choice {
     No,
 }
 
-#[derive(Debug, Clone, Copy, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Position {
     Start,
     Stop,
+    Continue,
     Discontinue,
 }
 
