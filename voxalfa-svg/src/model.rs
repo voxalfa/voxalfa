@@ -1,6 +1,6 @@
 use voxalfa_core::{
     ast::{
-        directives::{ElementStyle, HeaderRow},
+        directives::{ElementStyle, Row},
         solfa::PulseAccent,
         symbols::VoiceId,
     },
@@ -14,7 +14,7 @@ pub struct VoiceInstance {
     pub role: Voice,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct HeaderView {
     pub title: Option<String>,
     pub authors: Vec<String>,
@@ -27,7 +27,7 @@ pub struct HeaderView {
     pub tempo: Option<String>,
     pub is_bpm: bool,
     pub meter: Option<String>,
-    pub rows: Vec<HeaderRow>,
+    pub rows: Vec<Row>,
 }
 
 pub struct PulseStack<'a> {

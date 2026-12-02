@@ -995,6 +995,28 @@ fn test_printable_width() {
 }
 
 #[test]
+fn test_custom_footer_row() {
+    let output = analyze(
+        r#"
+;; @page width={300} | height={300} | margin={30}
+;; @footer-row right="Page {{page}}" | right-style="footer-text"
+
+[#] title="Footer"
+
+[$] key={C} | time={4,4} | tempo={100} | voices={S}
+
+---
+
+[S] |d :r !m :f ||
+"#,
+    );
+
+    let svg = render(&output).unwrap();
+
+    assert!(svg.contains(r#"class="footer-text">Page 1</text>"#));
+}
+
+#[test]
 fn test_footer_page_number() {
     let output = analyze(
         r#"

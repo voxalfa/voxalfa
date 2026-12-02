@@ -5,8 +5,8 @@ use serde::Serialize;
 use crate::{
     ast::{
         directives::{
-            BlockStyle, ElementStyle, FontStretch, HeaderCell, HeaderField, HeaderRow,
-            HeaderTemplate, PageStyle, TemplatePart,
+            BlockStyle, ElementStyle, FontStretch, PageStyle, Row, RowCell, Template,
+            TemplateField, TemplatePart,
         },
         header::Header,
     },
@@ -74,7 +74,9 @@ pub struct HeaderDirectivesDump {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub system: Option<BlockStyleDump>,
     pub styles: BTreeMap<String, StyleDump>,
-    pub rows: Vec<HeaderRowDump>,
+    pub rows: Vec<RowDump>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub footer_rows: Vec<RowDump>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, PartialEq)]
@@ -130,20 +132,20 @@ pub struct StyleDump {
 
 #[derive(Debug, Clone, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct HeaderRowDump {
+pub struct RowDump {
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub left: Option<HeaderCellDump>,
+    pub left: Option<RowCellDump>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub center: Option<HeaderCellDump>,
+    pub center: Option<RowCellDump>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub right: Option<HeaderCellDump>,
+    pub right: Option<RowCellDump>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub style: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct HeaderCellDump {
+pub struct RowCellDump {
     pub templates: Vec<String>,
     pub styles: Vec<String>,
 }
@@ -243,6 +245,7 @@ fn dump_directives(header: &Header) -> HeaderDirectivesDump {
             .map(|(name, style)| (name.clone(), dump_style(&style.value)))
             .collect(),
         rows: directives.rows.iter().map(dump_row).collect(),
+        footer_rows: directives.footer_rows.iter().map(dump_row).collect(),
     }
 }
 
@@ -309,8 +312,8 @@ fn dump_style(style: &ElementStyle) -> StyleDump {
     }
 }
 
-fn dump_row(row: &HeaderRow) -> HeaderRowDump {
-    HeaderRowDump {
+fn dump_row(row: &Row) -> RowDump {
+    RowDump {
         left: row.left.as_ref().map(dump_cell),
         center: row.center.as_ref().map(dump_cell),
         right: row.right.as_ref().map(dump_cell),
@@ -318,20 +321,20 @@ fn dump_row(row: &HeaderRow) -> HeaderRowDump {
     }
 }
 
-fn dump_cell(cell: &HeaderCell) -> HeaderCellDump {
-    HeaderCellDump {
+fn dump_cell(cell: &RowCell) -> RowCellDump {
+    RowCellDump {
         templates: cell.templates.iter().map(dump_template).collect(),
         styles: cell.styles.clone(),
     }
 }
 
-fn dump_template(template: &HeaderTemplate) -> String {
+fn dump_template(template: &Template) -> String {
     template
         .parts
         .iter()
         .map(|part| match part {
             TemplatePart::Text(text) => text.clone(),
-            TemplatePart::Field(field) => format!("{{{{{}}}}}", header_field_name(*field)),
+            TemplatePart::Field(field) => format!("{{{{{}}}}}", row_field_name(*field)),
         })
         .collect()
 }
@@ -363,18 +366,19 @@ fn font_stretch_name(stretch: FontStretch) -> &'static str {
     }
 }
 
-fn header_field_name(field: HeaderField) -> &'static str {
+fn row_field_name(field: TemplateField) -> &'static str {
     match field {
-        HeaderField::Title => "title",
-        HeaderField::Author => "author",
-        HeaderField::Composer => "composer",
-        HeaderField::Arranger => "arranger",
-        HeaderField::Key => "key",
-        HeaderField::Time => "time",
-        HeaderField::Tempo => "tempo",
-        HeaderField::Meter => "meter",
-        HeaderField::Language => "language",
-        HeaderField::Description => "description",
+        TemplateField::Title => "title",
+        TemplateField::Author => "author",
+        TemplateField::Composer => "composer",
+        TemplateField::Arranger => "arranger",
+        TemplateField::Key => "key",
+        TemplateField::Time => "time",
+        TemplateField::Tempo => "tempo",
+        TemplateField::Meter => "meter",
+        TemplateField::Language => "language",
+        TemplateField::Description => "description",
+        TemplateField::Page => "page",
     }
 }
 

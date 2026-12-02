@@ -6,6 +6,6 @@ pub use body::{
     TimedParamDump,
 };
 pub use header::{
-    BlockStyleDump, EdgesDump, HeaderCellDump, HeaderDirectivesDump, HeaderDump,
-    HeaderMetadataDump, HeaderParamsDump, HeaderRowDump, PageDump, StyleDump, TimeSignatureDump,
+    BlockStyleDump, EdgesDump, HeaderDirectivesDump, HeaderDump, HeaderMetadataDump,
+    HeaderParamsDump, PageDump, RowCellDump, RowDump, StyleDump, TimeSignatureDump,
 };

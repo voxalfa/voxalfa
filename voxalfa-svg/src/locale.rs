@@ -27,3 +27,11 @@ impl Locale {
         format!("{prefix} {key}")
     }
 }
+
+pub fn format_key(header: &crate::model::HeaderView) -> String {
+    let Some(key) = header.key.as_deref() else {
+        return String::new();
+    };
+
+    Locale::from_language(header.language.as_deref()).key_label(key)
+}

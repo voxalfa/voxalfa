@@ -1,139 +1,42 @@
-use thiserror::Error;
 use tree_sitter::{Node, Range};
 
 use crate::{
-    ast::{
-        parser::Parser,
-        symbols::{ScopeId, SymbolRef},
-    },
+    ast::{parser::Parser, symbols::ScopeId},
     diagnostics::types::DiagnosticKind,
-    ts_utils::node_types,
+    ts_utils::{node_types, types::AssignmentData},
 };
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HeaderField {
-    Title,
-    Author,
-    Composer,
-    Arranger,
-    Key,
-    Time,
-    Tempo,
-    Meter,
-    Language,
-    Description,
-}
-
-impl HeaderField {
-    fn parse(name: &str) -> Option<Self> {
-        match name {
-            "title" => Some(Self::Title),
-            "author" => Some(Self::Author),
-            "composer" => Some(Self::Composer),
-            "arranger" => Some(Self::Arranger),
-            "key" => Some(Self::Key),
-            "time" => Some(Self::Time),
-            "tempo" => Some(Self::Tempo),
-            "meter" => Some(Self::Meter),
-            "language" => Some(Self::Language),
-            "description" => Some(Self::Description),
-            _ => None,
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum TemplatePart {
-    Text(String),
-    Field(HeaderField),
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct HeaderTemplate {
-    pub parts: Vec<TemplatePart>,
-}
-
-impl HeaderTemplate {
-    fn parse(source: &str) -> Result<Self, TemplateError> {
-        let mut parts = Vec::new();
-        let mut text = String::new();
-        let mut rest = source;
-
-        while let Some(start) = rest.find("{{") {
-            text.push_str(&rest[..start]);
-            rest = &rest[start + 2..];
-
-            let Some(end) = rest.find("}}") else {
-                return Err(TemplateError::Unclosed);
-            };
-
-            let name = rest[..end].trim();
-
-            if name.is_empty() {
-                return Err(TemplateError::Empty);
-            }
-
-            let field =
-                HeaderField::parse(name).ok_or_else(|| TemplateError::Unknown(name.to_string()))?;
-
-            if !text.is_empty() {
-                parts.push(TemplatePart::Text(std::mem::take(&mut text)));
-            }
-
-            parts.push(TemplatePart::Field(field));
-            rest = &rest[end + 2..];
-        }
-
-        text.push_str(rest);
-
-        if !text.is_empty() {
-            parts.push(TemplatePart::Text(text));
-        }
-
-        Ok(Self { parts })
-    }
-}
+use super::template::Template;
 
 #[derive(Debug, Clone, Default)]
-pub struct HeaderCell {
-    pub templates: Vec<HeaderTemplate>,
+pub struct RowCell {
+    pub templates: Vec<Template>,
     pub styles: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default)]
-pub struct HeaderRow {
-    pub left: Option<HeaderCell>,
-    pub center: Option<HeaderCell>,
-    pub right: Option<HeaderCell>,
+pub struct Row {
+    pub left: Option<RowCell>,
+    pub center: Option<RowCell>,
+    pub right: Option<RowCell>,
     pub style: Option<String>,
 }
 
-impl HeaderRow {
+impl Row {
     pub fn is_empty(&self) -> bool {
         self.left.is_none() && self.center.is_none() && self.right.is_none()
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Error)]
-enum TemplateError {
-    #[error("unclosed header field")]
-    Unclosed,
-    #[error("empty header field")]
-    Empty,
-    #[error("unknown header field '{0}'")]
-    Unknown(String),
-}
+pub fn parse_row(context: &mut Parser, data: &AssignmentData, directive: &str) -> Option<Row> {
+    let node = data.value_node;
+    let scope_id = data.scope_id;
 
-pub fn parse_header_row(
-    context: &mut Parser,
-    node: Node<'_>,
-    scope_id: ScopeId,
-) -> Option<HeaderRow> {
     if node.kind_id() != node_types::STYLE_ASSIGNMENTS {
         context.reporter.error(
             node.range(),
             DiagnosticKind::InvalidDirective(
-                "header-row".to_string(),
+                directive.to_string(),
                 "expected assignments".to_string(),
             ),
         );
@@ -163,7 +66,7 @@ pub fn parse_header_row(
             context.reporter.error(
                 key_range,
                 DiagnosticKind::InvalidDirective(
-                    "header-row".to_string(),
+                    directive.to_string(),
                     format!("unknown cell '{key}'"),
                 ),
             );
@@ -173,11 +76,11 @@ pub fn parse_header_row(
         if styles {
             cell.styles = parse_styles(context, value_node, scope_id);
         } else {
-            cell.templates = parse_templates(context, value_node, scope_id);
+            cell.templates = parse_templates(context, value_node, scope_id, directive);
         }
     }
 
-    let row = HeaderRow {
+    let row = Row {
         left: raw.left.into_cell(),
         center: raw.center.into_cell(),
         right: raw.right.into_cell(),
@@ -188,7 +91,7 @@ pub fn parse_header_row(
         context.reporter.error(
             node.range(),
             DiagnosticKind::InvalidDirective(
-                "header-row".to_string(),
+                directive.to_string(),
                 "expected at least one of left, center, or right".to_string(),
             ),
         );
@@ -211,8 +114,15 @@ fn assignment_parts<'a>(context: &mut Parser, node: Node<'a>) -> Option<(String,
     Some((key, key_node.range(), value_node))
 }
 
-fn parse_templates(context: &mut Parser, node: Node<'_>, scope_id: ScopeId) -> Vec<HeaderTemplate> {
-    let Some(values) = context.parse_node::<Vec<SymbolRef<String>>>(node, scope_id) else {
+fn parse_templates(
+    context: &mut Parser,
+    node: Node<'_>,
+    scope_id: ScopeId,
+    directive: &str,
+) -> Vec<Template> {
+    let Some(values) =
+        context.parse_node::<Vec<crate::ast::symbols::SymbolRef<String>>>(node, scope_id)
+    else {
         return Vec::new();
     };
 
@@ -221,14 +131,11 @@ fn parse_templates(context: &mut Parser, node: Node<'_>, scope_id: ScopeId) -> V
         .filter_map(|value| {
             let range = context.tree.get_symbol_range(value.sid);
 
-            HeaderTemplate::parse(&value.value)
+            Template::parse(&value.value)
                 .inspect_err(|error| {
                     context.reporter.error(
                         range,
-                        DiagnosticKind::InvalidDirective(
-                            "header-row".to_string(),
-                            error.to_string(),
-                        ),
+                        DiagnosticKind::InvalidDirective(directive.to_string(), error.to_string()),
                     );
                 })
                 .ok()
@@ -238,7 +145,7 @@ fn parse_templates(context: &mut Parser, node: Node<'_>, scope_id: ScopeId) -> V
 
 fn parse_styles(context: &mut Parser, node: Node<'_>, scope_id: ScopeId) -> Vec<String> {
     context
-        .parse_node::<Vec<SymbolRef<String>>>(node, scope_id)
+        .parse_node::<Vec<crate::ast::symbols::SymbolRef<String>>>(node, scope_id)
         .unwrap_or_default()
         .into_iter()
         .map(|value| value.value)
@@ -266,17 +173,17 @@ impl RawRow {
 
 #[derive(Default)]
 struct RawCell {
-    templates: Vec<HeaderTemplate>,
+    templates: Vec<Template>,
     styles: Vec<String>,
 }
 
 impl RawCell {
-    fn into_cell(self) -> Option<HeaderCell> {
+    fn into_cell(self) -> Option<RowCell> {
         if self.templates.is_empty() {
             return None;
         }
 
-        Some(HeaderCell {
+        Some(RowCell {
             templates: self.templates,
             styles: self.styles,
         })

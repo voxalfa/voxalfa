@@ -1,6 +1,6 @@
 mod defs;
-mod header;
 mod primitives;
+mod rows;
 mod systems;
 
 use std::fmt::Write;
@@ -15,6 +15,7 @@ use crate::{
     renderer::{
         constants::{BRACE_PADDING_LEFT, BRACE_PADDING_RIGHT},
         context::LayoutContext,
+        footer::layout_footer,
         geometry::system_width,
         header::layout_header,
         systems::{SystemLayout, layout_system},
@@ -23,8 +24,7 @@ use crate::{
 };
 
 use defs::emit_defs;
-use header::emit_header;
-use primitives::{Text, emit_text};
+use rows::emit_rows;
 use systems::{SystemPlacement, emit_system};
 
 const INITIAL_SVG_CAPACITY: usize = 32 * 1024;
@@ -84,9 +84,11 @@ pub fn render_pages(
         )?;
 
         if page_id == 0 {
-            let header_offset =
-                options.header_layout.margin.top + options.header_layout.padding.top;
-            emit_header(&mut svg, &header, options, header_offset)?;
+            let header_offset = options.page_margin.top
+                + options.header_layout.margin.top
+                + options.header_layout.padding.top;
+
+            emit_rows(&mut svg, &header, header_offset)?;
         }
 
         for placed in &page.systems {
@@ -118,26 +120,19 @@ pub fn render_pages(
             emit_system(&mut svg, &fonts, &score, placement, options)?;
         }
 
-        if page_count > 1 {
-            let style = &options.elements.footer;
-            let x = options.page.width / 2.0 + (style.left() - style.right()) / 2.0;
-            let y = options.page.height - options.page_margin.bottom / 2.0 - style.bottom()
-                + style.top();
-            let label = (page_id + 1).to_string();
+        let footer_rows = &data.header.directives.footer_rows;
 
-            let text = Text {
-                x,
-                y,
-                text: &label,
-                class: "footer-text",
-                anchor: "middle",
-                underline: fonts.text.footer.underline(style, &label),
-            };
+        if !footer_rows.is_empty() || page_count > 1 {
+            let footer = layout_footer(footer_rows, &score.header, page_id + 1, &fonts, options);
 
-            emit_text(&mut svg, &text)?;
+            let top = options.page.height - options.page_margin.bottom
+                + (options.page_margin.bottom - footer.height).max(0.0) / 2.0;
+
+            emit_rows(&mut svg, &footer, top)?;
         }
 
         writeln!(svg, "</svg>")?;
+
         result.push(svg);
     }
 

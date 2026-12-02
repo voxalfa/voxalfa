@@ -1,10 +1,10 @@
-mod header_row;
+mod row;
 mod style;
+mod template;
 
-pub use header_row::{
-    HeaderCell, HeaderField, HeaderRow, HeaderTemplate, TemplatePart, parse_header_row,
-};
+pub use row::{Row, RowCell, parse_row};
 pub use style::{BlockStyle, EdgeValues, ElementStyle, FontStretch, PageStyle};
+pub use template::{Template, TemplateField, TemplatePart};
 
 use std::collections::BTreeMap;
 
@@ -56,7 +56,8 @@ pub struct HeaderDirective {
     pub page: Field<PageStyle>,
     pub header: Field<BlockStyle>,
     pub system: Field<BlockStyle>,
-    pub rows: Vec<HeaderRow>,
+    pub rows: Vec<Row>,
+    pub footer_rows: Vec<Row>,
     pub elements: BTreeMap<String, SymbolRef<ElementStyle>>,
 }
 
@@ -68,10 +69,11 @@ impl FieldAssign for HeaderDirective {
             "header" => self.assign_block(data, context, BlockTarget::Header),
             "system" => self.assign_block(data, context, BlockTarget::System),
             "style" => self.assign_style(data, context),
-            "header-row" => {
-                if let Some(row) = parse_header_row(context, data.value_node, data.scope_id) {
-                    self.rows.push(row);
-                }
+            "header-row" if let Some(row) = parse_row(context, &data, "header-row") => {
+                self.rows.push(row);
+            }
+            "footer-row" if let Some(row) = parse_row(context, &data, "footer-row") => {
+                self.footer_rows.push(row);
             }
             _ => {
                 context.reporter.error(
