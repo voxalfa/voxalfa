@@ -27,16 +27,9 @@ export default grammar({
         $._linebreak,
       ),
 
-    body: ($) => sep1($._section_separator, $.section),
+    body: ($) => sep1($.section_delimiter, $.section),
 
-    _section_separator: ($) =>
-      choice(
-        $.section_split_delimiter,
-        $.section_merge_delimiter,
-      ),
-
-    section_split_delimiter: () => "--",
-    section_merge_delimiter: () => "<<",
+    section_delimiter: () => "--",
     sub_section_delimiter: () => "++",
 
     section: ($) => sep1($.sub_section_delimiter, $.sub_section),

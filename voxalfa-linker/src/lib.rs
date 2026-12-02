@@ -93,7 +93,7 @@ impl<'a> Linker<'a> {
 
         let is_last_section = !self.lines[line_id + 1..]
             .iter()
-            .any(|line| matches!(line.trim(), "--" | "<<" | "=="));
+            .any(|line| matches!(line.trim(), "--" | "=="));
 
         for (verse_id, failed) in underfit.iter_mut().enumerate() {
             if *failed {

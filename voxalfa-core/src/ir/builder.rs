@@ -65,7 +65,6 @@ impl<'a> IrBuilder<'a> {
 
         SectionIr {
             sid: section.sid,
-            merge: section.merge,
             items: blocks,
             params: section.params,
         }

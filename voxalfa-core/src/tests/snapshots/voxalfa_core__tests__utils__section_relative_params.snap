@@ -11,14 +11,14 @@ expression: "format!(\"=== INPUT ===\\n{}\\n\\n(No diagnostics reported)\", cont
 
 [S] |d :r !m :f ||
 
-<<
+--
 
 [$] key={Gb:0}
 [$] dynamics={cresc:0..4}
 
 [S] |s :l !t :d+1 ||
 
-<<
+--
 
 [S] |d :r !m :f ||
 

@@ -49,7 +49,6 @@ pub struct BodyDump {
 #[serde(rename_all = "camelCase")]
 pub struct SectionDump {
     pub index: usize,
-    pub merge: bool,
     pub base_index: f32,
     pub range: RangeDump,
     pub time: Option<FieldDump>,
@@ -128,10 +127,6 @@ impl BodyDump {
                 .iter()
                 .enumerate()
                 .map(|(index, section)| {
-                    if !section.merge {
-                        section_base = 0.0;
-                    }
-
                     let base_index = section_base;
                     let mut section_width: f32 = 0.0;
 
@@ -149,7 +144,6 @@ impl BodyDump {
 
                     SectionDump {
                         index,
-                        merge: section.merge,
                         base_index,
                         range: symbols.get_scope_range(section.sid).into(),
                         time: field_dump(&section.params.time, symbols, |time| {
@@ -349,7 +343,7 @@ mod tests {
     }
 
     #[test]
-    fn test_body_dump_merged_section_indexes() {
+    fn test_body_dump_section_indexes() {
         let source = r#"
 [$] key={C} | time={4,4} | voices={S}
 [#] verses={1}
@@ -358,19 +352,18 @@ mod tests {
 
 [S] |d :r !m :f ||
 
-<<
+--
 
 [$] key={Gb:0}
 [S] |s :l !t :d+1 ||
 "#;
 
         let dump = BodyDump::from_source(source).expect("failed to dump body");
-        let merged = &dump.sections[1];
+        let section = &dump.sections[1];
 
-        assert!(merged.merge);
-        assert_eq!(merged.base_index, 4.0);
-        assert_eq!(merged.sub_sections[0].notes[0].index, 4.0);
-        assert_eq!(merged.params[0].key, "key");
-        assert_eq!(merged.params[0].values[0].start, 0.0);
+        assert_eq!(section.base_index, 4.0);
+        assert_eq!(section.sub_sections[0].notes[0].index, 4.0);
+        assert_eq!(section.params[0].key, "key");
+        assert_eq!(section.params[0].values[0].start, 0.0);
     }
 }

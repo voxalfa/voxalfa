@@ -26,7 +26,6 @@ pub struct SectionIr {
     pub sid: ScopeId,
     pub items: Vec<SubSectionIr>,
     pub params: SectionParams,
-    pub merge: bool,
 }
 
 impl SectionIr {

@@ -92,7 +92,7 @@ impl EventBuffer {
             return;
         }
 
-        let last_index = self.section_last_index(views);
+        let last_index = self.section_last_index(&sub_section.views);
         let mut relative_offset = 0.0;
         let mut elapsed = self.elapsed;
 

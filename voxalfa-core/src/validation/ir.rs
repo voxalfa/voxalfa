@@ -45,12 +45,7 @@ impl<'a> IrValidator<'a> {
                 self.validate_sub_section_ir(sub_section);
             }
 
-            if section.merge {
-                self.validate_section_merge(section_id, &body.sections);
-            } else {
-                buffer.init_section();
-            }
-
+            buffer.init_section();
             buffer.process_section_events(section);
 
             let tempo = section.params.tempo.as_ref();
@@ -63,7 +58,7 @@ impl<'a> IrValidator<'a> {
                 buffer.init_sub_section();
 
                 let dynamics = sub_section.params.dynamics.as_ref();
-                let views = combined_views(&body.sections, section_id, sub_id);
+                let views = combine_views(&body.sections, section_id, sub_id);
 
                 self.process_events(dynamics, sub_section, &views, &mut buffer);
                 self.process_events(tempo, sub_section, &views, &mut buffer);
@@ -172,24 +167,6 @@ impl<'a> IrValidator<'a> {
         }
     }
 
-    fn validate_section_merge(&mut self, section_id: usize, sections: &[SectionIr]) {
-        let current = &sections[section_id];
-        let root = sections[..section_id].iter().rev().find(|s| !s.merge);
-
-        if let Some(root) = root {
-            let current_dist = root.items.iter().map(|sub| sub.solfa.len());
-            let target_dist = current.items.iter().map(|sub| sub.solfa.len());
-
-            if !current_dist.eq(target_dist) {
-                let range = self.tree.get_scope_range(current.sid);
-                let context_range = self.tree.get_scope_range(root.sid);
-
-                self.reporter
-                    .error(range, DiagnosticKind::InvalidSectionMerge(context_range));
-            }
-        }
-    }
-
     fn validate_event_buffer<T: ToEventKind>(
         &mut self,
         events: &TimedList<T>,
@@ -261,7 +238,7 @@ impl<'a> IrValidator<'a> {
     }
 }
 
-fn combined_views(sections: &[SectionIr], section_id: usize, sub_id: usize) -> Vec<PulseView> {
+fn combine_views(sections: &[SectionIr], section_id: usize, sub_id: usize) -> Vec<PulseView> {
     let mut views = sections[section_id]
         .items
         .get(sub_id)
@@ -269,10 +246,6 @@ fn combined_views(sections: &[SectionIr], section_id: usize, sub_id: usize) -> V
         .unwrap_or_default();
 
     for section in &sections[section_id + 1..] {
-        if !section.merge {
-            break;
-        }
-
         if let Some(sub_section) = section.items.get(sub_id) {
             views.extend(sub_section.views.iter().cloned());
         }

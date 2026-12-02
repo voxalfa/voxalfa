@@ -112,7 +112,7 @@ fn test_subsection_span() {
 }
 
 #[test]
-fn test_merged_section_local_ranges() {
+fn test_cross_section_local_ranges() {
     let (_, layouts) = build_layout(
         r#"
 [$] key={C} | time={4,4} | tempo={100} | voices={S}
@@ -120,14 +120,14 @@ fn test_merged_section_local_ranges() {
 
 [S] |d :r !m :f ||
 
-<<
+--
 
 [$] tempo={rit:0..4}
 [$] dynamics={cresc:0..4}
 
 [S] |s :l !t :d+1 ||
 
-<<
+--
 
 [S] |d :r !m :f ||
 "#,

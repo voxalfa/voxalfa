@@ -123,12 +123,7 @@ impl<'a> Parser<'a> {
 
         for child in node.named_children(&mut node.walk()) {
             match child.kind_id() {
-                node_types::SECTION_SPLIT_DELIMITER => {
-                    self.add_delimiter(child, DelimiterKind::SectionSplit)
-                }
-                node_types::SECTION_MERGE_DELIMITER => {
-                    self.add_delimiter(child, DelimiterKind::SectionMerge)
-                }
+                node_types::SECTION_DELIMITER => self.add_delimiter(child, DelimiterKind::Section),
                 node_types::SECTION => self.handle_section_node(child),
                 _ => {}
             }
@@ -141,12 +136,6 @@ impl<'a> Parser<'a> {
             .add_scope(ScopeKind::Section, node.range(), self.body.sid.into());
 
         let mut section = Section::new(sid);
-
-        if let Some(prev) = node.prev_sibling()
-            && prev.kind_id() == node_types::SECTION_MERGE_DELIMITER
-        {
-            section.merge = true;
-        }
 
         for child in node.named_children(&mut node.walk()) {
             match child.kind_id() {

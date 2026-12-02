@@ -89,6 +89,7 @@ struct PulseResolver<'a, 'd> {
     pulses: Vec<PulseStack<'a>>,
     spans: Vec<FlatSpan>,
     pending_markers: Vec<(usize, FlatMarker)>,
+    pending_barlines: Vec<(usize, f32)>,
     current_time: TimeSignature,
     verses: usize,
 }
@@ -125,6 +126,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             pulses: Vec::new(),
             spans: Vec::new(),
             pending_markers: Vec::new(),
+            pending_barlines: Vec::new(),
             current_time: default_time,
         }
     }
@@ -137,6 +139,12 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
         for (pulse_id, marker) in self.pending_markers.drain(..) {
             if let Some(pulse) = self.pulses.get_mut(pulse_id) {
                 pulse.markers.push(marker);
+            }
+        }
+
+        for (pulse_id, index) in self.pending_barlines.drain(..) {
+            if let Some(pulse) = self.pulses.get_mut(pulse_id) {
+                pulse.section_break = Some(index);
             }
         }
 
@@ -187,12 +195,12 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             self.pulses.push(pulse);
         }
 
-        self.add_start_markers(&context);
+        self.add_start_markers(section_id, &context);
         self.add_dynamic_markers(section_id, &context);
         self.add_tempo_spans(section_id, &context);
-        self.add_touch_markers(context.start, section);
-        self.add_jump_markers(&context);
-        self.add_barline_markers(&context);
+        self.add_touch_markers(section_id, context.start, section);
+        self.add_jump_markers(section_id, &context);
+        self.add_barline_markers(section_id, &context);
         self.mark_section_end(section_id, &context);
     }
 
@@ -344,9 +352,11 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
         }
     }
 
-    fn add_start_markers(&mut self, context: &SectionContext) {
+    fn add_start_markers(&mut self, section_id: usize, context: &SectionContext) {
         let section = context.section;
         let start = context.start;
+        let views = combined_views(&self.data.body.sections, section_id, 0);
+        let positions = make_indexed_notes(&views);
 
         if context.time_changed
             && let Some(time) = section.params.time.as_ref().map(|time| time.value)
@@ -360,27 +370,26 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
         }
 
         if let Some(keys) = &section.params.key {
-            let positions = section_positions(context);
-
             for key in &keys.value {
                 let key = &key.value;
                 let index = if key.implicit { 0.0 } else { key.start };
                 let position = resolve_section_position(&positions, context, index, false);
 
                 if let Some((pulse, index)) = position {
-                    self.pulses[pulse].markers.push(FlatMarker {
-                        kind: MarkerKind::Key,
-                        glyph: MarkerGlyph::Text(self.locale.key_label(&key_text(key.value))),
-                        index,
-                        voice: None,
-                    });
+                    self.pending_markers.push((
+                        pulse,
+                        FlatMarker {
+                            kind: MarkerKind::Key,
+                            glyph: MarkerGlyph::Text(self.locale.key_label(&key_text(key.value))),
+                            index,
+                            voice: None,
+                        },
+                    ));
                 }
             }
         }
 
         if let Some(tempos) = &section.params.tempo {
-            let positions = section_positions(context);
-
             for tempo in &tempos.value {
                 let timed = &tempo.value;
                 let tempo = &timed.value;
@@ -396,12 +405,15 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                         ExtendedTempo::Static(_) => (MarkerKind::Tempo, format!("{tempo}.")),
                     };
 
-                    self.pulses[pulse].markers.push(FlatMarker {
-                        kind,
-                        glyph: MarkerGlyph::Text(label),
-                        index,
-                        voice: None,
-                    });
+                    self.pending_markers.push((
+                        pulse,
+                        FlatMarker {
+                            kind,
+                            glyph: MarkerGlyph::Text(label),
+                            index,
+                            voice: None,
+                        },
+                    ));
                 }
             }
         }
@@ -477,7 +489,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
 
         let views = combined_views(&self.data.body.sections, section_id, 0);
         let positions = make_indexed_notes(&views);
-        let last_index = positions.last().map(|note| note.abs_index).unwrap_or(0.0);
+        let last_index = last_section_index(context);
 
         for tempo in &tempos.value {
             let timed = &tempo.value;
@@ -512,10 +524,11 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
         }
     }
 
-    fn add_jump_markers(&mut self, context: &SectionContext) {
+    fn add_jump_markers(&mut self, section_id: usize, context: &SectionContext) {
         let section = context.section;
-        let positions = section_positions(context);
-        let last_index = positions.last().map(|note| note.abs_index).unwrap_or(0.0);
+        let views = combined_views(&self.data.body.sections, section_id, 0);
+        let positions = make_indexed_notes(&views);
+        let last_index = last_section_index(context);
 
         if let Some(jumps) = &section.params.jump {
             for jump in &jumps.value {
@@ -530,12 +543,15 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                 let position = resolve_section_position(&positions, context, index, true);
 
                 if let Some((pulse, index)) = position {
-                    self.pulses[pulse].markers.push(FlatMarker {
-                        kind: MarkerKind::Jump,
-                        glyph: MarkerGlyph::Text(jump_label(jump.value, section.get_repeat())),
-                        index,
-                        voice: None,
-                    });
+                    self.pending_markers.push((
+                        pulse,
+                        FlatMarker {
+                            kind: MarkerKind::Jump,
+                            glyph: MarkerGlyph::Text(jump_label(jump.value, section.get_repeat())),
+                            index,
+                            voice: None,
+                        },
+                    ));
                 }
             }
         }
@@ -560,37 +576,38 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                 let position = resolve_section_position(&positions, context, index, after);
 
                 if let Some((pulse, unit)) = position {
-                    self.pulses[pulse].markers.push(FlatMarker {
-                        kind: MarkerKind::Mark,
-                        glyph,
-                        index: unit,
-                        voice: None,
-                    });
+                    self.pending_markers.push((
+                        pulse,
+                        FlatMarker {
+                            kind: MarkerKind::Mark,
+                            glyph,
+                            index: unit,
+                            voice: None,
+                        },
+                    ));
                 }
             }
         }
     }
 
-    fn add_barline_markers(&mut self, context: &SectionContext) {
+    fn add_barline_markers(&mut self, section_id: usize, context: &SectionContext) {
         let Some(barlines) = &context.section.params.barline else {
             return;
         };
 
-        let positions = section_positions(context);
+        let views = combined_views(&self.data.body.sections, section_id, 0);
+        let positions = make_indexed_notes(&views);
 
         for barline in &barlines.value {
             let timed = &barline.value;
             let index = if timed.implicit { 0.0 } else { timed.start };
             let position = resolve_section_position(&positions, context, index, false);
 
-            if let Some((pulse, index)) = position {
-                match timed.value {
-                    Barline::Double if let Some(pulse) = self.pulses.get_mut(pulse) => {
-                        pulse.section_break = Some(index);
-                    }
-                    _ => {}
-                }
-            };
+            if let Some((pulse, index)) = position
+                && matches!(timed.value, Barline::Double)
+            {
+                self.pending_barlines.push((pulse, index));
+            }
         }
     }
 
@@ -603,15 +620,14 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
         }
     }
 
-    fn add_touch_markers(&mut self, section_start: usize, section: &SectionIr) {
+    fn add_touch_markers(&mut self, section_id: usize, section_start: usize, section: &SectionIr) {
         let touches = section.params.touches.as_ref();
-        let views = section.items.first().map(|sub| &sub.views);
-
-        let Some((touches, views)) = touches.zip(views) else {
+        let Some(touches) = touches else {
             return;
         };
 
-        let positions = make_indexed_notes(views);
+        let views = combined_views(&self.data.body.sections, section_id, 0);
+        let positions = make_indexed_notes(&views);
 
         for timed in &touches.value {
             let event = &timed.value;
@@ -620,14 +636,15 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                 continue;
             };
 
-            if let Some(pulse) = self.pulses.get_mut(section_start + resolved.pulse) {
-                pulse.markers.push(FlatMarker {
+            self.pending_markers.push((
+                section_start + resolved.pulse,
+                FlatMarker {
                     kind: MarkerKind::Touch,
                     glyph: MarkerGlyph::Touch(event.value),
                     index: resolved.unit,
                     voice: None,
-                });
-            }
+                },
+            ));
         }
     }
 }
@@ -764,6 +781,13 @@ fn section_positions(context: &SectionContext) -> Vec<IndexedNote> {
         .unwrap_or_default()
 }
 
+fn last_section_index(context: &SectionContext) -> f32 {
+    section_positions(context)
+        .last()
+        .map(|note| note.abs_index)
+        .unwrap_or(0.0)
+}
+
 fn resolve_section_position(
     positions: &[IndexedNote],
     context: &SectionContext,
@@ -792,10 +816,6 @@ fn combined_views(sections: &[SectionIr], section_id: usize, sub_id: usize) -> V
     }
 
     for section in &sections[section_id + 1..] {
-        if !section.merge {
-            break;
-        }
-
         if let Some(sub) = section.items.get(sub_id) {
             views.extend(sub.views.iter().cloned());
         }

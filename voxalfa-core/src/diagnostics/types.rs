@@ -79,8 +79,6 @@ pub enum DiagnosticKind {
     ExpectedLyricJoin(Range),
     #[error("lyrics join is unused (must be followed by a section)")]
     UnusedLyricJoin(Range),
-    #[error("merged section structure does not match previous")]
-    InvalidSectionMerge(Range),
     #[error("timestamp is unmatched")]
     UnmatchedTimestamp,
     #[error("unknown compiler directive '@{0}'")]
@@ -125,7 +123,6 @@ impl DiagnosticKind {
             DiagnosticKind::NonTopLevelSectionParams(_) => "E028",
             DiagnosticKind::ExpectedLyricJoin(_) => "E029",
             DiagnosticKind::UnusedLyricJoin(_) => "E030",
-            DiagnosticKind::InvalidSectionMerge(_) => "E031",
             DiagnosticKind::UnmatchedTimestamp => "E032",
             DiagnosticKind::UnknownDirective(_) => "E033",
             DiagnosticKind::InvalidDirective(_, _) => "E034",
@@ -194,10 +191,6 @@ impl DiagnosticKind {
             }],
             DiagnosticKind::UnusedLyricJoin(range) => vec![DiagnosticRelatedInfo {
                 message: "consider adding a next section".to_string(),
-                range: *range,
-            }],
-            DiagnosticKind::InvalidSectionMerge(range) => vec![DiagnosticRelatedInfo {
-                message: "root section defined here".to_string(),
                 range: *range,
             }],
             DiagnosticKind::MixedVerseWildcard(range) => vec![DiagnosticRelatedInfo {

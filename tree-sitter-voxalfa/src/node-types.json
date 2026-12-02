@@ -12,11 +12,7 @@
           "named": true
         },
         {
-          "type": "section_merge_delimiter",
-          "named": true
-        },
-        {
-          "type": "section_split_delimiter",
+          "type": "section_delimiter",
           "named": true
         }
       ]
@@ -888,11 +884,7 @@
     "named": true
   },
   {
-    "type": "section_merge_delimiter",
-    "named": true
-  },
-  {
-    "type": "section_split_delimiter",
+    "type": "section_delimiter",
     "named": true
   },
   {

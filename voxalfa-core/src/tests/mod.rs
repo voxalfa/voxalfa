@@ -132,7 +132,7 @@ fn test_range_out_of_bounds_error() {
 
 [A] |d :- .d :d ||
 
-<<
+--
 
 [A] |r :- .r :r ||
 
@@ -397,19 +397,38 @@ fn test_section_relative_params() {
 
 [S] |d :r !m :f ||
 
-<<
+--
 
 [$] key={Gb:0}
 [$] dynamics={cresc:0..4}
 
 [S] |s :l !t :d+1 ||
 
-<<
+--
 
 [S] |d :r !m :f ||
 "#;
 
     assert_diagnostic_snapshot("section_relative_params", source);
+}
+
+#[test]
+fn test_section_cross_boundary_index() {
+    let source = r#"
+[$] key={C} | time={4,4} | voices={S}
+
+---
+
+[$] dynamics={p, cresc:1..5, f:5}
+
+[S] |d :r !m :f ||
+
+--
+
+[S] |s :l !t :d+1 ||
+"#;
+
+    assert_diagnostic_snapshot("section_cross_boundary_index", source);
 }
 
 #[test]
@@ -438,25 +457,6 @@ fn test_unmatched_mark_timestamp() {
 "#;
 
     assert_diagnostic_snapshot("unmatched_mark_timestamp", source);
-}
-
-#[test]
-fn test_invalid_section_merge_error() {
-    let source = r#"
-[$] time={4,4} | voices={S,T}
----
-
-[S] |d :r !m :f |s :l !t :d+1 ||
-++
-[T] |d :r !m :f |s :l !t :d+1 ||
-
-<<
-
-[S] |d :r !m :f |s :l !t :d+1 ||
-[T] |d :r !m :f |s :l !t :d+1 ||
-"#;
-
-    assert_diagnostic_snapshot("ivalid_section_merge_error", source);
 }
 
 #[test]

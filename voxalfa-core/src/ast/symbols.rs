@@ -369,17 +369,13 @@ pub struct Delimiter {
 #[derive(Debug)]
 pub enum DelimiterKind {
     Header,
-    SectionSplit,
-    SectionMerge,
+    Section,
     SubSection,
 }
 
 impl DelimiterKind {
     pub fn is_section(&self) -> bool {
-        matches!(
-            self,
-            DelimiterKind::SectionSplit | DelimiterKind::SectionMerge
-        )
+        matches!(self, DelimiterKind::Section)
     }
 }
 
@@ -387,8 +383,7 @@ impl std::fmt::Display for DelimiterKind {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             DelimiterKind::Header => write!(f, "---"),
-            DelimiterKind::SectionSplit => write!(f, "--"),
-            DelimiterKind::SectionMerge => write!(f, "<<"),
+            DelimiterKind::Section => write!(f, "--"),
             DelimiterKind::SubSection => write!(f, "++"),
         }
     }

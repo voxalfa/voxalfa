@@ -472,7 +472,7 @@ fn test_touches() {
 }
 
 #[test]
-fn test_hairpin_merged_sections() {
+fn test_hairpin_across_sections() {
     let output = analyze(
         r#"
 
@@ -486,7 +486,7 @@ fn test_hairpin_merged_sections() {
 
 [S] |d :- .d :d ||
 
-<<
+--
 
 [S] |m :- .m :m ||
 "#,
@@ -496,6 +496,34 @@ fn test_hairpin_merged_sections() {
 
     assert!(svg.contains(r#"class="dynamic-hairpin""#));
     assert!(!svg.contains(r#"class="dynamic-dash""#));
+}
+
+#[test]
+fn test_cross_section_point_index() {
+    let output = analyze(
+        r#"
+
+[#] title="Cross-section index"
+[#] language="en"
+
+[$] key={C} | time={4,4} | tempo={100} | voices={S}
+
+---
+
+[$] key={D:4} | touches={fermata:4}
+
+[S] |d :r !m :f ||
+
+--
+
+[S] |s :l !t :d+1 ||
+"#,
+    );
+
+    let svg = render(&output).unwrap();
+
+    assert!(svg.contains(r#"class="key-label">Do is D</text>"#));
+    assert!(svg.contains(r#"class="touch-fermata""#));
 }
 
 #[test]
@@ -515,7 +543,7 @@ fn test_hairpin_continuation() {
 
 [S] |d :- .d :d ||
 
-<<
+--
 
 [S] |m :- .m :m ||
 "#,

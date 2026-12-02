@@ -10,7 +10,7 @@ expression: output_str
 
 [A] |d :- .d :d ||
 
-<<
+--
 
 [A] |r :- .r :r ||
 

@@ -86,7 +86,7 @@
             "members": [
               {
                 "type": "SYMBOL",
-                "name": "_section_separator"
+                "name": "section_delimiter"
               },
               {
                 "type": "SYMBOL",
@@ -97,26 +97,9 @@
         }
       ]
     },
-    "_section_separator": {
-      "type": "CHOICE",
-      "members": [
-        {
-          "type": "SYMBOL",
-          "name": "section_split_delimiter"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "section_merge_delimiter"
-        }
-      ]
-    },
-    "section_split_delimiter": {
+    "section_delimiter": {
       "type": "STRING",
       "value": "--"
-    },
-    "section_merge_delimiter": {
-      "type": "STRING",
-      "value": "<<"
     },
     "sub_section_delimiter": {
       "type": "STRING",
