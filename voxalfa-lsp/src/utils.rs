@@ -42,7 +42,7 @@ pub mod tests {
         let data = validator.analyze(source);
         let uri = Url::parse("file:///test.vfa").unwrap();
 
-        Document::new(uri, source.to_string(), data)
+        Document::new(uri, 0, source.to_string(), data)
     }
 
     pub fn diagnostic(doc: &Document, code: &str) -> Diagnostic {

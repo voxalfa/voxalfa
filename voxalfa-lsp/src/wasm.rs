@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use futures::channel::mpsc::{UnboundedSender, unbounded};
 use piper::pipe;
 use voxalfa_core::validation::Validator;
@@ -5,7 +7,7 @@ use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::console;
 
-use crate::transport::Pipeline;
+use crate::{state::DocumentStore, transport::Pipeline};
 
 const BUFFER_SIZE: usize = 64 * 1024;
 
@@ -24,9 +26,10 @@ impl WasmTransport {
         let (stdin, stdin_writer) = pipe(BUFFER_SIZE);
         let (stdout_reader, stdout) = pipe(BUFFER_SIZE);
         let (tx, rx) = unbounded::<String>();
+        let documents = Arc::new(DocumentStore::new(validator));
 
         let pipeline = Pipeline {
-            validator,
+            documents,
             server_in: stdin,
             server_out: stdout,
             host_out: stdin_writer,

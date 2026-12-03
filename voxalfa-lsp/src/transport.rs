@@ -1,4 +1,4 @@
-use std::error::Error;
+use std::{error::Error, sync::Arc};
 
 use async_lsp::{MainLoop, concurrency::ConcurrencyLayer, server::LifecycleLayer};
 use futures::{
@@ -9,14 +9,13 @@ use futures::{
     try_join,
 };
 use tower::ServiceBuilder;
-use voxalfa_core::validation::Validator;
 
-use crate::server::ServerState;
+use crate::{server::ServerState, state::DocumentStore};
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 
 pub(crate) struct Pipeline<ServerIn, ServerOut, HostOut, HostIn, Post> {
-    pub validator: Validator,
+    pub documents: Arc<DocumentStore>,
     pub server_in: ServerIn,
     pub server_out: ServerOut,
     pub host_out: HostOut,
@@ -39,7 +38,7 @@ where
             ServiceBuilder::new()
                 .layer(LifecycleLayer::default())
                 .layer(ConcurrencyLayer::default())
-                .service(ServerState::new_router(client, self.validator))
+                .service(ServerState::with_documents(client, self.documents))
         });
 
         let io = async move {

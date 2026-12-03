@@ -1,5 +1,6 @@
 pub mod server;
 pub mod services;
+pub mod state;
 
 mod transport;
 
@@ -18,8 +19,9 @@ mod directives;
 mod docs;
 mod parameters;
 mod rename;
-mod state;
 mod symbols;
 mod utils;
+
+pub use state::{Document, DocumentStore};
 
 pub const SERVER_NAME: &str = "voxalfa-ls";

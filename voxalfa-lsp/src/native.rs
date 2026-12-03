@@ -1,10 +1,12 @@
+use std::sync::Arc;
+
 use futures::channel::mpsc::{UnboundedSender, unbounded};
 use tokio::io::duplex;
 use tokio_util::compat::{TokioAsyncReadCompatExt, TokioAsyncWriteCompatExt};
 use tracing::error;
 use voxalfa_core::validation::Validator;
 
-use crate::transport::Pipeline;
+use crate::{state::DocumentStore, transport::Pipeline};
 
 const BUFFER_SIZE: usize = 64 * 1024;
 
@@ -12,17 +14,27 @@ pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + S
 
 pub struct NativeTransport {
     tx: UnboundedSender<String>,
+    documents: Arc<DocumentStore>,
 }
 
 impl NativeTransport {
     pub fn spawn(post_message: impl Fn(String) + Send + 'static) -> Result<Self> {
         let validator = Validator::init()?;
+        let documents = Arc::new(DocumentStore::new(validator));
+
+        Self::spawn_with_documents(documents, post_message)
+    }
+
+    pub fn spawn_with_documents(
+        documents: Arc<DocumentStore>,
+        post_message: impl Fn(String) + Send + 'static,
+    ) -> Result<Self> {
         let (stdin, stdin_writer) = duplex(BUFFER_SIZE);
         let (stdout_reader, stdout) = duplex(BUFFER_SIZE);
         let (tx, rx) = unbounded::<String>();
 
         let pipeline = Pipeline {
-            validator,
+            documents: Arc::clone(&documents),
             server_in: stdin.compat(),
             server_out: stdout.compat_write(),
             host_out: stdin_writer.compat_write(),
@@ -37,7 +49,11 @@ impl NativeTransport {
             }
         });
 
-        Ok(Self { tx })
+        Ok(Self { tx, documents })
+    }
+
+    pub fn documents(&self) -> Arc<DocumentStore> {
+        Arc::clone(&self.documents)
     }
 
     pub fn process(&self, message: &str) -> Result<()> {

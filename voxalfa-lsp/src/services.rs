@@ -3,7 +3,6 @@ use std::{collections::HashMap, ops::ControlFlow};
 use async_lsp::{LanguageServer, ResponseError, lsp_types::*};
 
 use futures::future::BoxFuture;
-use ropey::Rope;
 use voxalfa_formatter::Formatter;
 
 use crate::{
@@ -14,7 +13,6 @@ use crate::{
     docs::create_documentation,
     rename::resolve_rename_edits,
     server::ServerState,
-    state::Document,
     symbols::resolve_document_symbols,
     utils::{lsp_pos_to_ts, ts_range_to_lsp},
 };
@@ -70,11 +68,10 @@ impl LanguageServer for ServerState {
 
     fn did_open(&mut self, params: DidOpenTextDocumentParams) -> Self::NotifyResult {
         let uri = params.text_document.uri;
+        let version = params.text_document.version;
         let source = params.text_document.text;
-        let data = self.validator.analyze(&source);
-        let document = Document::new(uri.clone(), source, data);
 
-        self.documents.insert(uri.clone(), document);
+        self.documents.open(uri.clone(), version, source);
         self.publish_diagnostics(uri);
 
         ControlFlow::Continue(())
@@ -88,15 +85,16 @@ impl LanguageServer for ServerState {
 
     fn did_change(&mut self, params: DidChangeTextDocumentParams) -> Self::NotifyResult {
         let uri = params.text_document.uri;
+        let version = params.text_document.version;
 
-        if let Some(doc) = self.documents.get_mut(&uri)
-            && let Some(change) = params.content_changes.into_iter().last()
-        {
-            doc.data = self.validator.analyze(&change.text);
-            doc.rope = Rope::from_str(&change.text); // FIXME: apply incremental updates
-            doc.source = change.text;
+        let change = params.content_changes.into_iter().last();
 
-            self.publish_diagnostics(uri);
+        if let Some(change) = change {
+            let updated = self.documents.update(&uri, version, change.text); // FIXME: apply incremental updates
+
+            if updated.is_some() {
+                self.publish_diagnostics(uri);
+            }
         }
 
         ControlFlow::Continue(())
@@ -118,7 +116,7 @@ impl LanguageServer for ServerState {
         let result = self
             .documents
             .get(&uri)
-            .and_then(|d| get_completion_context(d, line, column))
+            .and_then(|doc| get_completion_context(&doc, line, column))
             .map(|c| CompletionResponse::List(c.completion_items()));
 
         Box::pin(async { Ok(result) })
@@ -131,7 +129,7 @@ impl LanguageServer for ServerState {
         let data = self
             .documents
             .get(&uri)
-            .and_then(|doc| create_documentation(doc, position))
+            .and_then(|doc| create_documentation(&doc, position))
             .map(|value| Hover {
                 contents: HoverContents::Markup(MarkupContent {
                     kind: MarkupKind::Markdown,
@@ -150,7 +148,7 @@ impl LanguageServer for ServerState {
         let response = self
             .documents
             .get(&params.text_document.uri)
-            .and_then(resolve_document_symbols);
+            .and_then(|doc| resolve_document_symbols(&doc));
 
         Box::pin(async { Ok(response) })
     }
@@ -165,7 +163,7 @@ impl LanguageServer for ServerState {
         let result = self
             .documents
             .get(&uri)
-            .and_then(|doc| resolve_symbol_definition(doc, position));
+            .and_then(|doc| resolve_symbol_definition(&doc, position));
 
         Box::pin(async { Ok(result) })
     }
@@ -227,7 +225,7 @@ impl LanguageServer for ServerState {
         let result = self
             .documents
             .get(&uri)
-            .and_then(|doc| resolve_rename_edits(params.new_name, position, doc))
+            .and_then(|doc| resolve_rename_edits(params.new_name, position, &doc))
             .map(|edits| WorkspaceEdit {
                 changes: Some(HashMap::from([(uri, edits)])),
                 ..Default::default()
@@ -243,7 +241,7 @@ impl LanguageServer for ServerState {
         let result = self
             .documents
             .get(&params.text_document.uri)
-            .and_then(|doc| resolve_action_commands(doc, &params));
+            .and_then(|doc| resolve_action_commands(&doc, &params));
 
         Box::pin(async { Ok(result) })
     }
