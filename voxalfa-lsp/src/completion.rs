@@ -372,6 +372,7 @@ const DEFAULT_NOTES: &[&str] = &["s", "m", "d", "d"];
 #[derive(Debug)]
 pub struct SectionContext {
     line: String,
+    line_number: u32,
     voices: Vec<Voice>,
     time: TimeSignature,
     verses: usize,
@@ -473,6 +474,13 @@ impl SectionContext {
             .unwrap_or_default()
             .to_string();
 
+        let expression_start = self
+            .line
+            .rfind(&expression)
+            .map(|index| self.line[..index].chars().count())
+            .unwrap_or(0);
+
+        let expression_end = expression_start + expression.chars().count();
         let groups = format_voice_groups(splits);
         let is_single = splits.len() == 1;
 
@@ -488,6 +496,13 @@ impl SectionContext {
                 self.time.top,
                 self.time.bottom
             )),
+            text_edit: Some(CompletionTextEdit::Edit(TextEdit {
+                range: Range::new(
+                    Position::new(self.line_number, expression_start as u32),
+                    Position::new(self.line_number, expression_end as u32),
+                ),
+                new_text: snippet.clone(),
+            })),
             insert_text_format: Some(InsertTextFormat::SNIPPET),
             insert_text: Some(snippet),
             ..Default::default()
@@ -588,6 +603,7 @@ fn get_section_context(document: &Document, line: usize) -> Option<SectionContex
     Some(SectionContext {
         time,
         line: document.rope.line(line).to_string(),
+        line_number: line as u32,
         voices,
         verses: verses.unwrap_or_default(),
     })
