@@ -63,6 +63,12 @@ impl FinalOutput {
         let mut notes = Vec::new();
         let mut timeline = Vec::new();
 
+        let verses = self
+            .header
+            .get_metadata(|m| &m.verses)
+            .copied()
+            .unwrap_or_default();
+
         for (section_id, section) in self.body.sections.iter().enumerate() {
             let mut voice_count = 0;
 
@@ -84,7 +90,7 @@ impl FinalOutput {
 
                     for (col_id, note) in pulse.columns.iter().enumerate() {
                         let measure_start = pulse.accent == PulseAccent::Strong && col_id == 0;
-                        let lyrics = resolve_note_lyrics(col_id, lyric_id, lyrics, view);
+                        let lyrics = resolve_note_lyrics(col_id, lyric_id, lyrics, verses, view);
 
                         notes.push(NoteContext {
                             column: note,
@@ -118,6 +124,7 @@ fn resolve_note_lyrics(
     col_id: usize,
     lyric_id: usize,
     lyrics: &[LyricLineIr],
+    verses: usize,
     view: &PulseView,
 ) -> Vec<LyricContext> {
     let mut result = Vec::new();
@@ -141,12 +148,17 @@ fn resolve_note_lyrics(
             };
 
             if let Some(match_kind) = match_kind {
-                result.push(LyricContext {
-                    sid: lyric.sid,
-                    verse: verse_id + 1,
-                    operator: line.operators.get(index).map(|op| op.value),
-                    match_kind,
-                });
+                let operator = line.operators.get(index).map(|op| op.value);
+                let end = if line.wildcard { verses } else { 1 };
+
+                for i in 1..=end {
+                    result.push(LyricContext {
+                        verse: verse_id + i,
+                        sid: lyric.sid,
+                        match_kind,
+                        operator,
+                    });
+                }
 
                 break;
             }
