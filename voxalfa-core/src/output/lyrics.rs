@@ -5,16 +5,13 @@ use crate::{
         lyrics::{LyricOperatorKind, LyricSpecialChar},
         symbols::{SymbolTree, VoiceId},
     },
-    ir::{
-        BodyIr,
-        lyrics::{LyricColumnIR, LyricStringIR},
-    },
+    ir::lyrics::{LyricColumnIR, LyricStringIR},
     output::{
         FinalOutput,
         evaluator::{PlaybackParams, TimelineEvaluator},
-        event::EventAnchor,
+        event::{EventAnchor, get_note_ticks},
         metrics::{SpanWidth, StringMetric},
-        voice::{NoteContext, VoiceLine},
+        voice::{LyricMatch, NoteContext, VoiceLine},
     },
 };
 
@@ -38,6 +35,36 @@ pub trait LyricVisitor: Default {
     fn get_operator(operator: LyricOperatorKind) -> Option<char>;
     fn handle_event(&mut self, event: LyricEvent);
     fn into_string(self) -> String;
+}
+
+#[derive(Debug, Default)]
+pub struct TextVisitor {
+    buffer: String,
+}
+
+impl LyricVisitor for TextVisitor {
+    fn get_operator(operator: LyricOperatorKind) -> Option<char> {
+        match operator {
+            LyricOperatorKind::Space => Some(' '),
+            LyricOperatorKind::Concat => None,
+            LyricOperatorKind::Newline => Some('\n'),
+        }
+    }
+
+    fn handle_event(&mut self, event: LyricEvent) {
+        match event {
+            LyricEvent::Text(text) => self.buffer.push_str(text),
+            LyricEvent::SpecialChar(ch) => self.buffer.push_str(&ch.to_string()),
+            LyricEvent::Operator(op) if let Some(ch) = Self::get_operator(op) => {
+                self.buffer.push(ch);
+            }
+            _ => {}
+        }
+    }
+
+    fn into_string(self) -> String {
+        self.buffer
+    }
 }
 
 #[derive(Debug)]
@@ -184,16 +211,17 @@ impl<M: StringMetric> LyricsBuilder<M> {
     }
 }
 
-// TODO: lyrics merging support for multiple voices
-#[derive(Debug, PartialEq)]
+pub type Tick = usize;
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct LyricToken {
-    pub lyric_id: LyricId,
-    pub section_id: usize,
-    pub sub_section_id: usize,
+    pub sid: usize,
+    pub start: Tick,
+    pub end: Tick,
+    pub text: String,
     pub operator: Option<LyricOperatorKind>,
 }
 
-#[derive(Debug)]
 pub struct LyricsResolver {
     voice_id: VoiceId,
     lyrics_map: LyricsMap<()>,
@@ -208,77 +236,51 @@ impl LyricsResolver {
     }
 
     pub fn process<V: LyricVisitor>(self, data: &FinalOutput) -> Vec<String> {
-        let verse_tokens = self.resolve_voice_tokens(self.voice_id, data);
-        let mut results = Vec::new();
+        let verse_count = data
+            .header
+            .get_metadata(|m| &m.verses)
+            .copied()
+            .unwrap_or_default();
 
-        for tokens in verse_tokens {
+        if verse_count == 0 {
+            return Vec::new();
+        }
+
+        let voice_line = data.build_voice_line(self.voice_id);
+        let mut result = Vec::with_capacity(verse_count);
+
+        for verse in 1..=verse_count {
+            let tokens = self.resolve_voice(verse, &voice_line);
             let mut buffer = String::new();
 
             for token in tokens {
-                buffer.push_str(&self.lyrics_map[&token.lyric_id].content);
+                buffer.push_str(&token.text);
 
                 if let Some(ch) = token.operator.and_then(V::get_operator) {
                     buffer.push(ch);
                 }
             }
 
-            results.push(buffer);
-        }
-
-        results
-    }
-
-    fn resolve_voice_tokens(&self, voice_id: VoiceId, data: &FinalOutput) -> Vec<Vec<LyricToken>> {
-        let mut result = Vec::new();
-        let voice_line = &data.build_voice_line(voice_id);
-
-        let verses = data
-            .header
-            .get_metadata(|m| &m.verses)
-            .copied()
-            .unwrap_or_default();
-
-        for verse in 0..verses {
-            let tokens = self.resolve_verse_tokens(verse, voice_line, &data.body);
-            result.push(tokens);
+            result.push(buffer);
         }
 
         result
     }
 
-    fn resolve_verse_tokens(
-        &self,
-        verse: usize,
-        voice_line: &VoiceLine,
-        body: &BodyIr,
-    ) -> Vec<LyricToken> {
-        let mut tokens: Vec<LyricToken> = Vec::new();
+    fn resolve_voice(&self, verse: usize, voice_line: &VoiceLine) -> Vec<LyricToken> {
+        let mut tokens = Vec::new();
         let mut evaluator = TimelineEvaluator::new(PlaybackParams::dummy());
+        let mut tick = 0;
 
-        while let Some(context) = voice_line.notes.get(evaluator.index()) {
+        while let Some(ctx) = voice_line.notes.get(evaluator.index()) {
             evaluator.handle_events(&voice_line.timeline, EventAnchor::Before);
 
-            if evaluator.done() {
-                break;
-            }
-
-            if evaluator.jump() {
-                if let Some(last) = tokens.last_mut() {
-                    last.operator = Some(LyricOperatorKind::Newline);
-                }
-
-                continue;
-            }
-
-            if !evaluator.is_waiting()
-                && let Some(token) = self
-                    .resolve_lyric_token(verse, context, body)
-                    .filter(|t| tokens.last() != Some(t))
-            {
-                tokens.push(token);
+            if !evaluator.is_waiting() {
+                self.collect_note_tokens(ctx, verse, tick, &mut tokens);
             }
 
             evaluator.handle_events(&voice_line.timeline, EventAnchor::After);
+            tick += get_note_ticks(ctx.column.duration, ctx.factor);
 
             if evaluator.done() {
                 break;
@@ -298,42 +300,84 @@ impl LyricsResolver {
         tokens
     }
 
-    fn resolve_lyric_token(
+    fn collect_note_tokens(
         &self,
+        ctx: &NoteContext,
         verse: usize,
-        context: &NoteContext,
-        body: &BodyIr,
-    ) -> Option<LyricToken> {
-        let section = &body.sections[context.section_id];
-        let sub_section = &section.items[context.sub_section_id];
-
-        // A wildcard line (e.g. `[*]`) applies to every verse.
-        let line = match sub_section.lyrics.first() {
-            Some(line) if line.wildcard => line,
-            _ => sub_section.lyrics.get(verse)?,
+        tick: Tick,
+        tokens: &mut Vec<LyricToken>,
+    ) {
+        let Some(lyric) = ctx.lyrics.iter().find(|l| l.verse == verse) else {
+            return;
         };
 
-        let mut current_id = 0;
+        let duration = get_note_ticks(ctx.column.duration, ctx.factor);
+        let last_sid = tokens.last().map(|t| t.sid);
 
-        for (index, column) in line.columns.iter().enumerate() {
-            if current_id == context.lyric_id {
-                let operator = line.operators.get(index).map(|s| s.value);
-
-                return Some(LyricToken {
-                    lyric_id: column.sid,
-                    section_id: context.section_id,
-                    sub_section_id: context.sub_section_id,
-                    operator,
-                });
+        if lyric.match_kind == LyricMatch::Extended
+            || lyric.match_kind == LyricMatch::Implicit && last_sid == Some(lyric.sid)
+        {
+            if let Some(last) = tokens.last_mut() {
+                last.end += duration;
             }
 
-            if current_id > context.lyric_id {
-                break;
-            }
-
-            current_id += column.span;
+            return;
         }
 
-        None
+        let Some(rendered) = self.lyrics_map.get(&lyric.sid) else {
+            return;
+        };
+
+        if !rendered.content.is_empty() {
+            tokens.push(LyricToken {
+                sid: lyric.sid,
+                start: tick,
+                end: tick + duration,
+                text: rendered.content.clone(),
+                operator: lyric.operator,
+            });
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{output::metrics::DummyMeasurer, validation::Validator};
+
+    fn resolve_voice(source: &str, voice: usize) -> String {
+        let mut validator = Validator::init().unwrap();
+        let output = validator.analyze(source);
+
+        assert!(!output.has_error(), "{:?}", output.diagnostics);
+
+        let (_, lyrics_map) =
+            LyricsBuilder::new(DummyMeasurer {}).build_map::<TextVisitor>(&output, 0);
+
+        LyricsResolver::new(voice, lyrics_map)
+            .process::<TextVisitor>(&output)
+            .join("\n")
+    }
+
+    #[test]
+    fn test_single_voice_lyrics() {
+        let source = r#"
+[#] verses={1}
+
+[$] key={C} | time={4,4} | voices={S,A,T,B}
+
+---
+
+[S] |d .d :- !m :f .s ||
+[A] |d :- !m :f .s ||
+[T] |d :- !m :f .s ||
+[B] |d :- !m :f .s ||
+
+[1] do,@2 mi\fa_so
+"#;
+
+        for voice in 0..4 {
+            assert_eq!(resolve_voice(source, voice), "do, mi\nfaso");
+        }
     }
 }
