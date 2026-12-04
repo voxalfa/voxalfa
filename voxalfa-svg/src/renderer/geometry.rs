@@ -79,11 +79,11 @@ pub fn adjust_unit(unit: f32) -> f32 {
     }
 }
 
-pub fn column_unit(cursor: u32, total: u32) -> f32 {
-    if total == 4 && cursor == 3 {
+pub fn column_unit(step: usize, clock: u8, factor: u8) -> f32 {
+    if step == 1 && clock == 3 && factor == 4 {
         QUARTER_CELL_OFFSET
     } else {
-        cursor as f32 / total as f32
+        clock as f32 / factor as f32
     }
 }
 
@@ -163,16 +163,16 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
             };
 
             let total = voice_pulse.factor as f32;
-            let mut cursor = 0;
+            let mut clock = 0;
 
-            for (index, column) in voice_pulse.columns.iter().enumerate() {
-                let start = cursor as f32 / total;
-                let start_unit = column_unit(cursor, total as u32);
+            for (step, column) in voice_pulse.columns.iter().enumerate() {
+                let start = clock as f32 / total;
+                let start_unit = column_unit(step, clock, voice_pulse.factor);
 
-                cursor += column.duration as u32;
+                clock += column.duration;
 
-                let end = cursor as f32 / total;
-                let is_last = index + 1 == voice_pulse.columns.len();
+                let end = clock as f32 / total;
+                let is_last = step + 1 == voice_pulse.columns.len();
 
                 if unit + FLOAT_ERROR >= start
                     && (unit < end - FLOAT_ERROR || (is_last && unit <= end + FLOAT_ERROR))
@@ -183,6 +183,7 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
 
                     let (text, _) = note_text(&column.note);
                     let glyph_width = self.fonts.text.note.width(&text);
+
                     let leading = match column.note {
                         NoteKind::ProlongedNote => self.lead + prolonged_leading(self.fonts),
                         _ => self.lead,
@@ -211,11 +212,10 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
 
         for sub in &pulse.stack {
             for (_, voice_pulse) in &sub.voices {
-                let total = voice_pulse.factor as f32;
-                let mut cursor = 0u32;
+                let mut clock = 0;
 
-                for column in &voice_pulse.columns {
-                    let start = column_unit(cursor, total as u32);
+                for (step, column) in voice_pulse.columns.iter().enumerate() {
+                    let start = column_unit(step, clock, voice_pulse.factor);
 
                     if start > 0.0 {
                         let extent = note_extent(&column.note, fonts, lead);
@@ -232,7 +232,7 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
                         }
                     }
 
-                    cursor += column.duration as u32;
+                    clock += column.duration;
                 }
             }
         }

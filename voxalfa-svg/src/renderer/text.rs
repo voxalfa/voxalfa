@@ -15,27 +15,12 @@ pub fn note_text(note: &NoteKind) -> (String, Option<i8>) {
     }
 }
 
-pub fn division_symbol(cursor: u32, total: u32) -> &'static str {
-    if total == 0 {
-        return "";
-    }
-
-    let double = cursor.saturating_mul(2);
-    let quad = cursor.saturating_mul(4);
-
-    if double == total {
-        "."
-    } else if quad == total {
-        ","
-    } else if quad == total.saturating_mul(3) {
-        ".,"
-    } else if total == 3 && cursor > 0 {
-        "‘"
-    } else if double.is_multiple_of(total) {
-        "."
-    } else if quad.is_multiple_of(total) {
-        ","
-    } else {
-        ""
+pub fn division_symbol(step: usize, clock: u8, factor: u8) -> &'static str {
+    match (step, clock, factor) {
+        (1, 1, 2) | (_, 2, 4) => ".",
+        (1, 3, 4) => ".,",
+        (_, 1, 4) | (_, 3, 4) => ",",
+        (_, _, 3) => "‘",
+        _ => "",
     }
 }

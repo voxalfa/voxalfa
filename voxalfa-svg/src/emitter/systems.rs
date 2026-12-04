@@ -374,18 +374,11 @@ impl<'a> SystemRender<'a> {
 
             let usable_width = self.geometry.usable_width(pulse_id);
 
-            let total = voice_pulse
-                .columns
-                .iter()
-                .map(|column| column.duration as u32)
-                .sum::<u32>()
-                .max(1);
+            let mut clock = 0;
 
-            let mut cursor = 0u32;
-
-            for (column_id, column) in voice_pulse.columns.iter().enumerate() {
-                let duration = column.duration as u32;
-                let start = column_unit(cursor, total);
+            for (step, column) in voice_pulse.columns.iter().enumerate() {
+                let duration = column.duration;
+                let start = column_unit(step, clock, voice_pulse.factor);
 
                 let cell_x =
                     self.origin_x + self.system.pulse_offsets[pulse_id] + start * usable_width;
@@ -394,10 +387,10 @@ impl<'a> SystemRender<'a> {
                 let mut note_end = note_start;
                 let mut symbol = "";
 
-                if column_id == 0 {
+                if step == 0 {
                     self.emit_pulse_accent(pulse, cell_x, baseline)?;
                 } else if !voice_pulse.expanded {
-                    symbol = division_symbol(cursor, total);
+                    symbol = division_symbol(step, clock, voice_pulse.factor);
                 }
 
                 if !symbol.is_empty() {
@@ -431,7 +424,7 @@ impl<'a> SystemRender<'a> {
                     note_end = glyph_start + glyph_width + self.options.elements.note.right();
                     last_note_end = note_end;
 
-                    let data_note = format!("v{}:p{}:c{}", voice.id, voice_pulse.sid, column_id);
+                    let data_note = format!("v{}:p{}:c{}", voice.id, voice_pulse.sid, step);
 
                     let node = Text {
                         x: glyph_center,
@@ -493,7 +486,7 @@ impl<'a> SystemRender<'a> {
                     )?;
                 }
 
-                cursor += duration;
+                clock += duration;
             }
         }
 

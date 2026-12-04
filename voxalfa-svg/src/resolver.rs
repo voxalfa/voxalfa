@@ -58,7 +58,7 @@ pub fn resolve<'a>(
         .unwrap_or(1) as f32;
 
     let lyrics_width = max_factor as f32 * ref_col.width
-        + max_columns * (lead_width + options.elements.lyrics.x_space())
+        + (max_columns) * (lead_width + options.elements.lyrics.x_space())
         - lead_width;
 
     let note_spacing = options.elements.note.x_space();
@@ -70,7 +70,12 @@ pub fn resolve<'a>(
 
     let pulse_width = max_columns * (note_column);
 
-    let grid_pulse_width = lyrics_width.max(pulse_width);
+    let grid_pulse_width = if ref_col.width > 0.0 {
+        lyrics_width
+    } else {
+        pulse_width
+    };
+
     let systems = build_systems(resolver_data, grid_pulse_width, content_width);
 
     Ok(ResolvedScore {

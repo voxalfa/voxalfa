@@ -391,7 +391,7 @@ pub fn parse_system_style(
                 style.min_col = Some(ctx.parse_number()?);
             }
             "column-padding" => {
-                style.col_padding = Some(ctx.parse_number()?);
+                style.col_padding = Some(ctx.parse::<f32>()?);
             }
             "barline-stroke" => {
                 style.barline_stroke = Some(ctx.parse_number()?);
