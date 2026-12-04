@@ -1,3 +1,28 @@
+pub const MIN_PRINTABLE_DIMENSION: f32 = 0.0;
+
+pub const PAGE_A4_WIDTH: f32 = 794.0;
+pub const PAGE_A4_HEIGHT: f32 = 1123.0;
+pub const DEFAULT_PAGE_MARGIN: f32 = 56.7;
+
+pub const DEFAULT_HEADER_MARGIN_BOTTOM: f32 = 20.0;
+pub const DEFAULT_SYSTEM_MARGIN_TOP: f32 = 0.0;
+pub const DEFAULT_SYSTEM_MARGIN_BOTTOM: f32 = 10.0;
+
+pub const DEFAULT_MIN_COL_WIDTH: f32 = 14.0;
+pub const DEFAULT_COL_PADDING: f32 = 2.0;
+pub const DEFAULT_BARLINE_STROKE: f32 = 1.2;
+pub const DEFAULT_BRACE_STROKE: f32 = 1.2;
+
+pub const DEFAULT_SOLFA_FONT_SIZE: f32 = 12.0;
+pub const DEFAULT_OCTAVE_FONT_SIZE: f32 = 7.0;
+pub const DEFAULT_LYRIC_FONT_SIZE: f32 = 11.0;
+pub const DEFAULT_TITLE_FONT_SIZE: f32 = 18.0;
+pub const DEFAULT_NAME_FONT_SIZE: f32 = 13.0;
+pub const DEFAULT_META_FONT_SIZE: f32 = 13.0;
+pub const DEFAULT_MARKER_FONT_SIZE: f32 = 11.0;
+pub const DEFAULT_FOOTER_FONT_SIZE: f32 = 11.0;
+pub const DEFAULT_ELEMENT_FONT_SIZE: f32 = 13.0;
+
 pub const HEADER_ROW_MARGIN_BOTTOM: f32 = 8.0;
 pub const HEADER_KEY_RIGHT_MARGIN: f32 = 15.0;
 pub const HEADER_TIME_RIGHT_MARGIN: f32 = 15.0;
@@ -14,7 +39,6 @@ pub const TOUCH_SYMBOL_SCALE: f32 = 0.75;
 pub const FERMATA_WIDTH_SCALE: f32 = 1.5;
 pub const STACCATO_WIDTH_SCALE: f32 = 0.30;
 pub const MARCATO_WIDTH_SCALE: f32 = 0.85;
-pub const ACCENT_STROKE_WIDTH: f32 = 0.1;
 
 pub const SPAN_LABEL_GAP: f32 = 0.4;
 pub const DYNAMIC_HAIRPIN_HEIGHT: f32 = 0.5;
@@ -22,7 +46,6 @@ pub const SPAN_DASH_GAP: f32 = 0.3;
 pub const SPAN_VOICE_GAP: f32 = 0.35;
 pub const SPAN_STROKE: f32 = 1.0;
 
-pub const BARLINE_STROKE_WIDTH: f32 = 0.1;
 pub const BARLINE_BLOCK_INSET: f32 = 0.5;
 pub const DOUBLE_BARLINE_GAP: f32 = 0.25;
 
@@ -43,11 +66,9 @@ pub const QUARTER_CELL_OFFSET: f32 = 0.70;
 
 pub const OCTAVE_GAP: f32 = 0.2;
 pub const TOP_OCTAVE_OFFSET_FACTOR: f32 = 0.45;
-pub const DEFAULT_UNDERLINE_THICKNESS: f32 = 0.75;
-pub const TEXT_UNDERLINE_OFFSET: f32 = 0.1;
+pub const DEFAULT_UNDERLINE_STROKE: f32 = 0.75;
+pub const DEFAULT_UNDERLINE_GAP: f32 = 1.25;
 pub const BOTTOM_OCTAVE_UNDERLINE_GAP: f32 = 0.15;
-pub const SOLFA_UNDERLINE_OFFSET: f32 = 0.2;
-pub const LYRIC_UNDERLINE_OFFSET: f32 = 0.1;
 pub const MIN_UNDERLINE_WIDTH: f32 = 0.1;
 pub const PROLONGED_LEADING_MIN: f32 = 0.2;
 pub const NOTE_BARLINE_CLEARANCE: f32 = 0.25;

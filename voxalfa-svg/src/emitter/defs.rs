@@ -21,7 +21,7 @@ pub fn emit_defs(svg: &mut String, fonts: &Fonts, options: &RenderOptions) -> Re
 
     emit_font_faces(svg, fonts, options.encode_font)?;
     emit_font_rules(svg, fonts, options)?;
-    emit_symbol_styles(svg, fonts)?;
+    emit_symbol_styles(svg, options)?;
 
     Ok(())
 }
@@ -98,7 +98,7 @@ fn emit_font_rules(svg: &mut String, fonts: &Fonts, options: &RenderOptions) -> 
     Ok(())
 }
 
-fn emit_symbol_styles(svg: &mut String, fonts: &Fonts) -> Result<()> {
+fn emit_symbol_styles(svg: &mut String, options: &RenderOptions) -> Result<()> {
     writeln!(
         svg,
         r#"
@@ -152,9 +152,9 @@ fn emit_symbol_styles(svg: &mut String, fonts: &Fonts) -> Result<()> {
 
   </style>
 </defs>"#,
-        barline = fonts.text.note.size() * BARLINE_STROKE_WIDTH,
-        brace = fonts.text.note.size() * BARLINE_STROKE_WIDTH,
-        accent = fonts.text.note.size() * ACCENT_STROKE_WIDTH,
+        barline = options.system_layout.barline_stroke,
+        brace = options.system_layout.brace_stroke,
+        accent = options.system_layout.barline_stroke,
         span_stroke = SPAN_STROKE,
     )?;
 

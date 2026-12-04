@@ -3,8 +3,130 @@ use tree_sitter::Node;
 use crate::{
     ast::{parser::Parser, symbols::ScopeId},
     diagnostics::types::DiagnosticKind,
-    ts_utils::node_types,
+    ts_utils::{node_types, parsing::ParseNode, range::Range},
 };
+
+struct AssignmentContext<'a, 'b, 'c> {
+    parser: &'a mut Parser<'b>,
+    assignment: &'a StyleAssignment<'c>,
+    name: &'a str,
+    scope_id: ScopeId,
+}
+
+impl<'a, 'b, 'c> AssignmentContext<'a, 'b, 'c> {
+    fn new(
+        parser: &'a mut Parser<'b>,
+        assignment: &'a StyleAssignment<'c>,
+        name: &'a str,
+        scope_id: ScopeId,
+    ) -> Self {
+        Self {
+            parser,
+            assignment,
+            name,
+            scope_id,
+        }
+    }
+
+    fn parse<T: ParseNode>(&mut self) -> Option<T> {
+        self.parser
+            .parse_node(self.assignment.value_node, self.scope_id)
+    }
+
+    fn parse_number(&mut self) -> Option<f32> {
+        let value = self.parse::<f32>()?;
+
+        if value == 0.0 {
+            self.invalid_value("value must be non-zero");
+            return None;
+        }
+
+        Some(value)
+    }
+
+    fn invalid_key(&mut self) {
+        let message = self.assignment.key.clone();
+
+        invalid_directive(
+            self.parser,
+            self.assignment.key_node.range(),
+            self.name,
+            &message,
+        );
+    }
+
+    fn invalid_value(&mut self, message: &str) {
+        invalid_directive(
+            self.parser,
+            self.assignment.value_node.range(),
+            self.name,
+            message,
+        );
+    }
+
+    fn apply_box_modifier(
+        &mut self,
+        margin: &mut EdgeValues,
+        padding: &mut EdgeValues,
+    ) -> Option<()> {
+        let value = self.parse::<f32>()?;
+        let key = self.assignment.key.clone();
+        let (kind, side) = split_key(&key);
+
+        let edges = match kind {
+            "margin" => margin,
+            "padding" => padding,
+            _ => {
+                self.invalid_key();
+                return None;
+            }
+        };
+
+        self.apply_edges(side, edges, value)
+    }
+
+    fn apply_margin_modifier(&mut self, margin: &mut EdgeValues) -> Option<()> {
+        let value = self.parse::<f32>()?;
+        let key = self.assignment.key.clone();
+        let (kind, side) = split_key(&key);
+
+        if kind != "margin" {
+            self.invalid_key();
+            return None;
+        }
+
+        self.apply_edges(side, margin, value)
+    }
+
+    fn apply_edges(
+        &mut self,
+        side: Option<&str>,
+        edges: &mut EdgeValues,
+        value: f32,
+    ) -> Option<()> {
+        match side {
+            None => *edges = EdgeValues::all(value),
+            Some("top") => edges.top = value,
+            Some("right") => edges.right = value,
+            Some("bottom") => edges.bottom = value,
+            Some("left") => edges.left = value,
+            Some("x") => {
+                edges.left = value;
+                edges.right = value;
+            }
+            Some("y") => {
+                edges.top = value;
+                edges.bottom = value;
+            }
+            _ => {
+                self.invalid_key();
+                return None;
+            }
+        }
+
+        Some(())
+    }
+}
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct EdgeValues {
@@ -97,7 +219,8 @@ pub struct ElementStyle {
     pub font_stretch: Option<FontStretch>,
     pub italic: Option<bool>,
     pub color: Option<String>,
-    pub underline: Option<f32>,
+    pub underline_stroke: Option<f32>,
+    pub underline_gap: Option<f32>,
     pub margin: EdgeValues,
     pub padding: EdgeValues,
 }
@@ -143,7 +266,11 @@ impl ElementStyle {
     }
 
     pub fn underline(&self, default: f32) -> f32 {
-        self.underline.unwrap_or(default)
+        self.underline_stroke.unwrap_or(default)
+    }
+
+    pub fn underline_gap(&self, default: f32) -> f32 {
+        self.underline_gap.unwrap_or(default)
     }
 
     pub fn merge(&mut self, patch: &Self) {
@@ -153,7 +280,9 @@ impl ElementStyle {
         merge_option(&mut self.font_stretch, &patch.font_stretch);
         merge_option(&mut self.italic, &patch.italic);
         merge_option(&mut self.color, &patch.color);
-        merge_option(&mut self.underline, &patch.underline);
+        merge_option(&mut self.underline_stroke, &patch.underline_stroke);
+        merge_option(&mut self.underline_gap, &patch.underline_gap);
+
         self.margin.merge(&patch.margin);
         self.padding.merge(&patch.padding);
     }
@@ -177,6 +306,8 @@ pub struct SystemStyle {
     pub block: BlockStyle,
     pub min_col: Option<f32>,
     pub col_padding: Option<f32>,
+    pub barline_stroke: Option<f32>,
+    pub brace_stroke: Option<f32>,
 }
 
 struct StyleAssignment<'a> {
@@ -186,13 +317,13 @@ struct StyleAssignment<'a> {
 }
 
 pub fn parse_page_style(
-    context: &mut Parser,
+    parser: &mut Parser,
     node: Node<'_>,
     scope_id: ScopeId,
     name: &str,
 ) -> Option<PageStyle> {
     if node.kind_id() != node_types::STYLE_ASSIGNMENTS {
-        invalid_directive(context, node.range(), name, "expected style assignments");
+        invalid_directive(parser, node.range(), name, "expected style assignments");
         return None;
     }
 
@@ -207,40 +338,17 @@ pub fn parse_page_style(
             continue;
         }
 
-        let assignment = assignment_parts(context, assignment)?;
+        let assignment = resolve_assignment(parser, assignment)?;
+        let mut ctx = AssignmentContext::new(parser, &assignment, name, scope_id);
 
-        match assignment.key.as_str() {
+        match ctx.assignment.key.as_str() {
             "width" => {
-                let width = context.parse_node::<f32>(assignment.value_node, scope_id)?;
-
-                if !width.is_finite() || width <= 0.0 {
-                    invalid_directive(
-                        context,
-                        assignment.key_node.range(),
-                        name,
-                        "width must be positive",
-                    );
-                    return None;
-                }
-
-                style.width = Some(width);
+                style.width = Some(ctx.parse_number()?);
             }
             "height" => {
-                let height = context.parse_node::<f32>(assignment.value_node, scope_id)?;
-
-                if !height.is_finite() || height <= 0.0 {
-                    invalid_directive(
-                        context,
-                        assignment.key_node.range(),
-                        name,
-                        "height must be positive",
-                    );
-                    return None;
-                }
-
-                style.height = Some(height);
+                style.height = Some(ctx.parse_number()?);
             }
-            _ => apply_margin_modifier(context, name, &assignment, scope_id, &mut style.margin)?,
+            _ => ctx.apply_margin_modifier(&mut style.margin)?,
         }
     }
 
@@ -248,13 +356,13 @@ pub fn parse_page_style(
 }
 
 pub fn parse_system_style(
-    context: &mut Parser,
+    parser: &mut Parser,
     node: Node<'_>,
     scope_id: ScopeId,
     name: &str,
 ) -> Option<SystemStyle> {
     if node.kind_id() != node_types::STYLE_ASSIGNMENTS {
-        invalid_directive(context, node.range(), name, "expected style assignments");
+        invalid_directive(parser, node.range(), name, "expected style assignments");
         return None;
     }
 
@@ -266,6 +374,7 @@ pub fn parse_system_style(
         },
         ..SystemStyle::default()
     };
+
     let mut cursor = node.walk();
 
     for assignment in node.named_children(&mut cursor) {
@@ -273,47 +382,24 @@ pub fn parse_system_style(
             continue;
         }
 
-        let assignment = assignment_parts(context, assignment)?;
+        let assignment = resolve_assignment(parser, assignment)?;
+        let mut ctx = AssignmentContext::new(parser, &assignment, name, scope_id);
+        let key = ctx.assignment.key.clone();
 
-        match assignment.key.as_str() {
+        match key.as_str() {
             "min-column" => {
-                let width = context.parse_node::<f32>(assignment.value_node, scope_id)?;
-
-                if !width.is_finite() || width <= 0.0 {
-                    invalid_directive(
-                        context,
-                        assignment.key_node.range(),
-                        name,
-                        "must be positive",
-                    );
-                    return None;
-                }
-
-                style.min_col = Some(width);
+                style.min_col = Some(ctx.parse_number()?);
             }
             "column-padding" => {
-                let padding = context.parse_node::<f32>(assignment.value_node, scope_id)?;
-
-                if !padding.is_finite() || padding < 0.0 {
-                    invalid_directive(
-                        context,
-                        assignment.key_node.range(),
-                        name,
-                        "must be non-negative",
-                    );
-                    return None;
-                }
-
-                style.col_padding = Some(padding);
+                style.col_padding = Some(ctx.parse_number()?);
             }
-            _ => apply_box_modifier(
-                context,
-                name,
-                &assignment,
-                scope_id,
-                &mut style.block.margin,
-                &mut style.block.padding,
-            )?,
+            "barline-stroke" => {
+                style.barline_stroke = Some(ctx.parse_number()?);
+            }
+            "brace-stroke" => {
+                style.brace_stroke = Some(ctx.parse_number()?);
+            }
+            _ => ctx.apply_box_modifier(&mut style.block.margin, &mut style.block.padding)?,
         }
     }
 
@@ -321,13 +407,13 @@ pub fn parse_system_style(
 }
 
 pub fn parse_block_style(
-    context: &mut Parser,
+    parser: &mut Parser,
     node: Node<'_>,
     scope_id: ScopeId,
     name: &str,
 ) -> Option<BlockStyle> {
     if node.kind_id() != node_types::STYLE_ASSIGNMENTS {
-        invalid_directive(context, node.range(), name, "expected style assignments");
+        invalid_directive(parser, node.range(), name, "expected style assignments");
         return None;
     }
 
@@ -343,19 +429,14 @@ pub fn parse_block_style(
             continue;
         }
 
-        let assignment = assignment_parts(context, assignment)?;
+        let assignment = resolve_assignment(parser, assignment)?;
+        let mut ctx = AssignmentContext::new(parser, &assignment, name, scope_id);
+        let key = ctx.assignment.key.clone();
 
-        if assignment.key == "center" {
-            style.center = context.parse_node::<bool>(assignment.value_node, scope_id);
+        if key == "center" {
+            style.center = ctx.parse::<bool>();
         } else {
-            apply_box_modifier(
-                context,
-                name,
-                &assignment,
-                scope_id,
-                &mut style.margin,
-                &mut style.padding,
-            )?;
+            ctx.apply_box_modifier(&mut style.margin, &mut style.padding)?;
         }
     }
 
@@ -363,21 +444,22 @@ pub fn parse_block_style(
 }
 
 pub fn parse_style(
-    context: &mut Parser,
+    parser: &mut Parser,
     node: Node<'_>,
     scope_id: ScopeId,
 ) -> Option<(String, ElementStyle)> {
     if node.kind_id() != node_types::STYLE_ASSIGNMENTS {
-        invalid_directive(context, node.range(), "style", "expected style assignments");
+        invalid_directive(parser, node.range(), "style", "expected style assignments");
         return None;
     }
 
-    let mut name = None;
     let mut style = ElementStyle {
         margin: EdgeValues::unset(),
         padding: EdgeValues::unset(),
         ..ElementStyle::default()
     };
+
+    let mut name = None;
     let mut cursor = node.walk();
 
     for assignment in node.named_children(&mut cursor) {
@@ -385,92 +467,72 @@ pub fn parse_style(
             continue;
         }
 
-        let assignment = assignment_parts(context, assignment)?;
-        let key_node = assignment.key_node;
-        let value_node = assignment.value_node;
+        let assignment = resolve_assignment(parser, assignment)?;
+        let mut ctx = AssignmentContext::new(parser, &assignment, "style", scope_id);
+        let key = ctx.assignment.key.clone();
 
-        match assignment.key.as_str() {
+        match key.as_str() {
             "name" => {
-                name = context.parse_node::<String>(value_node, scope_id);
+                name = ctx.parse::<String>();
             }
             "font-family" => {
-                let family = context.parse_node::<String>(value_node, scope_id)?;
-
-                style.font_family = Some(family);
+                style.font_family = ctx.parse::<String>();
             }
             "font-style" => {
-                let value = context.parse_node::<String>(value_node, scope_id)?;
+                let value = ctx.parse::<String>()?;
 
                 match value.as_str() {
                     "normal" => style.italic = Some(false),
                     "italic" => style.italic = Some(true),
-                    _ => invalid_directive(context, key_node.range(), "style", "invalid style"),
+                    _ => ctx.invalid_value("invalid font style"),
                 }
             }
             "font-weight" => {
-                let value = context.parse_node::<String>(value_node, scope_id)?;
+                let value = ctx.parse::<String>()?;
 
                 if let Some(weight) = font_weight(&value) {
                     style.font_weight = Some(weight);
                 } else {
-                    invalid_directive(context, key_node.range(), "style", "invalid weight value");
+                    ctx.invalid_value("invalid weight value");
                 }
             }
             "font-stretch" => {
-                let value = context.parse_node::<String>(value_node, scope_id)?;
+                let value = ctx.parse::<String>()?;
 
                 if let Some(stretch) = FontStretch::parse(&value) {
                     style.font_stretch = Some(stretch);
                 } else {
-                    invalid_directive(context, key_node.range(), "style", "invalid stretch value");
+                    ctx.invalid_value("invalid stretch value");
                 }
             }
             "font-size" => {
-                let size = context.parse_node::<f32>(value_node, scope_id)?;
-
-                if !size.is_finite() || size <= 0.0 {
-                    invalid_directive(context, key_node.range(), "style", "non-positive value");
-                } else {
-                    style.font_size = Some(size);
-                }
+                style.font_size = ctx.parse_number();
             }
             "color" => {
-                let color = context.parse_node::<String>(value_node, scope_id)?;
-
-                style.color = Some(color);
+                style.color = ctx.parse::<String>();
             }
-            "underline" => {
-                let width = context.parse_node::<f32>(value_node, scope_id)?;
-
-                if !width.is_finite() || width <= 0.0 {
-                    invalid_directive(context, key_node.range(), "style", "non-positive value");
-                } else {
-                    style.underline = Some(width);
-                }
+            "underline-stroke" => {
+                style.underline_stroke = ctx.parse_number();
             }
-            _ => apply_box_modifier(
-                context,
-                "style",
-                &assignment,
-                scope_id,
-                &mut style.margin,
-                &mut style.padding,
-            )?,
+            "underline-gap" => {
+                style.underline_gap = ctx.parse_number();
+            }
+            _ => ctx.apply_box_modifier(&mut style.margin, &mut style.padding)?,
         }
     }
 
-    let Some(name) = name else {
-        invalid_directive(context, node.range(), "style", "missing 'name'");
-        return None;
-    };
-
-    Some((name, style))
+    if let Some(name) = name {
+        Some((name, style))
+    } else {
+        invalid_directive(parser, node.range(), "style", "missing 'name'");
+        None
+    }
 }
 
-fn assignment_parts<'a>(context: &mut Parser, node: Node<'a>) -> Option<StyleAssignment<'a>> {
+fn resolve_assignment<'a>(parser: &mut Parser, node: Node<'a>) -> Option<StyleAssignment<'a>> {
     let key_node = node.child_by_field_name("name")?;
     let value_node = node.child_by_field_name("value")?;
-    let key = context.resolve_node_string(key_node)?;
+    let key = parser.resolve_node_string(key_node)?;
 
     Some(StyleAssignment {
         key,
@@ -479,85 +541,8 @@ fn assignment_parts<'a>(context: &mut Parser, node: Node<'a>) -> Option<StyleAss
     })
 }
 
-fn apply_box_modifier(
-    context: &mut Parser,
-    name: &str,
-    assignment: &StyleAssignment<'_>,
-    scope_id: ScopeId,
-    margin: &mut EdgeValues,
-    padding: &mut EdgeValues,
-) -> Option<()> {
-    let value = context.parse_node::<f32>(assignment.value_node, scope_id)?;
-    let (kind, side) = split_key(&assignment.key);
-
-    let edges = match kind {
-        "margin" => margin,
-        "padding" => padding,
-        _ => {
-            invalid_directive(context, assignment.key_node.range(), name, &assignment.key);
-            return None;
-        }
-    };
-
-    apply_edges(context, name, assignment, side, edges, value)
-}
-
-fn apply_margin_modifier(
-    context: &mut Parser,
-    name: &str,
-    assignment: &StyleAssignment<'_>,
-    scope_id: ScopeId,
-    margin: &mut EdgeValues,
-) -> Option<()> {
-    let value = context.parse_node::<f32>(assignment.value_node, scope_id)?;
-    let (kind, side) = split_key(&assignment.key);
-
-    if kind != "margin" {
-        invalid_directive(context, assignment.key_node.range(), name, &assignment.key);
-        return None;
-    }
-
-    apply_edges(context, name, assignment, side, margin, value)
-}
-
-fn apply_edges(
-    context: &mut Parser,
-    name: &str,
-    assignment: &StyleAssignment<'_>,
-    side: Option<&str>,
-    edges: &mut EdgeValues,
-    value: f32,
-) -> Option<()> {
-    match side {
-        None => *edges = EdgeValues::all(value),
-        Some("top") => edges.top = value,
-        Some("right") => edges.right = value,
-        Some("bottom") => edges.bottom = value,
-        Some("left") => edges.left = value,
-        Some("x") => {
-            edges.left = value;
-            edges.right = value;
-        }
-        Some("y") => {
-            edges.top = value;
-            edges.bottom = value;
-        }
-        _ => {
-            invalid_directive(context, assignment.key_node.range(), name, &assignment.key);
-            return None;
-        }
-    }
-
-    Some(())
-}
-
-fn invalid_directive(
-    context: &mut Parser,
-    range: crate::ts_utils::range::Range,
-    name: &str,
-    message: &str,
-) {
-    context.reporter.error(
+fn invalid_directive(parser: &mut Parser, range: Range, name: &str, message: &str) {
+    parser.reporter.error(
         range,
         DiagnosticKind::InvalidDirective(name.to_string(), message.to_string()),
     );

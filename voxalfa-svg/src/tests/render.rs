@@ -247,9 +247,9 @@ fn test_system_columns() {
     let mut options = RenderOptions::default();
     options.apply_directives(&output.header.directives);
 
-    assert_eq!(options.system_layout.margin.bottom, 10.0);
-    assert_eq!(options.min_col_width, 20.0);
-    assert_eq!(options.col_padding, 4.0);
+    assert_eq!(options.system_layout.block.margin.bottom, 10.0);
+    assert_eq!(options.system_layout.min_col_width, 20.0);
+    assert_eq!(options.system_layout.col_padding, 4.0);
 }
 
 #[test]
@@ -766,8 +766,8 @@ fn test_element_fonts() {
 fn test_underline_thickness() {
     let output = analyze(
         r#"
-;; @style name="note-text" | underline={3}
-;; @style name="lyrics-text" | underline={4}
+;; @style name="note-text" | underline-stroke={3}
+;; @style name="lyrics-text" | underline-stroke={4}
 
 [#] verses={1}
 
@@ -791,8 +791,8 @@ fn test_underline_thickness() {
 fn test_text_underline() {
     let output = analyze(
         r#"
-;; @style name="title-text" | underline={2}
-;; @style name="key-label" | underline={3}
+;; @style name="title-text" | underline-stroke={2}
+;; @style name="key-label" | underline-stroke={3}
 
 [#] title="Underlined"
 
@@ -816,6 +816,31 @@ fn test_text_underline() {
     assert!(svg.contains(r#"class="underline" stroke-width="2.00""#));
     assert!(svg.contains(r#"class="key-label">"#));
     assert!(svg.contains(r#"class="underline" stroke-width="3.00""#));
+}
+
+#[test]
+fn test_system_stroke_styles() {
+    let output = analyze(
+        r#"
+;; @system barline-stroke={4} | brace-stroke={6}
+
+[#] title="Strokes"
+
+[$] key={C} | time={4,4} | tempo={100} | voices={S,A}
+
+---
+
+[S] |d :r !m :f ||
+[A] |m :f !s :l ||
+"#,
+    );
+
+    let svg = render(&output).unwrap();
+
+    assert!(svg.contains(".barline {\n      stroke: #222222;\n      stroke-width: 4;"));
+    assert!(
+        svg.contains(".brace {\n      fill: none;\n      stroke: #222222;\n      stroke-width: 6;")
+    );
 }
 
 #[test]
@@ -1185,6 +1210,6 @@ fn test_layout_style_merge() {
     assert_eq!(options.page_margin.right, 56.7);
     assert_eq!(options.page_margin.bottom, 56.7);
     assert_eq!(options.page_margin.left, 56.7);
-    assert_eq!(options.system_layout.margin.top, 30.0);
-    assert_eq!(options.system_layout.margin.bottom, 10.0);
+    assert_eq!(options.system_layout.block.margin.top, 30.0);
+    assert_eq!(options.system_layout.block.margin.bottom, 10.0);
 }

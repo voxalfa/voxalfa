@@ -63,10 +63,14 @@ pub fn resolve<'a>(
 
     let note_spacing = options.elements.note.x_space();
 
-    let notes_width =
-        max_columns * (options.min_col_width + options.col_padding + lead_width + note_spacing);
+    let note_column = options.system_layout.min_col_width
+        + options.system_layout.col_padding
+        + lead_width
+        + note_spacing;
 
-    let grid_pulse_width = lyrics_width.max(notes_width);
+    let pulse_width = max_columns * (note_column);
+
+    let grid_pulse_width = lyrics_width.max(pulse_width);
     let systems = build_systems(resolver_data, grid_pulse_width, content_width);
 
     Ok(ResolvedScore {

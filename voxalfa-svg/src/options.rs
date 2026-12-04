@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 
-use voxalfa_core::ast::directives::{BlockStyle, EdgeValues, ElementStyle, HeaderDirective};
-
-use crate::renderer::constants::{
-    DEFAULT_UNDERLINE_THICKNESS, HEADER_KEY_RIGHT_MARGIN, HEADER_ROW_MARGIN_BOTTOM,
-    HEADER_TIME_RIGHT_MARGIN, LYRIC_ROW_MARGIN, NOTE_ROW_MARGIN,
+use voxalfa_core::ast::{
+    directives::{BlockStyle, EdgeValues, ElementStyle, HeaderDirective},
+    symbols::SymbolRef,
 };
+
+use crate::renderer::constants::*;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PageSize {
@@ -15,40 +15,35 @@ pub struct PageSize {
 
 impl PageSize {
     pub const A4: Self = Self {
-        width: 794.0,
-        height: 1123.0,
+        width: PAGE_A4_WIDTH,
+        height: PAGE_A4_HEIGHT,
     };
 }
 
 #[derive(Debug, Clone)]
-pub struct RenderOptions {
-    pub page: PageSize,
-
-    pub solfa_font_size: f32,
-    pub lyric_font_size: f32,
-    pub octave_font_size: f32,
-    pub title_font_size: f32,
-    pub name_font_size: f32,
-    pub meta_font_size: f32,
-    pub marker_font_size: f32,
-    pub footer_font_size: f32,
-    pub encode_font: bool,
-
-    pub page_margin: EdgeValues,
-    pub col_padding: f32,
+pub struct SystemLayout {
+    pub block: BlockStyle,
     pub min_col_width: f32,
+    pub col_padding: f32,
+    pub barline_stroke: f32,
+    pub brace_stroke: f32,
+}
 
-    pub system_layout: BlockStyle,
+#[derive(Debug, Clone)]
+pub struct RenderOptions {
+    pub encode_font: bool,
+    pub page: PageSize,
+    pub page_margin: EdgeValues,
+    pub system_layout: SystemLayout,
     pub header_layout: BlockStyle,
     pub footer_layout: BlockStyle,
-
     pub elements: ElementStyles,
 }
 
 fn default_header_layout() -> BlockStyle {
     BlockStyle {
         margin: EdgeValues {
-            bottom: 20.0,
+            bottom: DEFAULT_HEADER_MARGIN_BOTTOM,
             ..EdgeValues::default()
         },
         padding: EdgeValues::default(),
@@ -56,20 +51,22 @@ fn default_header_layout() -> BlockStyle {
     }
 }
 
-fn default_system_layout() -> BlockStyle {
-    BlockStyle {
-        margin: EdgeValues {
-            top: 0.0,
-            bottom: 10.0,
-            ..EdgeValues::default()
+fn default_system_layout() -> SystemLayout {
+    SystemLayout {
+        block: BlockStyle {
+            margin: EdgeValues {
+                top: DEFAULT_SYSTEM_MARGIN_TOP,
+                bottom: DEFAULT_SYSTEM_MARGIN_BOTTOM,
+                ..EdgeValues::default()
+            },
+            padding: EdgeValues::default(),
+            center: None,
         },
-        padding: EdgeValues::default(),
-        center: None,
+        min_col_width: DEFAULT_MIN_COL_WIDTH,
+        col_padding: DEFAULT_COL_PADDING,
+        barline_stroke: DEFAULT_BARLINE_STROKE,
+        brace_stroke: DEFAULT_BRACE_STROKE,
     }
-}
-
-fn default_footer_layout() -> BlockStyle {
-    BlockStyle::default()
 }
 
 fn default_element_styles() -> ElementStyles {
@@ -83,48 +80,58 @@ fn default_element_styles() -> ElementStyles {
     styles.lyrics.margin.top = LYRIC_ROW_MARGIN;
     styles.lyrics.margin.bottom = LYRIC_ROW_MARGIN;
 
+    styles.note.font_size = Some(DEFAULT_SOLFA_FONT_SIZE);
+    styles.divider.font_size = Some(DEFAULT_SOLFA_FONT_SIZE);
+    styles.octave.font_size = Some(DEFAULT_OCTAVE_FONT_SIZE);
+    styles.lyrics.font_size = Some(DEFAULT_LYRIC_FONT_SIZE);
+    styles.title.font_size = Some(DEFAULT_TITLE_FONT_SIZE);
+    styles.author.font_size = Some(DEFAULT_NAME_FONT_SIZE);
+    styles.composer.font_size = Some(DEFAULT_NAME_FONT_SIZE);
+    styles.arranger.font_size = Some(DEFAULT_NAME_FONT_SIZE);
+    styles.header.font_size = Some(DEFAULT_META_FONT_SIZE);
+    styles.header_row.font_size = Some(DEFAULT_META_FONT_SIZE);
+    styles.meter.font_size = Some(DEFAULT_META_FONT_SIZE);
+    styles.footer.font_size = Some(DEFAULT_FOOTER_FONT_SIZE);
+    styles.key.font_size = Some(DEFAULT_MARKER_FONT_SIZE);
+    styles.time.font_size = Some(DEFAULT_MARKER_FONT_SIZE);
+    styles.key_label.font_size = Some(DEFAULT_MARKER_FONT_SIZE);
+    styles.time_label.font_size = Some(DEFAULT_MARKER_FONT_SIZE);
+    styles.tempo.font_size = Some(DEFAULT_MARKER_FONT_SIZE);
+    styles.bpm.font_size = Some(DEFAULT_MARKER_FONT_SIZE);
+    styles.jump.font_size = Some(DEFAULT_MARKER_FONT_SIZE);
+    styles.mark.font_size = Some(DEFAULT_MARKER_FONT_SIZE);
+    styles.dynamic.font_size = Some(DEFAULT_MARKER_FONT_SIZE);
+    styles.volta.font_size = Some(DEFAULT_MARKER_FONT_SIZE);
+
+    styles.note.underline_stroke = Some(DEFAULT_UNDERLINE_STROKE);
+    styles.lyrics.underline_stroke = Some(DEFAULT_UNDERLINE_STROKE);
+
     styles
 }
 
 impl Default for RenderOptions {
     fn default() -> Self {
-        let solfa_font_size = 12.0;
-        let lyric_font_size = 11.0;
-
-        let mut elements = default_element_styles();
-
-        elements.note.underline = Some(DEFAULT_UNDERLINE_THICKNESS);
-        elements.lyrics.underline = Some(DEFAULT_UNDERLINE_THICKNESS);
-
         Self {
-            page: PageSize::A4,
-            solfa_font_size,
-            lyric_font_size,
-            octave_font_size: 7.0,
-            title_font_size: 18.0,
-            name_font_size: 13.0,
-            meta_font_size: 13.0,
-            marker_font_size: 11.0,
-            footer_font_size: 11.0,
             encode_font: true,
-            page_margin: EdgeValues::all(56.7),
-            col_padding: 2.0,
-            min_col_width: 14.0,
+            page: PageSize::A4,
+            page_margin: EdgeValues::all(DEFAULT_PAGE_MARGIN),
+            elements: default_element_styles(),
             system_layout: default_system_layout(),
             header_layout: default_header_layout(),
-            footer_layout: default_footer_layout(),
-            elements,
+            footer_layout: BlockStyle::default(),
         }
     }
 }
 
 impl RenderOptions {
     pub fn printable_width(&self) -> f32 {
-        (self.page.width - self.page_margin.left - self.page_margin.right).max(0.0)
+        (self.page.width - self.page_margin.left - self.page_margin.right)
+            .max(MIN_PRINTABLE_DIMENSION)
     }
 
     pub fn printable_height(&self) -> f32 {
-        (self.page.height - self.page_margin.top - self.page_margin.bottom).max(0.0)
+        (self.page.height - self.page_margin.top - self.page_margin.bottom)
+            .max(MIN_PRINTABLE_DIMENSION)
     }
 
     pub fn apply_directives(&mut self, directives: &HeaderDirective) {
@@ -151,18 +158,24 @@ impl RenderOptions {
             self.header_layout.padding.merge(&header.value.padding);
         }
 
-        if let Some(system) = &directives.system {
-            self.system_layout.margin.merge(&system.value.block.margin);
-            self.system_layout
-                .padding
-                .merge(&system.value.block.padding);
+        if let Some(SymbolRef { value, .. }) = &directives.system {
+            self.system_layout.block.margin.merge(&value.block.margin);
+            self.system_layout.block.padding.merge(&value.block.padding);
 
-            if let Some(min_col) = system.value.min_col {
-                self.min_col_width = min_col;
+            if let Some(min_col) = value.min_col {
+                self.system_layout.min_col_width = min_col;
             }
 
-            if let Some(col_padding) = system.value.col_padding {
-                self.col_padding = col_padding;
+            if let Some(col_padding) = value.col_padding {
+                self.system_layout.col_padding = col_padding;
+            }
+
+            if let Some(barline_stroke) = value.barline_stroke {
+                self.system_layout.barline_stroke = barline_stroke;
+            }
+
+            if let Some(brace_stroke) = value.brace_stroke {
+                self.system_layout.brace_stroke = brace_stroke;
             }
         }
 

@@ -166,7 +166,7 @@ fn paginate(layouts: &[SystemLayout], header_height: f32, options: &RenderOption
     let footer = &options.footer_layout;
     let bottom = (options.page.height - options.page_margin.bottom - footer.margin.top).max(0.0);
     let header = &options.header_layout;
-    let system = &options.system_layout;
+    let system = &options.system_layout.block;
 
     let mut pages = vec![Page::default()];
     let mut y = options.page_margin.top;

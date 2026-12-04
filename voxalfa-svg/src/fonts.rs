@@ -10,8 +10,10 @@ use voxalfa_core::{
 };
 
 use crate::{
-    error::Result, model::TextUnderline, options::RenderOptions,
-    renderer::constants::TEXT_UNDERLINE_OFFSET,
+    error::Result,
+    model::TextUnderline,
+    options::RenderOptions,
+    renderer::constants::{DEFAULT_ELEMENT_FONT_SIZE, DEFAULT_UNDERLINE_GAP},
 };
 
 pub const SOLFA_FONT: &[u8] = include_bytes!("../fonts/FiraSans-Bold.ttf");
@@ -349,10 +351,10 @@ impl FontMetrics {
     }
 
     pub fn underline(&self, style: &ElementStyle, text: &str) -> Option<TextUnderline> {
-        style.underline.map(|thickness| TextUnderline {
+        style.underline_stroke.map(|thickness| TextUnderline {
             width: self.width(text),
             thickness,
-            offset: self.descent() + self.size() * TEXT_UNDERLINE_OFFSET,
+            offset: self.descent() + style.underline_gap(DEFAULT_UNDERLINE_GAP),
         })
     }
 }
@@ -406,22 +408,25 @@ impl Fonts {
         let fallback = FontFaces::default();
 
         let mut builder = FontBuilder::new(faces, &fallback);
+        let mut custom = BTreeMap::new();
 
         let text = TextFonts::new(options, &mut builder)?;
         let label = LabelFonts::new(options, &mut builder)?;
-        let mut custom = BTreeMap::new();
 
-        for (name, style) in &options.elements.custom {
-            let metric = builder.metric(FaceRole::TEXT, options.meta_font_size, style)?;
+        for (name, custom_style) in &options.elements.custom {
+            let mut style = options.elements.header.clone();
+            style.merge(custom_style);
+
+            let metric = builder.metric(FaceRole::TEXT, &style)?;
             custom.insert(name.clone(), metric);
         }
 
-        let touch = builder.metric(
-            FaceRole::SERIF,
-            options.marker_font_size,
-            &ElementStyle::default(),
-        )?;
+        let touch_style = ElementStyle {
+            font_size: options.elements.mark.font_size,
+            ..Default::default()
+        };
 
+        let touch = builder.metric(FaceRole::SERIF, &touch_style)?;
         let music = builder.resolve(FaceRole::MUSIC, FaceRole::MUSIC.query());
 
         builder.register(&music);
@@ -437,25 +442,24 @@ impl Fonts {
 }
 
 impl TextFonts {
-    fn new(opts: &RenderOptions, builder: &mut FontBuilder<'_>) -> Result<Self> {
-        let styles = &opts.elements;
-        let meta = opts.meta_font_size;
+    fn new(options: &RenderOptions, builder: &mut FontBuilder<'_>) -> Result<Self> {
+        let styles = &options.elements;
 
         Ok(Self {
-            note: builder.metric(FaceRole::SOLFA, opts.solfa_font_size, &styles.note)?,
-            octave: builder.metric(FaceRole::SOLFA, opts.octave_font_size, &styles.octave)?,
-            lyric: builder.metric(FaceRole::LYRIC, opts.lyric_font_size, &styles.lyrics)?,
-            title: builder.metric(FaceRole::TEXT_B, opts.title_font_size, &styles.title)?,
-            author: builder.metric(FaceRole::TEXT, opts.name_font_size, &styles.author)?,
-            composer: builder.metric(FaceRole::TEXT, opts.name_font_size, &styles.composer)?,
-            arranger: builder.metric(FaceRole::TEXT, opts.name_font_size, &styles.arranger)?,
-            header: builder.metric(FaceRole::TEXT, meta, &styles.header)?,
-            header_row: builder.metric(FaceRole::TEXT, meta, &styles.header_row)?,
-            key: builder.metric(FaceRole::TEXT_B, opts.marker_font_size, &styles.key)?,
-            time: builder.metric(FaceRole::TEXT, opts.marker_font_size, &styles.time)?,
-            meter: builder.metric(FaceRole::SERIF, meta, &styles.meter)?,
-            footer: builder.metric(FaceRole::TEXT, opts.footer_font_size, &styles.footer)?,
-            divider: builder.metric(FaceRole::SOLFA, opts.solfa_font_size, &styles.divider)?,
+            note: builder.metric(FaceRole::SOLFA, &styles.note)?,
+            octave: builder.metric(FaceRole::SOLFA, &styles.octave)?,
+            lyric: builder.metric(FaceRole::LYRIC, &styles.lyrics)?,
+            title: builder.metric(FaceRole::TEXT_B, &styles.title)?,
+            author: builder.metric(FaceRole::TEXT, &styles.author)?,
+            composer: builder.metric(FaceRole::TEXT, &styles.composer)?,
+            arranger: builder.metric(FaceRole::TEXT, &styles.arranger)?,
+            header: builder.metric(FaceRole::TEXT, &styles.header)?,
+            header_row: builder.metric(FaceRole::TEXT, &styles.header_row)?,
+            key: builder.metric(FaceRole::TEXT_B, &styles.key)?,
+            time: builder.metric(FaceRole::TEXT, &styles.time)?,
+            meter: builder.metric(FaceRole::SERIF, &styles.meter)?,
+            footer: builder.metric(FaceRole::TEXT, &styles.footer)?,
+            divider: builder.metric(FaceRole::SOLFA, &styles.divider)?,
         })
     }
 }
@@ -463,17 +467,16 @@ impl TextFonts {
 impl LabelFonts {
     fn new(options: &RenderOptions, builder: &mut FontBuilder<'_>) -> Result<Self> {
         let styles = &options.elements;
-        let marker = options.marker_font_size;
 
         Ok(Self {
-            key: builder.metric(FaceRole::TEXT_B, marker, &styles.key_label)?,
-            jump: builder.metric(FaceRole::TEXT_B, marker, &styles.jump)?,
-            mark: builder.metric(FaceRole::SERIF_I, marker, &styles.mark)?,
-            dynamic: builder.metric(FaceRole::SERIF_BI, marker, &styles.dynamic)?,
-            tempo: builder.metric(FaceRole::SERIF_I, marker, &styles.tempo)?,
-            bpm: builder.metric(FaceRole::SERIF, marker, &styles.bpm)?,
-            time: builder.metric(FaceRole::TEXT, marker, &styles.time_label)?,
-            volta: builder.metric(FaceRole::TEXT_B, marker, &styles.volta)?,
+            key: builder.metric(FaceRole::TEXT_B, &styles.key_label)?,
+            jump: builder.metric(FaceRole::TEXT_B, &styles.jump)?,
+            mark: builder.metric(FaceRole::SERIF_I, &styles.mark)?,
+            dynamic: builder.metric(FaceRole::SERIF_BI, &styles.dynamic)?,
+            tempo: builder.metric(FaceRole::SERIF_I, &styles.tempo)?,
+            bpm: builder.metric(FaceRole::SERIF, &styles.bpm)?,
+            time: builder.metric(FaceRole::TEXT, &styles.time_label)?,
+            volta: builder.metric(FaceRole::TEXT_B, &styles.volta)?,
         })
     }
 }
@@ -493,12 +496,7 @@ impl<'a> FontBuilder<'a> {
         }
     }
 
-    fn metric(
-        &mut self,
-        role: FaceRole,
-        default_size: f32,
-        style: &ElementStyle,
-    ) -> Result<FontMetrics> {
+    fn metric(&mut self, role: FaceRole, style: &ElementStyle) -> Result<FontMetrics> {
         let query = FaceQuery::for_style(role, style);
 
         let mut face = self.resolve(role, query);
@@ -512,7 +510,7 @@ impl<'a> FontBuilder<'a> {
             query.weight,
             query.stretch,
             query.italic,
-            style.size(default_size),
+            style.size(DEFAULT_ELEMENT_FONT_SIZE),
         )?;
 
         self.register(&face);

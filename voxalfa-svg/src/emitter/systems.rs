@@ -354,15 +354,12 @@ impl<'a> SystemRender<'a> {
         let mut last_note_end = self.origin_x;
         let note_offset = self.options.elements.note.left();
 
-        let underline_width = self
-            .options
-            .elements
-            .note
-            .underline(DEFAULT_UNDERLINE_THICKNESS);
+        let note_style = &self.options.elements.note;
+        let underline_width = note_style.underline(DEFAULT_UNDERLINE_STROKE);
 
         let underline_y = baseline
             + self.fonts.text.note.descent()
-            + self.fonts.text.note.size() * SOLFA_UNDERLINE_OFFSET;
+            + note_style.underline_gap(DEFAULT_UNDERLINE_GAP);
 
         let octave_y = underline_y
             - self.fonts.text.octave.descent()
@@ -562,7 +559,7 @@ impl<'a> SystemRender<'a> {
             .options
             .elements
             .lyrics
-            .underline(DEFAULT_UNDERLINE_THICKNESS);
+            .underline(DEFAULT_UNDERLINE_STROKE);
 
         for token in tokens {
             if token.text.is_empty() {
@@ -605,7 +602,7 @@ impl<'a> SystemRender<'a> {
 
                 let underline_y = baseline
                     + fonts.text.lyric.descent()
-                    + fonts.text.lyric.size() * LYRIC_UNDERLINE_OFFSET;
+                    + style.underline_gap(DEFAULT_UNDERLINE_GAP);
 
                 emit_underline(
                     self.svg,
