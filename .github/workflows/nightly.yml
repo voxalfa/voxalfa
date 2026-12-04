@@ -13,6 +13,14 @@ jobs:
     name: Create Nightly Release
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Move nightly tag
+        run: |
+          git tag -f nightly "$GITHUB_SHA"
+          git push --force origin refs/tags/nightly
+
       - name: Create or update nightly release
         uses: softprops/action-gh-release@v2
         with:
