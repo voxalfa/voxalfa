@@ -140,13 +140,13 @@ fn emit_symbol_styles(svg: &mut String, fonts: &Fonts) -> Result<()> {
 
     .dynamic-hairpin {{
       stroke: #222222;
-      stroke-width: 1;
+      stroke-width: {span_stroke};
       stroke-linecap: round;
     }}
 
-    .dynamic-dash {{
+    .span-dash {{
       stroke: #222222;
-      stroke-width: 1;
+      stroke-width: {span_stroke};
       stroke-dasharray: 4 3;
     }}
 
@@ -155,6 +155,7 @@ fn emit_symbol_styles(svg: &mut String, fonts: &Fonts) -> Result<()> {
         barline = fonts.text.note.size() * BARLINE_STROKE_WIDTH,
         brace = fonts.text.note.size() * BARLINE_STROKE_WIDTH,
         accent = fonts.text.note.size() * ACCENT_STROKE_WIDTH,
+        span_stroke = SPAN_STROKE,
     )?;
 
     Ok(())

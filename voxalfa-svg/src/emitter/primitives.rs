@@ -98,11 +98,13 @@ pub fn emit_brace(
     side: BraceSide,
 ) -> Result<()> {
     let height = (bottom - top).max(0.0);
-    let middle = top + height * 0.5;
+    let middle = top + height * BRACE_MIDDLE;
     let x = center_x;
     let w = half_width;
-    let hook = (height * 0.08).min(w * 1.5).max(0.5);
-    let cusp = hook.min((height * 0.5 - hook).max(0.0));
+    let hook = (height * BRACE_HOOK)
+        .min(w * BRACE_HOOK_MAX)
+        .max(BRACE_HOOK_MIN);
+    let cusp = hook.min((height * BRACE_MIDDLE - hook).max(0.0));
 
     let dir = match side {
         BraceSide::Left => 1.0,
@@ -134,7 +136,7 @@ pub fn emit_brace(
 pub fn emit_segno(svg: &mut String, x: f32, baseline: f32, fonts: &Fonts) -> Result<()> {
     let line_height = fonts.label.mark.line_height();
     let height = line_height * SEGNO_HEIGHT_SCALE;
-    let scale = height / 3.0;
+    let scale = height / SEGNO_SCALE;
     let left = x - segno_width(fonts) / 2.0;
     let top = baseline - fonts.label.mark.ascent() + (line_height - height) / 2.0;
 
@@ -154,11 +156,11 @@ pub fn emit_touch(
     fonts: &Fonts,
 ) -> Result<()> {
     let size = fonts.touch.size() * TOUCH_SYMBOL_SCALE;
-    let bottom = baseline - 1.0;
+    let bottom = baseline - TOUCH_OFFSET;
 
     match glyph {
         MarkerGlyph::Touch(Touch::Staccato) => {
-            let width = size * 0.32;
+            let width = size * STACCATO_WIDTH_SCALE;
             let scale = width / STACCATO_SIZE;
             let left = x - width / 2.0;
             let top = bottom - width;
@@ -181,7 +183,7 @@ pub fn emit_touch(
             )?;
         }
         MarkerGlyph::Touch(Touch::Fermata) => {
-            let width = size * 1.7;
+            let width = size * FERMATA_WIDTH_SCALE;
             let height = width * FERMATA_HEIGHT / FERMATA_WIDTH;
             let scale = width / FERMATA_WIDTH;
             let left = x - width / 2.0;

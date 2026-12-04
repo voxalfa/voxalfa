@@ -54,7 +54,7 @@ pub fn place_voltas(ctx: &LayoutContext, layout: &mut MarkerLayout, voltas: &mut
 
     let font = &ctx.fonts.label.volta;
     let gap = font.size() * VOLTA_MARKER_GAP;
-    let bracket_half = font.size() * 0.05;
+    let bracket_half = font.size() * VOLTA_BRACKET_HALF;
 
     pad_markers(layout, voltas, font.size() * VOLTA_TEXT_INSET);
 

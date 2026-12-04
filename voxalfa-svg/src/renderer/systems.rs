@@ -69,16 +69,14 @@ fn layout_rows(
     span_plan: &SpanPlan,
 ) -> (Vec<SystemRow>, ColumnLayout) {
     let elements = &ctx.options.elements;
-    let note_scale = ctx.fonts.text.note.size() / ctx.options.solfa_font_size.max(1.0);
-    let lyric_scale = ctx.fonts.text.lyric.size() / ctx.options.lyric_font_size.max(1.0);
 
-    let voice_height = ctx.options.voice_row_height * note_scale + elements.note.y_space();
+    let voice_height = ctx.fonts.text.note.line_height() + elements.note.y_space();
 
-    let lyric_height = ctx.options.lyric_row_height * lyric_scale + elements.lyrics.y_space();
+    let lyric_height = ctx.fonts.text.lyric.line_height() + elements.lyrics.y_space();
 
     let dynamic_height = ctx.fonts.label.dynamic.line_height()
         + elements.dynamic.y_space()
-        + ctx.fonts.label.dynamic.size() * DYNAMIC_VOICE_GAP;
+        + ctx.fonts.label.dynamic.size() * SPAN_VOICE_GAP;
 
     let global_voice = ctx.system.voices.first().map(|voice| voice.id);
 

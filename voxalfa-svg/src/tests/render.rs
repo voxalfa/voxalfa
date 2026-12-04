@@ -226,6 +226,32 @@ fn test_style_merges_with_defaults() {
 }
 
 #[test]
+fn test_system_columns() {
+    let output = analyze(
+        r#"
+;; @system margin-bottom={10} | min-column={20} | column-padding={4}
+
+[#] title="System columns"
+[#] verses={1}
+
+[$] key={C} | time={4,4} | tempo={100} | voices={S}
+
+---
+
+[S] |d :r !m :f ||
+
+[1] do re mi fa
+"#,
+    );
+    let mut options = RenderOptions::default();
+    options.apply_directives(&output.header.directives);
+
+    assert_eq!(options.system_layout.margin.bottom, 10.0);
+    assert_eq!(options.min_col_width, 20.0);
+    assert_eq!(options.col_padding, 4.0);
+}
+
+#[test]
 fn test_custom_style() {
     let output = analyze(
         r#"
@@ -495,7 +521,7 @@ fn test_hairpin_across_sections() {
     let svg = render(&output).unwrap();
 
     assert!(svg.contains(r#"class="dynamic-hairpin""#));
-    assert!(!svg.contains(r#"class="dynamic-dash""#));
+    assert!(!svg.contains(r#"class="span-dash""#));
 }
 
 #[test]
@@ -556,7 +582,7 @@ fn test_hairpin_continuation() {
             .count(),
         1
     );
-    assert_eq!(svg.matches(r#"class="dynamic-dash""#).count(), 2);
+    assert_eq!(svg.matches(r#"class="span-dash""#).count(), 2);
 }
 
 #[test]

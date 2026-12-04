@@ -13,7 +13,7 @@ use crate::{
     options::RenderOptions,
     renderer::{
         constants::*,
-        geometry::{SystemGeometry, prolonged_leading},
+        geometry::{SystemGeometry, adjust_unit, column_unit, prolonged_leading},
         systems::{SystemLayout, SystemRowKind},
         text::{division_symbol, note_text},
     },
@@ -141,7 +141,7 @@ impl<'a> SystemRender<'a> {
                     y + span.center_y,
                     end_x,
                     y + span.center_y,
-                    "dynamic-dash",
+                    "span-dash",
                 )?;
             } else if let Some(label) = &span.label {
                 let (label_class, label_font, label_style) = if is_tempo {
@@ -169,7 +169,7 @@ impl<'a> SystemRender<'a> {
 
                 emit_text(self.svg, &text)?;
 
-                let dash_start = start_x + span.label_width + label_font.size() * DYNAMIC_DASH_GAP;
+                let dash_start = start_x + span.label_width + label_font.size() * SPAN_DASH_GAP;
 
                 if dash_start < end_x {
                     emit_line(
@@ -178,7 +178,7 @@ impl<'a> SystemRender<'a> {
                         y + span.center_y,
                         end_x,
                         y + span.center_y,
-                        "dynamic-dash",
+                        "span-dash",
                     )?;
                 }
             } else {
@@ -335,7 +335,7 @@ impl<'a> SystemRender<'a> {
             }
 
             if let Some(unit) = pulse.section_break {
-                let end_x = x + pulse.pulse_width * unit;
+                let end_x = x + pulse.pulse_width * adjust_unit(unit);
                 let gap = self.fonts.text.note.size() * DOUBLE_BARLINE_GAP;
 
                 emit_line(self.svg, end_x - gap, top, end_x - gap, bottom, "barline")?;
@@ -385,12 +385,7 @@ impl<'a> SystemRender<'a> {
 
             for (column_id, column) in voice_pulse.columns.iter().enumerate() {
                 let duration = column.duration as u32;
-
-                let start = if cursor == 3 && total == 4 {
-                    0.70 // add more room for 1/4 cells
-                } else {
-                    cursor as f32 / total as f32
-                };
+                let start = column_unit(cursor, total);
 
                 let cell_x =
                     self.origin_x + self.system.pulse_offsets[pulse_id] + start * usable_width;
@@ -574,11 +569,7 @@ impl<'a> SystemRender<'a> {
             let end_x =
                 origin_x + self.system.pulse_offsets[token.end] + token.end_unit * end_width;
 
-            let start_unit = if (token.start_unit - 0.75).abs() < f32::EPSILON {
-                0.70 // add more room for 1/4 cells
-            } else {
-                token.start_unit
-            };
+            let start_unit = adjust_unit(token.start_unit);
 
             let x = origin_x
                 + self.system.pulse_offsets[token.start]

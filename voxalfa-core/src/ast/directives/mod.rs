@@ -3,7 +3,7 @@ mod style;
 mod template;
 
 pub use row::{Row, RowCell, parse_row};
-pub use style::{BlockStyle, EdgeValues, ElementStyle, FontStretch, PageStyle};
+pub use style::{BlockStyle, EdgeValues, ElementStyle, FontStretch, PageStyle, SystemStyle};
 pub use template::{Template, TemplateField, TemplatePart};
 
 use std::collections::BTreeMap;
@@ -17,7 +17,7 @@ use crate::{
     ts_utils::types::AssignmentData,
 };
 
-use style::{parse_block_style, parse_page_style, parse_style};
+use style::{parse_block_style, parse_page_style, parse_style, parse_system_style};
 
 pub const STYLE_ELEMENTS: &[&str] = &[
     "title-text",
@@ -47,7 +47,6 @@ pub const STYLE_ELEMENTS: &[&str] = &[
 #[derive(Debug, Clone, Copy)]
 enum BlockTarget {
     Header,
-    System,
     Footer,
 }
 
@@ -56,7 +55,7 @@ pub struct HeaderDirective {
     pub version: Field<String>,
     pub page: Field<PageStyle>,
     pub header: Field<BlockStyle>,
-    pub system: Field<BlockStyle>,
+    pub system: Field<SystemStyle>,
     pub footer: Field<BlockStyle>,
     pub rows: Vec<Row>,
     pub footer_rows: Vec<Row>,
@@ -69,7 +68,7 @@ impl FieldAssign for HeaderDirective {
             "version" => context.assign_field(data, &mut self.version),
             "page" => self.assign_page(data, context),
             "header" => self.assign_block(data, context, BlockTarget::Header),
-            "system" => self.assign_block(data, context, BlockTarget::System),
+            "system" => self.assign_system(data, context),
             "footer" => self.assign_block(data, context, BlockTarget::Footer),
             "style" => self.assign_style(data, context),
             "header-row" if let Some(row) = parse_row(context, &data, "header-row") => {
@@ -101,6 +100,18 @@ impl HeaderDirective {
         }
     }
 
+    fn assign_system(&mut self, data: AssignmentData, context: &mut Parser) {
+        let parsed = parse_system_style(context, data.value_node, data.scope_id, "system");
+
+        if let Some(style) = parsed {
+            let sid = context
+                .tree
+                .add_symbol(SymbolKind::Token, data.value_range, data.scope_id);
+
+            self.system = Some(SymbolRef { sid, value: style });
+        }
+    }
+
     fn assign_block(&mut self, data: AssignmentData, context: &mut Parser, target: BlockTarget) {
         let parsed = parse_block_style(context, data.value_node, data.scope_id, &data.key_name);
 
@@ -112,7 +123,6 @@ impl HeaderDirective {
 
             match target {
                 BlockTarget::Header => self.header = Some(value),
-                BlockTarget::System => self.system = Some(value),
                 BlockTarget::Footer => self.footer = Some(value),
             }
         }

@@ -22,7 +22,7 @@ pub fn has_voice_dynamic(
 
 pub fn place_voice_dynamics(ctx: &LayoutContext, layout: &mut MarkerLayout, rows: &[SystemRow]) {
     let global_voice = ctx.system.voices.first().map(|voice| voice.id);
-    let offset = ctx.fonts.label.dynamic.size() * DYNAMIC_VOICE_GAP;
+    let offset = ctx.fonts.label.dynamic.size() * SPAN_VOICE_GAP;
 
     let dynamics_marker = layout
         .markers

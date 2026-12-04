@@ -102,7 +102,7 @@ pub struct ElementStyle {
     pub padding: EdgeValues,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct BlockStyle {
     pub margin: EdgeValues,
     pub padding: EdgeValues,
@@ -170,6 +170,13 @@ pub struct PageStyle {
     pub width: Option<f32>,
     pub height: Option<f32>,
     pub margin: EdgeValues,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct SystemStyle {
+    pub block: BlockStyle,
+    pub min_col: Option<f32>,
+    pub col_padding: Option<f32>,
 }
 
 struct StyleAssignment<'a> {
@@ -240,6 +247,79 @@ pub fn parse_page_style(
     Some(style)
 }
 
+pub fn parse_system_style(
+    context: &mut Parser,
+    node: Node<'_>,
+    scope_id: ScopeId,
+    name: &str,
+) -> Option<SystemStyle> {
+    if node.kind_id() != node_types::STYLE_ASSIGNMENTS {
+        invalid_directive(context, node.range(), name, "expected style assignments");
+        return None;
+    }
+
+    let mut style = SystemStyle {
+        block: BlockStyle {
+            margin: EdgeValues::unset(),
+            padding: EdgeValues::unset(),
+            center: None,
+        },
+        ..SystemStyle::default()
+    };
+    let mut cursor = node.walk();
+
+    for assignment in node.named_children(&mut cursor) {
+        if assignment.kind_id() != node_types::PARAMETER_ASSIGNMENT {
+            continue;
+        }
+
+        let assignment = assignment_parts(context, assignment)?;
+
+        match assignment.key.as_str() {
+            "min-column" => {
+                let width = context.parse_node::<f32>(assignment.value_node, scope_id)?;
+
+                if !width.is_finite() || width <= 0.0 {
+                    invalid_directive(
+                        context,
+                        assignment.key_node.range(),
+                        name,
+                        "must be positive",
+                    );
+                    return None;
+                }
+
+                style.min_col = Some(width);
+            }
+            "column-padding" => {
+                let padding = context.parse_node::<f32>(assignment.value_node, scope_id)?;
+
+                if !padding.is_finite() || padding < 0.0 {
+                    invalid_directive(
+                        context,
+                        assignment.key_node.range(),
+                        name,
+                        "must be non-negative",
+                    );
+                    return None;
+                }
+
+                style.col_padding = Some(padding);
+            }
+            _ => apply_box_modifier(
+                context,
+                name,
+                &assignment,
+                scope_id,
+                &mut style.block.margin,
+                &mut style.block.padding,
+            )?,
+        }
+    }
+
+    Some(style)
+}
+
 pub fn parse_block_style(
     context: &mut Parser,
     node: Node<'_>,
@@ -267,17 +347,16 @@ pub fn parse_block_style(
 
         if assignment.key == "center" {
             style.center = context.parse_node::<bool>(assignment.value_node, scope_id);
-            continue;
+        } else {
+            apply_box_modifier(
+                context,
+                name,
+                &assignment,
+                scope_id,
+                &mut style.margin,
+                &mut style.padding,
+            )?;
         }
-
-        apply_box_modifier(
-            context,
-            name,
-            &assignment,
-            scope_id,
-            &mut style.margin,
-            &mut style.padding,
-        )?;
     }
 
     Some(style)

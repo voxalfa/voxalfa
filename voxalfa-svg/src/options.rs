@@ -1,3 +1,12 @@
+use std::collections::BTreeMap;
+
+use voxalfa_core::ast::directives::{BlockStyle, EdgeValues, ElementStyle, HeaderDirective};
+
+use crate::renderer::constants::{
+    DEFAULT_UNDERLINE_THICKNESS, HEADER_KEY_RIGHT_MARGIN, HEADER_ROW_MARGIN_BOTTOM,
+    HEADER_TIME_RIGHT_MARGIN, LYRIC_ROW_MARGIN, NOTE_ROW_MARGIN,
+};
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PageSize {
     pub width: f32,
@@ -10,15 +19,6 @@ impl PageSize {
         height: 1123.0,
     };
 }
-
-use std::collections::BTreeMap;
-
-use voxalfa_core::ast::directives::{BlockStyle, EdgeValues, ElementStyle, HeaderDirective};
-
-use crate::renderer::constants::{
-    DEFAULT_UNDERLINE_THICKNESS, HEADER_KEY_RIGHT_MARGIN, HEADER_ROW_MARGIN_BOTTOM,
-    HEADER_TIME_RIGHT_MARGIN,
-};
 
 #[derive(Debug, Clone)]
 pub struct RenderOptions {
@@ -37,8 +37,6 @@ pub struct RenderOptions {
     pub page_margin: EdgeValues,
     pub col_padding: f32,
     pub min_col_width: f32,
-    pub voice_row_height: f32,
-    pub lyric_row_height: f32,
 
     pub system_layout: BlockStyle,
     pub header_layout: BlockStyle,
@@ -80,6 +78,10 @@ fn default_element_styles() -> ElementStyles {
     styles.header_row.margin.bottom = HEADER_ROW_MARGIN_BOTTOM;
     styles.key.margin.right = HEADER_KEY_RIGHT_MARGIN;
     styles.time.margin.right = HEADER_TIME_RIGHT_MARGIN;
+    styles.note.margin.top = NOTE_ROW_MARGIN;
+    styles.note.margin.bottom = NOTE_ROW_MARGIN;
+    styles.lyrics.margin.top = LYRIC_ROW_MARGIN;
+    styles.lyrics.margin.bottom = LYRIC_ROW_MARGIN;
 
     styles
 }
@@ -107,9 +109,7 @@ impl Default for RenderOptions {
             encode_font: true,
             page_margin: EdgeValues::all(56.7),
             col_padding: 2.0,
-            min_col_width: 12.0,
-            voice_row_height: 24.0,
-            lyric_row_height: 20.0,
+            min_col_width: 14.0,
             system_layout: default_system_layout(),
             header_layout: default_header_layout(),
             footer_layout: default_footer_layout(),
@@ -152,8 +152,18 @@ impl RenderOptions {
         }
 
         if let Some(system) = &directives.system {
-            self.system_layout.margin.merge(&system.value.margin);
-            self.system_layout.padding.merge(&system.value.padding);
+            self.system_layout.margin.merge(&system.value.block.margin);
+            self.system_layout
+                .padding
+                .merge(&system.value.block.padding);
+
+            if let Some(min_col) = system.value.min_col {
+                self.min_col_width = min_col;
+            }
+
+            if let Some(col_padding) = system.value.col_padding {
+                self.col_padding = col_padding;
+            }
         }
 
         if let Some(footer) = &directives.footer {

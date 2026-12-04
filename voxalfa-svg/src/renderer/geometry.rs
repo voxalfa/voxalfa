@@ -71,6 +71,22 @@ fn note_extent(note: &NoteKind, fonts: &Fonts, lead: f32) -> f32 {
 
 pub const FLOAT_ERROR: f32 = 0.001;
 
+pub fn adjust_unit(unit: f32) -> f32 {
+    if (unit - QUARTER_CELL_START).abs() < FLOAT_ERROR {
+        QUARTER_CELL_OFFSET
+    } else {
+        unit
+    }
+}
+
+pub fn column_unit(cursor: u32, total: u32) -> f32 {
+    if total == 4 && cursor == 3 {
+        QUARTER_CELL_OFFSET
+    } else {
+        cursor as f32 / total as f32
+    }
+}
+
 fn find_voice<'a>(pulse: &SystemPulse<'a>, voice: VoiceInstance) -> Option<&'a PulseIr> {
     pulse.stack.iter().find_map(|sub| {
         sub.voices
@@ -112,7 +128,9 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
     }
 
     pub fn note_x(&self, pulse_id: usize, unit: f32) -> f32 {
-        self.system.pulse_offsets[pulse_id] + unit * self.usable_widths[pulse_id] + self.lead
+        self.system.pulse_offsets[pulse_id]
+            + adjust_unit(unit) * self.usable_widths[pulse_id]
+            + self.lead
     }
 
     pub fn note_center(
@@ -149,6 +167,7 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
 
             for (index, column) in voice_pulse.columns.iter().enumerate() {
                 let start = cursor as f32 / total;
+                let start_unit = column_unit(cursor, total as u32);
 
                 cursor += column.duration as u32;
 
@@ -170,7 +189,7 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
                     };
 
                     let start_x = self.system.pulse_offsets[pulse_id]
-                        + start * usable_width
+                        + start_unit * usable_width
                         + leading
                         + self.note.left();
 
@@ -196,7 +215,7 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
                 let mut cursor = 0u32;
 
                 for column in &voice_pulse.columns {
-                    let start = cursor as f32 / total;
+                    let start = column_unit(cursor, total as u32);
 
                     if start > 0.0 {
                         let extent = note_extent(&column.note, fonts, lead);

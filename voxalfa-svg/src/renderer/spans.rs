@@ -85,7 +85,7 @@ impl<'a, 'b> SpanPlanner<'a, 'b> {
         let label_height = tempo.line_height().max(dynamic.line_height());
         let hairpin_height = dynamic.size() * DYNAMIC_HAIRPIN_HEIGHT;
 
-        label_height.max(hairpin_height) + dynamic.size() * DYNAMIC_VOICE_GAP
+        label_height.max(hairpin_height) + dynamic.size() * SPAN_VOICE_GAP
     }
 
     fn plan_global(&mut self) {
@@ -179,7 +179,7 @@ pub fn layout_spans(
     let geometry = SystemGeometry::new(*ctx);
     let markers = &layout.markers;
     let row_height = plan.row_height();
-    let label_gap = ctx.fonts.label.dynamic.size() * DYNAMIC_SPAN_LABEL_GAP;
+    let label_gap = ctx.fonts.label.dynamic.size() * SPAN_LABEL_GAP;
 
     let mut spans = Vec::new();
 
@@ -282,7 +282,7 @@ fn resolve_span_collisions(
     row_height: f32,
 ) {
     let half_height = row_height / 2.0;
-    let gap = ctx.fonts.label.dynamic.size() * DYNAMIC_VOICE_GAP;
+    let gap = ctx.fonts.label.dynamic.size() * SPAN_VOICE_GAP;
 
     let marker_obstacles = markers
         .iter()
