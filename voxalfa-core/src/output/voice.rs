@@ -52,10 +52,11 @@ impl<'a> VoiceLine<'a> {
 pub struct NoteContext<'a> {
     pub column: &'a PulseColumn,
     pub factor: u8,
-    pub lyric_id: usize, // TODO: remove
     pub lyrics: Vec<LyricContext>,
     pub section_id: usize,
     pub sub_section_id: usize,
+    pub pulse_sid: usize,
+    pub column_id: usize,
     pub measure_start: bool,
 }
 

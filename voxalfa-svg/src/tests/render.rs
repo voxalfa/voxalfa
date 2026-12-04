@@ -49,7 +49,8 @@ fn test_notes_and_lyrics() {
     let svg = render(&output).unwrap();
 
     assert!(svg.contains("<svg"));
-    assert!(svg.contains("class=\"note-text\">d</text>"));
+    assert!(svg.contains("class=\"note-text\" data-note="));
+    assert!(svg.contains(">d</text>"));
     assert!(svg.contains("class=\"lyrics-text\">do</text>"));
 }
 

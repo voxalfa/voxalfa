@@ -11,6 +11,7 @@ pub fn emit_rows(svg: &mut String, rows: &RowLayout, origin_y: f32) -> Result<()
             class: &line.class,
             anchor: line.anchor.as_str(),
             underline: line.underline,
+            data_note: None,
         };
 
         emit_text(svg, &text)?;

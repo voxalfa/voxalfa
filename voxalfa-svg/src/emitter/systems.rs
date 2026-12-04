@@ -118,6 +118,7 @@ impl<'a> SystemRender<'a> {
                         class: marker_class(marker.kind),
                         anchor: marker.anchor.as_str(),
                         underline: marker.underline,
+                        data_note: None,
                     };
 
                     emit_text(self.svg, &node)?;
@@ -165,6 +166,7 @@ impl<'a> SystemRender<'a> {
                     class: label_class,
                     anchor: "start",
                     underline: label_font.underline(label_style, label),
+                    data_note: None,
                 };
 
                 emit_text(self.svg, &text)?;
@@ -256,6 +258,7 @@ impl<'a> SystemRender<'a> {
                     text: &volta.label,
                     class: "volta-label",
                     anchor: "start",
+                    data_note: None,
                     underline: self
                         .fonts
                         .label
@@ -431,12 +434,15 @@ impl<'a> SystemRender<'a> {
                     note_end = glyph_start + glyph_width + self.options.elements.note.right();
                     last_note_end = note_end;
 
+                    let data_note = format!("v{}:p{}:c{}", voice.id, voice_pulse.sid, column_id);
+
                     let node = Text {
                         x: glyph_center,
                         y: baseline,
                         text: &text,
                         class: "note-text",
                         anchor: "middle",
+                        data_note: Some(&data_note),
                         ..Text::default()
                     };
 

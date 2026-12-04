@@ -97,9 +97,10 @@ impl FinalOutput {
                             factor: pulse.factor,
                             lyrics,
                             measure_start,
-                            lyric_id,
                             section_id,
                             sub_section_id,
+                            pulse_sid: pulse.sid,
+                            column_id: col_id,
                         });
 
                         if view.factor > 1 {

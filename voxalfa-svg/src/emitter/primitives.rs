@@ -22,16 +22,23 @@ pub struct Text<'a> {
     pub class: &'a str,
     pub anchor: &'a str,
     pub underline: Option<TextUnderline>,
+    pub data_note: Option<&'a str>,
 }
 
 pub fn emit_text(svg: &mut String, text: &Text<'_>) -> Result<()> {
+    let data_note = text
+        .data_note
+        .map(|value| format!(r#" data-note="{}""#, xml_escape(value)))
+        .unwrap_or_default();
+
     writeln!(
         svg,
-        r#"<text x="{:.2}" y="{:.2}" text-anchor="{}" class="{}">{}</text>"#,
+        r#"<text x="{:.2}" y="{:.2}" text-anchor="{}" class="{}"{}>{}</text>"#,
         text.x,
         text.y,
         text.anchor,
         text.class,
+        data_note,
         xml_escape(text.text),
     )?;
 
