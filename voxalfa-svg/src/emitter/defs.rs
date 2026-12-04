@@ -103,49 +103,49 @@ fn emit_symbol_styles(svg: &mut String, options: &RenderOptions) -> Result<()> {
         svg,
         r#"
     .volta {{
-      stroke: #222222;
+      stroke: #000000;
       stroke-width: {barline};
       stroke-linecap: square;
     }}
 
     .barline {{
-      stroke: #222222;
+      stroke: #000000;
       stroke-width: {barline};
       stroke-linecap: square;
     }}
 
     .brace {{
       fill: none;
-      stroke: #222222;
+      stroke: #000000;
       stroke-width: {brace};
       stroke-linecap: round;
       stroke-linejoin: round;
     }}
 
     .medium-accent {{
-      stroke: #333333;
+      stroke: #000000;
       stroke-width: {accent};
       stroke-linecap: square;
     }}
 
     .underline {{
-      stroke: #222222;
+      stroke: #000000;
       stroke-linecap: butt;
     }}
 
     .touch-fill {{
-      fill: #222222;
+      fill: #000000;
       stroke: none;
     }}
 
     .dynamic-hairpin {{
-      stroke: #222222;
+      stroke: #000000;
       stroke-width: {span_stroke};
       stroke-linecap: round;
     }}
 
     .span-dash {{
-      stroke: #222222;
+      stroke: #000000;
       stroke-width: {span_stroke};
       stroke-dasharray: 4 3;
     }}

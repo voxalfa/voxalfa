@@ -837,9 +837,9 @@ fn test_system_stroke_styles() {
 
     let svg = render(&output).unwrap();
 
-    assert!(svg.contains(".barline {\n      stroke: #222222;\n      stroke-width: 4;"));
+    assert!(svg.contains(".barline {\n      stroke: #000000;\n      stroke-width: 4;"));
     assert!(
-        svg.contains(".brace {\n      fill: none;\n      stroke: #222222;\n      stroke-width: 6;")
+        svg.contains(".brace {\n      fill: none;\n      stroke: #000000;\n      stroke-width: 6;")
     );
 }
 
