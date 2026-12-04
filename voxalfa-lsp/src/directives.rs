@@ -46,7 +46,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
     DirectiveSpec {
         name: "version",
         detail: "directive",
-        snippet: "version ${1:0.1.0-alpha.3}",
+        snippet: "version ${1:0.1.0-beta}",
         doc: "Declares the compiler version targeted by this file.",
     },
     DirectiveSpec {
