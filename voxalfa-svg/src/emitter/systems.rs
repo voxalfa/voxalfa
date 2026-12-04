@@ -471,6 +471,7 @@ impl<'a> SystemRender<'a> {
                             text: &octave_text,
                             class: "octave-text",
                             anchor: "middle",
+                            data_note: Some(&data_note),
                             ..Text::default()
                         };
 
