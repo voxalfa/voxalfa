@@ -10,7 +10,7 @@ use crate::{
         FinalOutput,
         evaluator::{PlaybackParams, TimelineEvaluator},
         event::{EventAnchor, get_note_ticks},
-        metrics::{SpanWidth, StringMetric},
+        metrics::{SpanWidth, StringMetric, Zero},
         voice::{LyricMatch, NoteContext, VoiceLine},
     },
 };
@@ -67,10 +67,11 @@ impl LyricVisitor for TextVisitor {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct RenderedLyric<W> {
     pub content: String,
     pub width: W,
+    pub right_align: bool,
 }
 
 #[derive(Debug, Default)]
@@ -99,56 +100,78 @@ impl<M: StringMetric> LyricsBuilder<M> {
         mut self,
         output: &FinalOutput,
         max_factor: u8,
-    ) -> (ReferenceColumn<M::Output>, LyricsMap<M::Output>)
-    where
-        <M as StringMetric>::Output: std::fmt::Debug + PartialEq,
-    {
+    ) -> (ReferenceColumn<M::Output>, LyricsMap<M::Output>) {
         let tree = &output.symbols;
         let sub_sections = output.body.sections.iter().flat_map(|s| &s.items);
+
+        let mut prev_width = M::Output::default();
+        let mut pending = Vec::new();
 
         for section in sub_sections {
             let view_columns = section
                 .views
                 .iter()
-                .flat_map(|v| v.durations.iter().map(|d| (d, v.factor)))
+                .flat_map(|v| {
+                    v.durations
+                        .iter()
+                        .enumerate()
+                        .map(|(i, d)| (i, *d, v.factor))
+                })
                 .collect::<Vec<_>>();
 
             for line in &section.lyrics {
-                let mut col_index = 0;
+                let mut cursor = 0;
 
                 for column in &line.columns {
                     let rendered = self.build_lyric_column::<V>(column, tree);
                     let span = column.span.max(1);
 
-                    let ratio = view_columns[col_index..col_index + span]
+                    let ratio = view_columns[cursor..cursor + span]
                         .iter()
-                        .map(|(d, f)| **d as f32 * max_factor as f32 / *f as f32)
+                        .map(|(_, d, f)| *d as f32 * max_factor as f32 / *f as f32)
                         .sum::<f32>();
 
                     let width = M::Output::get_average_width(rendered.width, ratio);
+                    let (col_id, _, factor) = view_columns[cursor];
+                    let exact_match = span == 1 && factor == max_factor;
 
-                    let (_, factor) = view_columns[col_index];
-
-                    let previous_duration = view_columns
-                        .get(col_index.saturating_sub(1))
-                        .map(|(duration, _)| **duration);
-
-                    let exact_match =
-                        span == 1 && factor == max_factor && previous_duration != Some(3);
-
-                    if exact_match && width > self.ref_col.exact_width {
+                    if width > self.ref_col.exact_width {
                         self.ref_col.exact_width = width;
-                    }
-
-                    if width > self.ref_col.width {
-                        self.ref_col.width = width;
                         self.ref_col.extact_match = exact_match;
                     } else if width == self.ref_col.width && exact_match {
                         self.ref_col.extact_match = true;
                     }
 
+                    if (col_id == 0 && exact_match) || span > 1 {
+                        if width > self.ref_col.width {
+                            self.ref_col.width = width;
+                        }
+                    } else if M::post_process() {
+                        pending.push((prev_width, width, column.sid));
+                    }
+
                     self.map.insert(column.sid, rendered);
-                    col_index += column.span;
+                    cursor += column.span;
+                    prev_width = width;
+                }
+            }
+        }
+
+        if M::post_process() {
+            for (prev_width, width, _) in &pending {
+                let space = self.ref_col.width - *prev_width;
+                let fit_width = *width - space;
+
+                if fit_width > self.ref_col.width {
+                    self.ref_col.width = fit_width;
+                }
+            }
+
+            for (_, width, sid) in pending {
+                if width > self.ref_col.width
+                    && let Some(lyric) = self.map.get_mut(&sid)
+                {
+                    lyric.right_align = true;
                 }
             }
         }
@@ -207,7 +230,11 @@ impl<M: StringMetric> LyricsBuilder<M> {
         let content = visitor.into_string();
         let width = self.measurer.measure_string(&content);
 
-        RenderedLyric { content, width }
+        RenderedLyric {
+            content,
+            width,
+            right_align: false,
+        }
     }
 }
 
@@ -224,11 +251,11 @@ pub struct LyricToken {
 
 pub struct LyricsResolver {
     voice_id: VoiceId,
-    lyrics_map: LyricsMap<()>,
+    lyrics_map: LyricsMap<Zero>,
 }
 
 impl LyricsResolver {
-    pub fn new(voice_id: VoiceId, lyrics_map: LyricsMap<()>) -> Self {
+    pub fn new(voice_id: VoiceId, lyrics_map: LyricsMap<Zero>) -> Self {
         Self {
             voice_id,
             lyrics_map,

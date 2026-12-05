@@ -109,6 +109,8 @@ pub struct LyricToken {
     pub end_pulse: usize,
     pub end_unit: f32,
     pub text: String,
+    pub width: f32,
+    pub right_align: bool,
     pub underline: bool,
 }
 
@@ -250,6 +252,8 @@ pub struct SystemLyricToken {
     pub end: usize,
     pub end_unit: f32,
     pub text: String,
+    pub width: f32,
+    pub right_align: bool,
     pub underline: bool,
 }
 

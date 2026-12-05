@@ -1,3 +1,7 @@
+use std::ops::Sub;
+
+pub type Zero = u8;
+
 pub trait SpanWidth: Copy {
     fn get_average_width(width: Self, ratio: f32) -> Self;
 }
@@ -14,20 +18,34 @@ impl SpanWidth for usize {
     }
 }
 
-impl SpanWidth for () {
-    fn get_average_width(_width: Self, _ratio: f32) -> Self {}
+impl SpanWidth for Zero {
+    fn get_average_width(_width: Self, _ratio: f32) -> Self {
+        u8::MIN
+    }
 }
 
 pub trait StringMetric {
-    type Output: Default + PartialOrd + Copy + SpanWidth + std::fmt::Debug;
+    type Output: Default
+        + PartialEq
+        + PartialOrd
+        + Copy
+        + SpanWidth
+        + Sub<Output = Self::Output>
+        + std::fmt::Debug;
 
     fn measure_string(&self, s: &str) -> Self::Output;
+
+    fn post_process() -> bool {
+        false
+    }
 }
 
 pub struct DummyMeasurer {}
 
 impl StringMetric for DummyMeasurer {
-    type Output = ();
+    type Output = Zero;
 
-    fn measure_string(&self, _s: &str) -> Self::Output {}
+    fn measure_string(&self, _s: &str) -> Self::Output {
+        u8::MIN
+    }
 }

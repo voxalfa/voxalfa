@@ -11,6 +11,7 @@ use voxalfa_core::{
     output::{
         event::{EndingEvent, EventAnchor, EventKind, EventRole, JumpEvent, NoteId, NoteTimeline},
         lyrics::LyricsMap,
+        metrics::Zero,
         voice::{LyricContext, LyricMatch, NoteContext, VoiceLine},
     },
 };
@@ -33,7 +34,7 @@ pub struct MeasureTask<'a> {
     next_measure: usize,
     result: Vec<Measure>,
     last_note: Option<CoreNote>,
-    lyrics_map: &'a LyricsMap<()>,
+    lyrics_map: &'a LyricsMap<Zero>,
     slur: Option<Position>,
 }
 
@@ -43,7 +44,7 @@ impl<'a> MeasureTask<'a> {
         initial_key: KeySignature,
         initial_time: TimeSignature,
         initial_tempo: StaticTempo,
-        lyrics_map: &'a LyricsMap<()>,
+        lyrics_map: &'a LyricsMap<Zero>,
     ) -> Self {
         Self {
             voice,

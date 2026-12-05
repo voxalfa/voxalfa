@@ -63,9 +63,9 @@ impl<'a> Formatter<'a> {
         let (ref_col, lyrics_map) = builder.build_map::<FormatterVisitor>(source, max_factor);
 
         let col_width = if ref_col.extact_match {
-            ref_col.width + 1 // add an extra margin otherwise lyrics chunks will be concatenated
+            ref_col.exact_width + 1 // add an extra margin otherwise lyrics chunks will be concatenated
         } else {
-            ref_col.width
+            ref_col.exact_width
         };
 
         Self {

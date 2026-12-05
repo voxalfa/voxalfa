@@ -365,6 +365,10 @@ impl StringMetric for &FontMetrics {
     fn measure_string(&self, text: &str) -> Self::Output {
         self.width(text)
     }
+
+    fn post_process() -> bool {
+        true
+    }
 }
 
 pub struct Fonts {

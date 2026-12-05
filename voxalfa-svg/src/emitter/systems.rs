@@ -566,13 +566,16 @@ impl<'a> SystemRender<'a> {
             let end_x =
                 origin_x + self.system.pulse_offsets[token.end] + token.end_unit * end_width;
 
-            let start_unit = adjust_unit(token.start_unit);
+            let base = origin_x + style.left();
 
-            let x = origin_x
-                + self.system.pulse_offsets[token.start]
-                + start_unit * start_width
-                + lead
-                + style.left();
+            let x = if token.right_align {
+                base + self.system.pulse_offsets[token.end] + token.end_unit * end_width
+                    - token.width
+            } else {
+                base + self.system.pulse_offsets[token.start]
+                    + adjust_unit(token.start_unit) * start_width
+                    + lead
+            };
 
             let end_x = (end_x - style.right()).max(x);
 

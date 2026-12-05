@@ -295,11 +295,11 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                 (pulse, slot_unit(&views[pulse], slot))
             };
 
-            let mut text = self
-                .lyrics_map
-                .get(&column.sid)
-                .map(|rendered| rendered.content.clone())
-                .unwrap_or_default();
+            let Some(lyric) = self.lyrics_map.get(&column.sid) else {
+                continue;
+            };
+
+            let mut text = lyric.content.clone();
 
             if let Some(ch) = text.chars().last() {
                 let has_concat = line
@@ -318,6 +318,8 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                 end_pulse,
                 end_unit,
                 text,
+                width: lyric.width,
+                right_align: lyric.right_align,
                 underline: column_has_underline(column),
             });
         }
@@ -1313,6 +1315,8 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
             end,
             end_unit,
             text: token.text.clone(),
+            width: token.width,
+            right_align: token.right_align,
             underline: token.underline,
         }
     }
