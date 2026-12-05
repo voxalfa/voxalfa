@@ -380,18 +380,27 @@ pub struct SectionContext {
 
 impl SectionContext {
     fn parse_voice_line(&self) -> Option<Vec<Vec<Voice>>> {
-        self.line
-            .split_whitespace()
-            .last()?
-            .split('+')
-            .map(|split| {
-                split
-                    .chars()
-                    .map(|c| Voice::try_from(c.to_uppercase().to_string()))
-                    .collect::<Result<Vec<_>, _>>()
-            })
-            .collect::<Result<Vec<_>, _>>()
-            .ok()
+        let expression = self.line.split_whitespace().last()?;
+        let mut result = Vec::new();
+
+        for split in expression.split('+') {
+            if split.is_empty() {
+                return None;
+            }
+
+            let voices = split
+                .chars()
+                .map(|c| Voice::try_from(c.to_uppercase().to_string()))
+                .collect::<Result<Vec<_>, _>>();
+
+            if let Ok(voices) = voices {
+                result.push(voices);
+            } else {
+                return None;
+            }
+        }
+
+        Some(result)
     }
 
     fn build_voice_line(
