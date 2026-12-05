@@ -106,51 +106,60 @@ impl<M: StringMetric> LyricsBuilder<M> {
         let tree = &output.symbols;
         let sub_sections = output.body.sections.iter().flat_map(|s| &s.items);
 
+        let mut prev_width = M::Output::default();
+        let mut pending = Vec::new();
+
         for section in sub_sections {
             let view_columns = section
                 .views
                 .iter()
-                .flat_map(|v| v.durations.iter().map(|d| (d, v.factor)))
+                .flat_map(|v| {
+                    v.durations
+                        .iter()
+                        .enumerate()
+                        .map(|(i, d)| (i, *d, v.factor))
+                })
                 .collect::<Vec<_>>();
 
             for line in &section.lyrics {
-                let mut col_index = 0;
+                let mut cursor = 0;
 
                 for column in &line.columns {
                     let rendered = self.build_lyric_column::<V>(column, tree);
                     let span = column.span.max(1);
 
-                    let ratio = view_columns[col_index..col_index + span]
+                    let ratio = view_columns[cursor..cursor + span]
                         .iter()
-                        .map(|(d, f)| **d as f32 * max_factor as f32 / *f as f32)
+                        .map(|(_, d, f)| *d as f32 * max_factor as f32 / *f as f32)
                         .sum::<f32>();
 
                     let width = M::Output::get_average_width(rendered.width, ratio);
+                    let (col_id, _, factor) = view_columns[cursor];
+                    let exact_match = span == 1 && factor == max_factor;
 
-                    let (_, factor) = view_columns[col_index];
-
-                    let previous_duration = view_columns
-                        .get(col_index.saturating_sub(1))
-                        .map(|(duration, _)| **duration);
-
-                    let exact_match =
-                        span == 1 && factor == max_factor && previous_duration != Some(3);
-
-                    if exact_match && width > self.ref_col.exact_width {
+                    if width >= self.ref_col.exact_width {
                         self.ref_col.exact_width = width;
+                        self.ref_col.extact_match |= exact_match;
                     }
 
-                    if width > self.ref_col.width {
-                        self.ref_col.width = width;
-                        self.ref_col.extact_match = exact_match;
-                    } else if width == self.ref_col.width && exact_match {
-                        self.ref_col.extact_match = true;
+                    if (col_id == 0 && exact_match) || span > 1 {
+                        if width > self.ref_col.width {
+                            self.ref_col.width = width;
+                        }
+                    } else {
+                        pending.push((prev_width, width, column.sid));
                     }
 
                     self.map.insert(column.sid, rendered);
-                    col_index += column.span;
+                    cursor += column.span;
+                    prev_width = width;
                 }
             }
+        }
+
+        for (prev_width, width, sid) in pending {
+            let diff = prev_width + width;
+            //
         }
 
         (self.ref_col, self.map)
