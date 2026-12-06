@@ -36,7 +36,9 @@ pub fn resolve<'a>(
 
     let language = data.header.get_metadata(|m| &m.language);
     let locale = Locale::from_language(language.map(String::as_str));
-    let max_factor = data.resolve_maximum_factor();
+    let metrics = data.resolve_pulse_metrics();
+    let max_factor = metrics.max_factor;
+    let max_columns = metrics.max_columns as f32;
 
     let lyrics_builder = LyricsBuilder::new(&fonts.text.lyric);
     let (ref_col, lyrics_map) = lyrics_builder.build_map::<SvgVisitor>(data, max_factor);
@@ -44,13 +46,6 @@ pub fn resolve<'a>(
 
     let pulse_resolver = PulseResolver::new(data, &locale, lyrics_map, default_time);
     let pulse_output = pulse_resolver.resolve();
-
-    let max_columns = pulse_output
-        .pulses
-        .iter()
-        .map(|pulse| pulse.max_column)
-        .max()
-        .unwrap_or(1) as f32;
 
     let lyrics_width = max_factor as f32 * ref_col.width
         + (max_columns) * (lead_width + options.elements.lyrics.x_space())

@@ -25,7 +25,7 @@ use voxalfa_core::{
         solfa::{NoteKind, PulseIr, SolfaLineIr},
     },
     output::{
-        FinalOutput,
+        FinalOutput, PulseMetrics,
         lyrics::{LyricsBuilder, LyricsMap},
     },
     ts_utils::range::RangeUtil,
@@ -59,7 +59,7 @@ impl<'a> Formatter<'a> {
     pub fn new(source: &'a FinalOutput) -> Self {
         let measurer = CharMeasurer {};
         let builder = LyricsBuilder::new(measurer);
-        let max_factor = source.resolve_maximum_factor();
+        let PulseMetrics { max_factor, .. } = source.resolve_pulse_metrics();
         let (ref_col, lyrics_map) = builder.build_map::<FormatterVisitor>(source, max_factor);
 
         let col_width = if ref_col.extact_match {

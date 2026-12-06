@@ -48,15 +48,27 @@ impl FinalOutput {
         self.diagnostics.iter().any(|d| d.is_syntactic())
     }
 
-    pub fn resolve_maximum_factor(&self) -> u8 {
-        self.body
+    pub fn resolve_pulse_metrics(&self) -> PulseMetrics {
+        let mut max_columns = 1;
+        let mut max_factor = 1;
+
+        let flat_pulses = self
+            .body
             .sections
             .iter()
             .flat_map(|s| &s.items)
             .flat_map(|s| &s.solfa)
-            .flat_map(|s| s.pulses.iter().map(|p| p.factor).max())
-            .max()
-            .unwrap_or(1)
+            .flat_map(|s| &s.pulses);
+
+        for pulse in flat_pulses {
+            max_columns = max_columns.max(pulse.columns.len());
+            max_factor = max_factor.max(pulse.factor);
+        }
+
+        PulseMetrics {
+            max_columns,
+            max_factor,
+        }
     }
 
     pub fn build_voice_line(&self, voice_id: VoiceId) -> VoiceLine<'_> {
@@ -119,6 +131,12 @@ impl FinalOutput {
 
         VoiceLine::new(voice_id, notes, timeline)
     }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct PulseMetrics {
+    pub max_columns: usize,
+    pub max_factor: u8,
 }
 
 fn resolve_note_lyrics(

@@ -88,8 +88,8 @@ pub fn column_unit(step: usize, clock: u8, factor: u8) -> f32 {
 }
 
 fn find_voice<'a>(pulse: &SystemPulse<'a>, voice: VoiceInstance) -> Option<&'a PulseIr> {
-    pulse.stack.iter().find_map(|sub| {
-        sub.voices
+    pulse.groups.iter().find_map(|sub| {
+        sub.rows
             .iter()
             .find(|(current, _)| current.id == voice.id)
             .map(|(_, voice_pulse)| *voice_pulse)
@@ -210,8 +210,8 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
     ) -> f32 {
         let mut usable = (pulse.pulse_width - octave_width(fonts)).max(0.0);
 
-        for sub in &pulse.stack {
-            for (_, voice_pulse) in &sub.voices {
+        for sub in &pulse.groups {
+            for (_, voice_pulse) in &sub.rows {
                 let mut clock = 0;
 
                 for (step, column) in voice_pulse.columns.iter().enumerate() {

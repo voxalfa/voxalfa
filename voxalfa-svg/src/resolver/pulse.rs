@@ -8,8 +8,8 @@ use voxalfa_core::{
 use crate::{
     locale::Locale,
     model::{
-        FlatMarker, FlatSpan, FlatVolta, LyricToken, MarkerGlyph, MarkerKind, PulseStack,
-        PulseStackItem, SectionLyrics, ShiftedLyrics, SpanKind, VoiceInstance,
+        FlatMarker, FlatSpan, FlatVolta, LyricBlock, LyricToken, MarkerGlyph, MarkerKind,
+        PulseNoteGroup, PulseStack, SpanKind, VoiceInstance,
     },
     resolver::{
         index::{IndexedNote, RelativeIndex, make_indexed_notes, resolve_index},
@@ -20,6 +20,7 @@ use crate::{
 pub struct PulseResolverOutput<'a> {
     pub pulses: Vec<PulseStack<'a>>,
     pub spans: Vec<FlatSpan>,
+    pub lyrics: Vec<LyricBlock>,
     pub verses: usize,
 }
 
@@ -29,6 +30,7 @@ pub struct PulseResolver<'a, 'd> {
     lyrics_map: LyricsMap<f32>,
     pulses: Vec<PulseStack<'a>>,
     spans: Vec<FlatSpan>,
+    lyrics: Vec<LyricBlock>,
     pending_markers: Vec<(usize, FlatMarker)>,
     pending_barlines: Vec<(usize, f32)>,
     current_time: TimeSignature,
@@ -41,9 +43,7 @@ struct SectionContext<'a> {
     start: usize,
     time: TimeSignature,
     time_changed: bool,
-    volta: Option<FlatVolta>,
     notes: Vec<IndexedNote>,
-    lyrics: Vec<Vec<SectionLyrics>>,
     voices: Vec<Vec<VoiceInstance>>,
 }
 
@@ -78,6 +78,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             lyrics_map,
             pulses: Vec::new(),
             spans: Vec::new(),
+            lyrics: Vec::new(),
             pending_markers: Vec::new(),
             pending_barlines: Vec::new(),
             current_time: default_time,
@@ -106,6 +107,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
         PulseResolverOutput {
             pulses: self.pulses,
             spans: self.spans,
+            lyrics: self.lyrics,
             verses: self.verses,
         }
     }
@@ -114,8 +116,8 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
         let declared_time = section.params.time.as_ref().map(|time| time.value);
         let time_changed = declared_time.is_some_and(|time| time != self.current_time);
         let section_end = self.data.body.sections.len();
+        let start = self.pulses.len();
 
-        let lyrics = self.build_section_lyrics(section);
         let root_views = self.iter_views(section_id, section_end, None);
         let voices = self.get_section_voices(section);
         let notes = make_indexed_notes(root_views);
@@ -137,19 +139,18 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
 
         let context = SectionContext {
             id: section_id,
-            start: self.pulses.len(),
             time: self.current_time,
-            volta,
+            start,
             notes,
-            lyrics,
             voices,
             section,
             time_changed,
         };
 
+        self.build_section_lyrics(&context);
+
         for pulse_id in 0..pulse_count {
-            let pulse = build_pulse(&context, pulse_id);
-            self.pulses.push(pulse);
+            self.build_pulse(&context, pulse_id, volta.as_ref());
         }
 
         self.add_start_markers(&context);
@@ -207,30 +208,35 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
         voices
     }
 
-    fn build_section_lyrics(&self, section: &SectionIr) -> Vec<Vec<SectionLyrics>> {
-        section
-            .items
-            .iter()
-            .map(|sub| {
-                if let Some(line) = sub.lyrics.first().filter(|l| l.wildcard) {
-                    let line = self.build_lyrics_line(&sub.views, line);
+    fn build_section_lyrics(&mut self, context: &SectionContext) {
+        for (sub_id, sub) in context.section.items.iter().enumerate() {
+            let mut verses = vec![Vec::new(); self.verses];
 
-                    vec![line; self.verses]
-                } else {
-                    sub.lyrics
-                        .iter()
-                        .map(|line| self.build_lyrics_line(&sub.views, line))
-                        .collect()
+            if let Some(line) = sub.lyrics.first().filter(|line| line.wildcard) {
+                verses.fill(self.build_lyrics_line(&sub.views, line, context.start));
+            } else {
+                for (verse, line) in sub.lyrics.iter().take(self.verses).enumerate() {
+                    verses[verse] = self.build_lyrics_line(&sub.views, line, context.start);
                 }
-            })
-            .collect()
+            }
+
+            self.lyrics.push(LyricBlock {
+                voices: context.voices[sub_id].clone(),
+                verses,
+            });
+        }
     }
 
-    fn build_lyrics_line(&self, views: &[PulseView], line: &LyricLineIr) -> SectionLyrics {
+    fn build_lyrics_line(
+        &self,
+        views: &[PulseView],
+        line: &LyricLineIr,
+        section_start: usize,
+    ) -> Vec<LyricToken> {
         let mut tokens = Vec::new();
 
         if views.is_empty() {
-            return SectionLyrics { tokens };
+            return tokens;
         }
 
         let mut pulse = 0;
@@ -291,9 +297,9 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             }
 
             tokens.push(LyricToken {
-                start_pulse,
+                start_pulse: section_start + start_pulse,
                 start_unit,
-                end_pulse,
+                end_pulse: section_start + end_pulse,
                 end_unit,
                 text,
                 width: lyric.width,
@@ -302,7 +308,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             });
         }
 
-        SectionLyrics { tokens }
+        tokens
     }
 
     fn set_measure_boundary(&mut self) {
@@ -540,6 +546,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             for mark in &marks.value {
                 let mark = &mark.value;
                 let after = matches!(mark.value, Mark::ToCoda | Mark::Fine);
+
                 let glyph = match mark.value {
                     Mark::Segno => MarkerGlyph::Segno,
                     Mark::Coda => MarkerGlyph::Text("Coda".to_string()),
@@ -614,58 +621,43 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             };
         }
     }
-}
 
-fn build_pulse<'a>(context: &SectionContext<'a>, pulse_id: usize) -> PulseStack<'a> {
-    let mut stack = Vec::new();
-    let mut accent = PulseAccent::Strong;
-    let mut max_column = 1;
+    fn build_pulse(
+        &mut self,
+        context: &SectionContext<'a>,
+        pulse_id: usize,
+        volta: Option<&FlatVolta>,
+    ) {
+        let mut stack = Vec::new();
+        let mut accent = PulseAccent::Strong;
 
-    for (sub_id, sub) in context.section.items.iter().enumerate() {
-        let voice_columns = sub
-            .solfa
-            .iter()
-            .filter_map(|line| line.pulses.get(pulse_id))
-            .map(|pulse| pulse.columns.len())
-            .max()
-            .unwrap_or(0);
+        for (sub_id, sub) in context.section.items.iter().enumerate() {
+            let group = sub
+                .solfa
+                .iter()
+                .zip(&context.voices[sub_id])
+                .filter_map(|(line, voice)| line.pulses.get(pulse_id).map(|pulse| (*voice, pulse)))
+                .collect::<Vec<_>>();
 
-        max_column = max_column.max(voice_columns);
+            if let Some((_, first)) = group.first() {
+                accent = first.accent;
+            }
 
-        let voices = sub
-            .solfa
-            .iter()
-            .zip(&context.voices[sub_id])
-            .filter_map(|(line, voice)| line.pulses.get(pulse_id).map(|pulse| (*voice, pulse)))
-            .collect::<Vec<_>>();
-
-        if let Some((_, first)) = voices.first() {
-            accent = first.accent;
+            stack.push(PulseNoteGroup { rows: group });
         }
 
-        let lyrics = context
-            .lyrics
-            .get(sub_id)
-            .map(|verses| build_pulse_lyrics(verses, pulse_id, context.start))
-            .unwrap_or_default();
+        let pulse = PulseStack {
+            time: context.time,
+            measure_start: false,
+            section_break: None,
+            pulse_offset: 0,
+            markers: Vec::new(),
+            volta: volta.cloned(),
+            accent,
+            groups: stack,
+        };
 
-        stack.push(PulseStackItem {
-            lyric_voices: context.voices[sub_id].clone(),
-            lyrics,
-            voices,
-        });
-    }
-
-    PulseStack {
-        time: context.time,
-        measure_start: false,
-        section_break: None,
-        pulse_offset: 0,
-        markers: Vec::new(),
-        volta: context.volta.clone(),
-        max_column,
-        accent,
-        stack,
+        self.pulses.push(pulse);
     }
 }
 
@@ -691,24 +683,4 @@ fn slot_unit(view: &PulseView, slot: usize) -> f32 {
         .sum();
 
     elapsed as f32 / total as f32
-}
-
-fn build_pulse_lyrics(
-    verses: &[SectionLyrics],
-    pulse_id: usize,
-    section_start: usize,
-) -> Vec<ShiftedLyrics> {
-    verses
-        .iter()
-        .map(|verse| {
-            let tokens = verse
-                .tokens
-                .iter()
-                .filter(|token| token.start_pulse == pulse_id)
-                .map(|token| token.apply_offset(section_start))
-                .collect();
-
-            ShiftedLyrics { tokens }
-        })
-        .collect()
 }

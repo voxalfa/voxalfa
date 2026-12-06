@@ -617,8 +617,8 @@ impl<'a> SystemRender<'a> {
 }
 
 fn find_voice<'a>(pulse: &SystemPulse<'a>, voice: VoiceInstance) -> Option<&'a PulseIr> {
-    pulse.stack.iter().find_map(|sub| {
-        sub.voices
+    pulse.groups.iter().find_map(|sub| {
+        sub.rows
             .iter()
             .find(|(current, _)| current.id == voice.id)
             .map(|(_, voice_pulse)| *voice_pulse)

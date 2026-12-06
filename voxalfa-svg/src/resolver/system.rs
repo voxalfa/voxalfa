@@ -2,8 +2,8 @@ use voxalfa_core::data_types::TimeSignature;
 
 use crate::{
     model::{
-        FlatSpan, FlatVolta, LyricToken, Measure, PulseStack, System, SystemLyricGroup,
-        SystemLyricToken, SystemMarker, SystemPulse, SystemPulseStackItem, SystemSpan,
+        FlatSpan, FlatVolta, LyricBlock, LyricToken, Measure, PulseStack, System, SystemLyricGroup,
+        SystemLyricToken, SystemMarker, SystemNoteGroup, SystemPulse, SystemSpan,
         SystemVoiceLyrics, SystemVolta, VoiceInstance,
     },
     resolver::{PulseId, pulse::PulseResolverOutput},
@@ -108,7 +108,7 @@ fn make_system<'a>(
     grid_offset: usize,
 ) -> System<'a> {
     let time = pulse_output.pulses[measures[0].start].time;
-    let layout = SystemLayout::new(&pulse_output, measures);
+    let layout = SystemLayout::new(pulse_output, measures);
     let (voices, lyric_groups) = layout.lyrics();
     let pulses = layout.system_pulses(pulse_width);
 
@@ -135,6 +135,7 @@ fn make_system<'a>(
 
 struct SystemLayout<'a, 'b> {
     pulses: &'b [PulseStack<'a>],
+    lyrics: &'b [LyricBlock],
     measures: Vec<Measure>,
     verses: usize,
     length: usize,
@@ -149,6 +150,7 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
 
         Self {
             pulses: &pulse_output.pulses,
+            lyrics: &pulse_output.lyrics,
             verses: pulse_output.verses,
             length: end - start,
             measures,
@@ -192,10 +194,10 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
                 let pulse = &self.pulses[index];
 
                 let stack = pulse
-                    .stack
+                    .groups
                     .iter()
-                    .map(|sub| SystemPulseStackItem {
-                        voices: sub.voices.clone(),
+                    .map(|sub| SystemNoteGroup {
+                        rows: sub.rows.clone(),
                     })
                     .collect();
 
@@ -204,7 +206,7 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
                     measure_start: pulse.measure_start,
                     section_break: pulse.section_break,
                     pulse_width,
-                    stack,
+                    groups: stack,
                 }
             })
             .collect()
@@ -301,8 +303,6 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
         voltas
     }
 
-    // Two section with different voice set might share the same line
-    // so we must merge lyrics for visual consistency
     fn lyrics(&self) -> (Vec<VoiceInstance>, Vec<SystemLyricGroup>) {
         let voices = self.resolve_voice_set();
         let voice_lyrics = self.collect_lyrics(&voices);
@@ -315,8 +315,8 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
         let mut voices: Vec<VoiceInstance> = Vec::new();
 
         for pulse_id in self.pulses() {
-            for sub in &self.pulses[pulse_id].stack {
-                for &voice in &sub.lyric_voices {
+            for group in &self.pulses[pulse_id].groups {
+                for &(voice, _) in &group.rows {
                     if !voices.iter().any(|item| item.id == voice.id) {
                         voices.push(voice);
                     }
@@ -327,30 +327,19 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
         voices
     }
 
-    /// Collects the lyrics of every voice separately. A lyric line declared by
-    /// a sub-section belongs to every voice of that sub-section, so a shared
-    /// line is copied onto each voice. Voices that end up with identical lines
-    /// are merged again when the rows are emitted.
     fn collect_lyrics(&self, voices: &[VoiceInstance]) -> Vec<SystemVoiceLyrics> {
         let mut voice_lyrics = vec![SystemVoiceLyrics::new(self.verses); voices.len()];
 
-        for (rel_id, abs_id) in self.pulses().enumerate() {
-            for sub in &self.pulses[abs_id].stack {
-                let lyrics = sub.lyrics.iter().enumerate().flat_map(|(verse, line)| {
-                    line.tokens
-                        .iter()
-                        .filter(|token| token.start_pulse == abs_id && !token.text.is_empty())
-                        .map(move |token| (verse, token))
-                });
+        for block in self.lyrics {
+            let verses = self.get_system_verses(block);
 
-                for (verse, token) in lyrics {
-                    let system_token = self.make_system_lyric_token(rel_id, token);
+            for voice in &block.voices {
+                let Some(index) = voices.iter().position(|item| item.id == voice.id) else {
+                    continue;
+                };
 
-                    for &voice in &sub.lyric_voices {
-                        if let Some(index) = voices.iter().position(|item| item.id == voice.id) {
-                            voice_lyrics[index].verses[verse].push(system_token.clone());
-                        }
-                    }
+                for (verse, tokens) in verses.iter().enumerate() {
+                    voice_lyrics[index].verses[verse].extend(tokens.iter().cloned());
                 }
             }
         }
@@ -358,7 +347,26 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
         voice_lyrics
     }
 
-    fn make_system_lyric_token(&self, rel_id: usize, token: &LyricToken) -> SystemLyricToken {
+    fn get_system_verses(&self, block: &LyricBlock) -> Vec<Vec<SystemLyricToken>> {
+        let mut verses = vec![Vec::new(); self.verses];
+
+        for (verse, tokens) in block.verses.iter().enumerate() {
+            for token in tokens {
+                if token.text.is_empty() || !(self.start..self.end).contains(&token.start_pulse) {
+                    continue;
+                }
+
+                let token = self.make_system_lyric_token(token);
+
+                verses[verse].push(token);
+            }
+        }
+
+        verses
+    }
+
+    fn make_system_lyric_token(&self, token: &LyricToken) -> SystemLyricToken {
+        let start = token.start_pulse - self.start;
         let end = token
             .end_pulse
             .saturating_sub(self.start)
@@ -371,7 +379,7 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
         };
 
         SystemLyricToken {
-            start: rel_id,
+            start,
             start_unit: token.start_unit,
             end,
             end_unit,
@@ -383,8 +391,6 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
     }
 }
 
-/// Merges consecutive voices whose collected lyrics are identical. The
-/// resulting group is emitted once, after the last voice it contains.
 fn merge_lyric_groups(
     voices: &[VoiceInstance],
     voice_lyrics: &[SystemVoiceLyrics],
@@ -392,19 +398,13 @@ fn merge_lyric_groups(
     let mut groups = Vec::new();
     let mut start = 0;
 
-    while start < voices.len() {
-        let mut end = start + 1;
+    for group in voice_lyrics.chunk_by(|lhs, rhs| lhs == rhs) {
+        let end = start + group.len();
 
-        while end < voices.len() && voice_lyrics[start] == voice_lyrics[end] {
-            end += 1;
-        }
-
-        let lyrics = &voice_lyrics[start];
-
-        if !lyrics.is_empty() {
+        if let Some(first) = group.first().filter(|v| !v.is_empty()) {
             groups.push(SystemLyricGroup {
                 voices: voices[start..end].to_vec(),
-                verses: lyrics.verses.clone(),
+                verses: first.verses.clone(),
             });
         }
 

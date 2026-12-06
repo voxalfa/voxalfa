@@ -36,10 +36,9 @@ pub struct PulseStack<'a> {
     pub measure_start: bool,
     pub section_break: Option<f32>,
     pub pulse_offset: usize,
-    pub stack: Vec<PulseStackItem<'a>>,
+    pub groups: Vec<PulseNoteGroup<'a>>,
     pub markers: Vec<FlatMarker>,
     pub volta: Option<FlatVolta>,
-    pub max_column: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -86,20 +85,16 @@ pub enum MarkerGlyph {
     Segno,
 }
 
-pub struct PulseStackItem<'a> {
-    pub voices: Vec<(VoiceInstance, &'a PulseIr)>,
-    pub lyric_voices: Vec<VoiceInstance>,
-    pub lyrics: Vec<ShiftedLyrics>,
+pub struct PulseNoteGroup<'a> {
+    pub rows: Vec<(VoiceInstance, &'a PulseIr)>,
 }
 
-#[derive(Debug, Clone)]
-pub struct SectionLyrics {
-    pub tokens: Vec<LyricToken>,
-}
-
+/// A lyric line belonging to one sub-section. Tokens use absolute pulse
+/// indices so they can be placed on a system without rescanning every pulse.
 #[derive(Debug)]
-pub struct ShiftedLyrics {
-    pub tokens: Vec<LyricToken>, // tokens with absolute pulse indices
+pub struct LyricBlock {
+    pub voices: Vec<VoiceInstance>,
+    pub verses: Vec<Vec<LyricToken>>,
 }
 
 #[derive(Debug, Clone)]
@@ -112,15 +107,6 @@ pub struct LyricToken {
     pub width: f32,
     pub right_align: bool,
     pub underline: bool,
-}
-
-impl LyricToken {
-    pub fn apply_offset(&self, pulse_offset: usize) -> Self {
-        let mut token = self.clone();
-        token.start_pulse += pulse_offset;
-        token.end_pulse += pulse_offset;
-        token
-    }
 }
 
 #[derive(Debug)]
@@ -227,11 +213,11 @@ pub struct SystemPulse<'a> {
     pub measure_start: bool,
     pub section_break: Option<f32>,
     pub pulse_width: f32,
-    pub stack: Vec<SystemPulseStackItem<'a>>,
+    pub groups: Vec<SystemNoteGroup<'a>>,
 }
 
-pub struct SystemPulseStackItem<'a> {
-    pub voices: Vec<(VoiceInstance, &'a PulseIr)>,
+pub struct SystemNoteGroup<'a> {
+    pub rows: Vec<(VoiceInstance, &'a PulseIr)>,
 }
 
 pub struct SystemLyricGroup {
