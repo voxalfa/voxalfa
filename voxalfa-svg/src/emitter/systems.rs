@@ -13,6 +13,7 @@ use crate::{
     options::RenderOptions,
     renderer::{
         constants::*,
+        context::LayoutContext,
         geometry::{SystemGeometry, adjust_unit, column_unit, prolonged_leading},
         systems::{SystemLayout, SystemRowKind},
         text::{division_symbol, note_text},
@@ -78,7 +79,7 @@ impl<'a> SystemRender<'a> {
         origin_x: f32,
         options: &'a RenderOptions,
     ) -> Self {
-        let geometry = SystemGeometry::new(crate::renderer::context::LayoutContext {
+        let geometry = SystemGeometry::new(LayoutContext {
             system: placement.system,
             fonts,
             lead,

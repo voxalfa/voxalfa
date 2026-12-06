@@ -50,9 +50,9 @@ pub struct FlatVolta {
 
 #[derive(Debug, Clone)]
 pub struct FlatMarker {
+    pub unit: f32, // pulse relative index (0-1)
     pub kind: MarkerKind,
     pub glyph: MarkerGlyph,
-    pub index: f32, // pulse relative index (0-1)
     pub voice: Option<VoiceInstance>,
 }
 
@@ -93,7 +93,7 @@ pub struct PulseStackItem<'a> {
 }
 
 #[derive(Debug, Clone)]
-pub struct LyricLine {
+pub struct SectionLyrics {
     pub tokens: Vec<LyricToken>,
 }
 
@@ -127,12 +127,6 @@ impl LyricToken {
 pub struct Measure {
     pub start: usize,
     pub end: usize,
-}
-
-pub struct PulseResolverData<'a> {
-    pub pulses: Vec<PulseStack<'a>>,
-    pub spans: Vec<FlatSpan>,
-    pub verses: usize,
 }
 
 pub struct System<'a> {
