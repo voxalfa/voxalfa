@@ -89,15 +89,13 @@ pub struct PulseNoteGroup<'a> {
     pub rows: Vec<(VoiceInstance, &'a PulseIr)>,
 }
 
-/// A lyric line belonging to one sub-section. Tokens use absolute pulse
-/// indices so they can be placed on a system without rescanning every pulse.
 #[derive(Debug)]
 pub struct LyricBlock {
     pub voices: Vec<VoiceInstance>,
     pub verses: Vec<Vec<LyricToken>>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct LyricToken {
     pub start_pulse: usize,
     pub start_unit: f32,
@@ -106,7 +104,7 @@ pub struct LyricToken {
     pub text: String,
     pub width: f32,
     pub right_align: bool,
-    pub underline: bool,
+    pub underlines: Vec<f32>,
 }
 
 #[derive(Debug)]
@@ -222,24 +220,12 @@ pub struct SystemNoteGroup<'a> {
 
 pub struct SystemLyricGroup {
     pub voices: Vec<VoiceInstance>,
-    pub verses: Vec<Vec<SystemLyricToken>>,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct SystemLyricToken {
-    pub start: usize,
-    pub start_unit: f32,
-    pub end: usize,
-    pub end_unit: f32,
-    pub text: String,
-    pub width: f32,
-    pub right_align: bool,
-    pub underline: bool,
+    pub verses: Vec<Vec<LyricToken>>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SystemVoiceLyrics {
-    pub verses: Vec<Vec<SystemLyricToken>>,
+    pub verses: Vec<Vec<LyricToken>>,
 }
 
 impl SystemVoiceLyrics {

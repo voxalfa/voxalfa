@@ -9,6 +9,10 @@ pub struct SvgVisitor {
 }
 
 impl LyricVisitor for SvgVisitor {
+    fn peek(&self) -> Option<&str> {
+        Some(&self.buffer)
+    }
+
     fn get_operator(operator: LyricOperatorKind) -> Option<char> {
         match operator {
             LyricOperatorKind::Space => Some(' '),

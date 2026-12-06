@@ -7,7 +7,7 @@ use crate::{
     error::Result,
     fonts::Fonts,
     model::{
-        MarkerGlyph, MarkerKind, ResolvedScore, SpanKind, System, SystemLyricToken, SystemPulse,
+        LyricToken, MarkerGlyph, MarkerKind, ResolvedScore, SpanKind, System, SystemPulse,
         VoiceInstance,
     },
     options::RenderOptions,
@@ -544,41 +544,34 @@ impl<'a> SystemRender<'a> {
         Ok(())
     }
 
-    fn emit_lyric_row(&mut self, tokens: &[SystemLyricToken], baseline: f32) -> Result<()> {
-        let fonts = self.fonts;
-        let origin_x = self.origin_x;
-        let lead = self.lead;
+    fn emit_lyric_row(&mut self, tokens: &[LyricToken], baseline: f32) -> Result<()> {
+        let font = &self.fonts.text.lyric;
+        let style = &self.options.elements.lyrics;
 
-        let underline_width = self
-            .options
-            .elements
-            .lyrics
-            .underline(DEFAULT_UNDERLINE_STROKE);
+        let base = self.origin_x + style.left();
+        let underline_width = style.underline(DEFAULT_UNDERLINE_STROKE);
+        let underline_y = baseline + font.descent() + style.underline_gap(DEFAULT_UNDERLINE_GAP);
+
+        let mut underline_start = None;
 
         for token in tokens {
             if token.text.is_empty() {
                 continue;
             }
 
-            let style = &self.options.elements.lyrics;
-            let start_width = self.geometry.usable_width(token.start);
-            let end_width = self.geometry.usable_width(token.end);
-
-            let end_x =
-                origin_x + self.system.pulse_offsets[token.end] + token.end_unit * end_width;
-
-            let base = origin_x + style.left();
-
             let x = if token.right_align {
-                base + self.system.pulse_offsets[token.end] + token.end_unit * end_width
-                    - token.width
-            } else {
-                base + self.system.pulse_offsets[token.start]
-                    + adjust_unit(token.start_unit) * start_width
-                    + lead
-            };
+                let end_width = self.geometry.usable_width(token.end_pulse);
+                let pulse_offset = self.system.pulse_offsets[token.end_pulse];
+                let end_x = pulse_offset + token.end_unit * end_width;
 
-            let end_x = (end_x - style.right()).max(x);
+                base + end_x - token.width
+            } else {
+                let start_width = self.geometry.usable_width(token.start_pulse);
+                let pulse_offset = self.system.pulse_offsets[token.start_pulse];
+                let start_x = pulse_offset + adjust_unit(token.start_unit) * start_width;
+
+                base + start_x + self.lead
+            };
 
             let node = Text {
                 x,
@@ -591,24 +584,21 @@ impl<'a> SystemRender<'a> {
 
             emit_text(self.svg, &node)?;
 
-            if token.underline {
-                let min_width = fonts.text.lyric.size() * MIN_UNDERLINE_WIDTH;
-                let width = fonts.text.lyric.width(&token.text).max(min_width);
-                let available = (end_x - x).max(min_width);
-                let width = width.min(available);
+            for &offset in &token.underlines {
+                let offset_x = x + offset;
 
-                let underline_y = baseline
-                    + fonts.text.lyric.descent()
-                    + style.underline_gap(DEFAULT_UNDERLINE_GAP);
-
-                emit_underline(
-                    self.svg,
-                    x,
-                    underline_y,
-                    x + width,
-                    underline_y,
-                    underline_width,
-                )?;
+                if let Some(start) = underline_start.take() {
+                    emit_underline(
+                        self.svg,
+                        start,
+                        underline_y,
+                        offset_x,
+                        underline_y,
+                        underline_width,
+                    )?;
+                } else {
+                    underline_start = Some(offset_x);
+                }
             }
         }
 

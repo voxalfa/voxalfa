@@ -41,7 +41,7 @@ impl<'a> Converter<'a> {
         let voices = self.extract_field("voice", params.voices.as_ref())?;
 
         let lyrics_builder = LyricsBuilder::new(DummyMeasurer {});
-        let (_, lyrics_map) = lyrics_builder.build_map::<LyricFormatter>(self.source, 0);
+        let builder_output = lyrics_builder.build_map::<LyricFormatter>(self.source, 0);
 
         let mut score = ScorePartwise {
             credit: self.build_credits(),
@@ -55,7 +55,7 @@ impl<'a> Converter<'a> {
             });
 
             let voice_line = self.source.build_voice_line(voice_id);
-            let task = MeasureTask::new(voice.value, key, time, tempo, &lyrics_map);
+            let task = MeasureTask::new(voice.value, key, time, tempo, &builder_output.lyrics_map);
             let measures = task.process(voice_line);
 
             score.part.push(Part {

@@ -42,8 +42,8 @@ pub fn execute(params: LyricsParams) -> Result<ExitCode> {
     } else {
         let measurer = DummyMeasurer {};
         let builder = LyricsBuilder::new(measurer);
-        let (_, lyrics_map) = builder.build_map::<CliVisitor>(&output, 0);
-        let evaluator = LyricsResolver::new(voice_id, lyrics_map);
+        let builder_output = builder.build_map::<CliVisitor>(&output, 0);
+        let evaluator = LyricsResolver::new(voice_id, builder_output.lyrics_map);
         let lyrics = evaluator.process::<CliVisitor>(&output);
 
         for (index, verse) in lyrics.iter().enumerate() {

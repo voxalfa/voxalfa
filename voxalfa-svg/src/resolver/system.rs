@@ -3,8 +3,8 @@ use voxalfa_core::data_types::TimeSignature;
 use crate::{
     model::{
         FlatSpan, FlatVolta, LyricBlock, LyricToken, Measure, PulseStack, System, SystemLyricGroup,
-        SystemLyricToken, SystemMarker, SystemNoteGroup, SystemPulse, SystemSpan,
-        SystemVoiceLyrics, SystemVolta, VoiceInstance,
+        SystemMarker, SystemNoteGroup, SystemPulse, SystemSpan, SystemVoiceLyrics, SystemVolta,
+        VoiceInstance,
     },
     resolver::{PulseId, pulse::PulseResolverOutput},
 };
@@ -347,7 +347,7 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
         voice_lyrics
     }
 
-    fn get_system_verses(&self, block: &LyricBlock) -> Vec<Vec<SystemLyricToken>> {
+    fn get_system_verses(&self, block: &LyricBlock) -> Vec<Vec<LyricToken>> {
         let mut verses = vec![Vec::new(); self.verses];
 
         for (verse, tokens) in block.verses.iter().enumerate() {
@@ -365,7 +365,7 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
         verses
     }
 
-    fn make_system_lyric_token(&self, token: &LyricToken) -> SystemLyricToken {
+    fn make_system_lyric_token(&self, token: &LyricToken) -> LyricToken {
         let start = token.start_pulse - self.start;
         let end = token
             .end_pulse
@@ -378,15 +378,15 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
             token.end_unit
         };
 
-        SystemLyricToken {
-            start,
+        LyricToken {
+            start_pulse: start,
             start_unit: token.start_unit,
-            end,
+            end_pulse: end,
             end_unit,
             text: token.text.clone(),
             width: token.width,
             right_align: token.right_align,
-            underline: token.underline,
+            underlines: token.underlines.clone(),
         }
     }
 }

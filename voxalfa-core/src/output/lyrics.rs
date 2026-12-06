@@ -35,6 +35,10 @@ pub trait LyricVisitor: Default {
     fn get_operator(operator: LyricOperatorKind) -> Option<char>;
     fn handle_event(&mut self, event: LyricEvent);
     fn into_string(self) -> String;
+
+    fn peek(&self) -> Option<&str> {
+        None
+    }
 }
 
 #[derive(Debug, Default)]
@@ -67,7 +71,7 @@ impl LyricVisitor for TextVisitor {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct RenderedLyric<W> {
     pub content: String,
     pub width: W,
@@ -81,10 +85,18 @@ pub struct ReferenceColumn<W> {
     pub extact_match: bool, // maps to an actual column width instead of an average width
 }
 
+#[derive(Debug)]
+pub struct LyricsBuilderOutput<T> {
+    pub ref_col: ReferenceColumn<T>,
+    pub lyrics_map: LyricsMap<T>,
+    pub underlines: HashMap<LyricId, Vec<T>>,
+}
+
 pub struct LyricsBuilder<M: StringMetric> {
     measurer: M,
     map: LyricsMap<M::Output>,
     ref_col: ReferenceColumn<M::Output>,
+    underlines: HashMap<LyricId, Vec<M::Output>>,
 }
 
 impl<M: StringMetric> LyricsBuilder<M> {
@@ -93,6 +105,7 @@ impl<M: StringMetric> LyricsBuilder<M> {
             measurer,
             map: HashMap::new(),
             ref_col: ReferenceColumn::default(),
+            underlines: HashMap::new(),
         }
     }
 
@@ -100,7 +113,7 @@ impl<M: StringMetric> LyricsBuilder<M> {
         mut self,
         output: &FinalOutput,
         max_factor: u8,
-    ) -> (ReferenceColumn<M::Output>, LyricsMap<M::Output>) {
+    ) -> LyricsBuilderOutput<M::Output> {
         let tree = &output.symbols;
         let sub_sections = output.body.sections.iter().flat_map(|s| &s.items);
 
@@ -176,11 +189,15 @@ impl<M: StringMetric> LyricsBuilder<M> {
             }
         }
 
-        (self.ref_col, self.map)
+        LyricsBuilderOutput {
+            ref_col: self.ref_col,
+            lyrics_map: self.map,
+            underlines: self.underlines,
+        }
     }
 
     fn build_lyric_column<V: LyricVisitor>(
-        &self,
+        &mut self,
         column: &LyricColumnIR,
         tree: &SymbolTree,
     ) -> RenderedLyric<M::Output> {
@@ -198,6 +215,7 @@ impl<M: StringMetric> LyricsBuilder<M> {
             for (chunk_id, chunk) in column.chunks.iter().enumerate() {
                 for primitive in &chunk.primitives {
                     if primitive.underline.left {
+                        self.insert_underline(column.sid, &visitor);
                         visitor.handle_event(LyricEvent::UnderlineStart);
                     }
 
@@ -211,6 +229,7 @@ impl<M: StringMetric> LyricsBuilder<M> {
                     };
 
                     if primitive.underline.right {
+                        self.insert_underline(column.sid, &visitor);
                         visitor.handle_event(LyricEvent::UnderlineEnd);
                     }
                 }
@@ -234,6 +253,15 @@ impl<M: StringMetric> LyricsBuilder<M> {
             content,
             width,
             right_align: false,
+        }
+    }
+
+    fn insert_underline<V: LyricVisitor>(&mut self, sid: usize, visitor: &V) {
+        if let Some(buffer) = visitor.peek() {
+            let offset = self.measurer.measure_string(buffer);
+            let entry = self.underlines.entry(sid).or_default();
+
+            entry.push(offset);
         }
     }
 }
@@ -378,10 +406,10 @@ mod tests {
 
         assert!(!output.has_error(), "{:?}", output.diagnostics);
 
-        let (_, lyrics_map) =
-            LyricsBuilder::new(DummyMeasurer {}).build_map::<TextVisitor>(&output, 0);
+        let builder = LyricsBuilder::new(DummyMeasurer {});
+        let builder_output = builder.build_map::<TextVisitor>(&output, 0);
 
-        LyricsResolver::new(voice, lyrics_map)
+        LyricsResolver::new(voice, builder_output.lyrics_map)
             .process::<TextVisitor>(&output)
             .join("\n")
     }

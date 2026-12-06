@@ -1,8 +1,13 @@
+use std::collections::HashMap;
+
 use voxalfa_core::{
     ast::{lyrics::LyricOperatorKind, solfa::PulseAccent},
     data_types::*,
     ir::{PulseView, SectionIr, SubSectionIr, lyrics::LyricLineIr},
-    output::{FinalOutput, lyrics::LyricsMap},
+    output::{
+        FinalOutput,
+        lyrics::{LyricId, LyricsBuilderOutput, LyricsMap},
+    },
 };
 
 use crate::{
@@ -28,6 +33,7 @@ pub struct PulseResolver<'a, 'd> {
     data: &'a FinalOutput,
     locale: &'d Locale,
     lyrics_map: LyricsMap<f32>,
+    underlines: HashMap<LyricId, Vec<f32>>,
     pulses: Vec<PulseStack<'a>>,
     spans: Vec<FlatSpan>,
     lyrics: Vec<LyricBlock>,
@@ -62,7 +68,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
     pub fn new(
         data: &'a FinalOutput,
         locale: &'b Locale,
-        lyrics_map: LyricsMap<f32>,
+        lyrics: LyricsBuilderOutput<f32>,
         default_time: TimeSignature,
     ) -> Self {
         let verses = data
@@ -75,7 +81,8 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             data,
             verses,
             locale,
-            lyrics_map,
+            lyrics_map: lyrics.lyrics_map,
+            underlines: lyrics.underlines,
             pulses: Vec::new(),
             spans: Vec::new(),
             lyrics: Vec::new(),
@@ -304,7 +311,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                 text,
                 width: lyric.width,
                 right_align: lyric.right_align,
-                underline: false,
+                underlines: self.underlines.get(&column.sid).cloned().unwrap_or_default(),
             });
         }
 

@@ -60,7 +60,8 @@ impl<'a> Formatter<'a> {
         let measurer = CharMeasurer {};
         let builder = LyricsBuilder::new(measurer);
         let PulseMetrics { max_factor, .. } = source.resolve_pulse_metrics();
-        let (ref_col, lyrics_map) = builder.build_map::<FormatterVisitor>(source, max_factor);
+        let builder_output = builder.build_map::<FormatterVisitor>(source, max_factor);
+        let ref_col = builder_output.ref_col;
 
         let col_width = if ref_col.extact_match {
             ref_col.exact_width + 1 // add an extra margin otherwise lyrics chunks will be concatenated
@@ -77,7 +78,7 @@ impl<'a> Formatter<'a> {
             current_scope: 0,
             include_slots: false,
             injection: Injection::default(),
-            lyrics_map,
+            lyrics_map: builder_output.lyrics_map,
             source,
         }
     }

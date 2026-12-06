@@ -41,13 +41,14 @@ pub fn resolve<'a>(
     let max_columns = metrics.max_columns as f32;
 
     let lyrics_builder = LyricsBuilder::new(&fonts.text.lyric);
-    let (ref_col, lyrics_map) = lyrics_builder.build_map::<SvgVisitor>(data, max_factor);
+    let builder_output = lyrics_builder.build_map::<SvgVisitor>(data, max_factor);
+    let ref_col_width = builder_output.ref_col.width;
     let lead_width = compute_lead_width(fonts);
 
-    let pulse_resolver = PulseResolver::new(data, &locale, lyrics_map, default_time);
+    let pulse_resolver = PulseResolver::new(data, &locale, builder_output, default_time);
     let pulse_output = pulse_resolver.resolve();
 
-    let lyrics_width = max_factor as f32 * ref_col.width
+    let lyrics_width = max_factor as f32 * ref_col_width
         + (max_columns) * (lead_width + options.elements.lyrics.x_space())
         - lead_width;
 
@@ -56,7 +57,7 @@ pub fn resolve<'a>(
         + lead_width
         + options.elements.note.x_space();
 
-    let pulse_width = if ref_col.width > 0.0 {
+    let pulse_width = if ref_col_width > 0.0 {
         lyrics_width
     } else {
         max_columns * note_column
