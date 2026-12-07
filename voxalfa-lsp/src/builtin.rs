@@ -141,46 +141,6 @@ pub const KEY_BUILTINS: &[BuiltinValueSpec] = &[
 
 pub const TEMPO_BUILTINS: &[BuiltinValueSpec] = &[
     BuiltinValueSpec {
-        label: "grave",
-        detail: "Grave",
-        doc: "Extremely slow tempo (~40 BPM).",
-    },
-    BuiltinValueSpec {
-        label: "largo",
-        detail: "Largo",
-        doc: "Broad, slow tempo (~50 BPM).",
-    },
-    BuiltinValueSpec {
-        label: "adagio",
-        detail: "Adagio",
-        doc: "Slow tempo with expression (~70 BPM).",
-    },
-    BuiltinValueSpec {
-        label: "andante",
-        detail: "Andante",
-        doc: "Walking tempo (~90 BPM).",
-    },
-    BuiltinValueSpec {
-        label: "moderato",
-        detail: "Moderato",
-        doc: "Moderate speed (~110 BPM).",
-    },
-    BuiltinValueSpec {
-        label: "allegro",
-        detail: "Allegro",
-        doc: "Fast, lively tempo (~130 BPM).",
-    },
-    BuiltinValueSpec {
-        label: "vivace",
-        detail: "Vivace",
-        doc: "Brisk, lively tempo (~160 BPM).",
-    },
-    BuiltinValueSpec {
-        label: "presto",
-        detail: "Presto",
-        doc: "Very fast tempo (~180 BPM).",
-    },
-    BuiltinValueSpec {
         label: "rit",
         detail: "Ritardando",
         doc: "Gradually slow down.",

@@ -1,14 +1,16 @@
 use voxalfa_core::{
     ast::{
+        directives::TempoStyle,
         lyrics::LyricOperatorKind,
         solfa::{BaseNote, Note as CoreNote},
     },
     data_types::{
         Barline as CoreBarline, BaseKey, Dynamic as CoreDynamics, Jump, Key as KeySignature,
-        KeyAccidental, Mark, ProgressiveTempo, StaticTempo, TimeSignature, Touch, Voice,
+        KeyAccidental, Mark, ProgressiveTempo, TimeSignature, Touch, Voice,
     },
     ir::solfa::NoteKind,
     output::{
+        evaluator::PlaybackParams,
         event::{EndingEvent, EventAnchor, EventKind, EventRole, JumpEvent, NoteId, NoteTimeline},
         lyrics::LyricsMap,
         metrics::Zero,
@@ -25,7 +27,7 @@ pub struct MeasureTask<'a> {
     voice: Voice,
     key: KeySignature,
     time: TimeSignature,
-    initial_tempo: StaticTempo,
+    initial_tempo: f32,
     items: Vec<MeasureItem>,
     pending_time: Option<TimeSignature>,
     pending_wedge: bool,
@@ -35,22 +37,22 @@ pub struct MeasureTask<'a> {
     result: Vec<Measure>,
     last_note: Option<CoreNote>,
     lyrics_map: &'a LyricsMap<Zero>,
+    tempo_styles: &'a [TempoStyle],
     slur: Option<Position>,
 }
 
 impl<'a> MeasureTask<'a> {
     pub fn new(
         voice: Voice,
-        initial_key: KeySignature,
-        initial_time: TimeSignature,
-        initial_tempo: StaticTempo,
+        params: PlaybackParams,
         lyrics_map: &'a LyricsMap<Zero>,
+        tempo_styles: &'a [TempoStyle],
     ) -> Self {
         Self {
             voice,
-            key: initial_key,
-            time: initial_time,
-            initial_tempo,
+            key: params.key,
+            time: params.time,
+            initial_tempo: params.tempo,
             last_note: None,
             pending_time: None,
             pending_wedge: false,
@@ -61,6 +63,7 @@ impl<'a> MeasureTask<'a> {
             result: Vec::new(),
             slur: None,
             lyrics_map,
+            tempo_styles,
         }
     }
 
@@ -382,19 +385,21 @@ impl<'a> MeasureTask<'a> {
         }
     }
 
-    fn handle_tempo_event(&mut self, tempo: StaticTempo) {
-        let direction_type = match tempo {
-            StaticTempo::Custom(bpm) => DirectionType {
-                metronome: Some(Metronome {
-                    beat_unit: NoteType::from_factor(self.time.bottom.into()),
-                    per_minute: bpm.to_string(),
+    fn handle_tempo_event(&mut self, tempo: f32) {
+        let alias = self.tempo_styles.iter().find(|t| t.value == tempo);
+
+        let direction_type = match alias {
+            Some(value) => DirectionType {
+                words: Some(Words {
+                    content: value.display.clone(),
+                    font_style: Some(FontStyle::Italic),
                 }),
                 ..Default::default()
             },
-            named_tempo => DirectionType {
-                words: Some(Words {
-                    content: named_tempo.to_string(),
-                    font_style: Some(FontStyle::Italic),
+            None => DirectionType {
+                metronome: Some(Metronome {
+                    beat_unit: NoteType::from_factor(self.time.bottom.into()),
+                    per_minute: tempo.to_string(),
                 }),
                 ..Default::default()
             },
@@ -403,7 +408,7 @@ impl<'a> MeasureTask<'a> {
         self.items.push(MeasureItem::Direction(Direction {
             direction_type: vec![direction_type],
             sound: Some(Sound {
-                tempo: Some(tempo.bpm().into()),
+                tempo: Some(tempo),
                 ..Default::default()
             }),
             ..Default::default()

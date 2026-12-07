@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use voxalfa_core::ast::{
-    directives::{BlockStyle, EdgeValues, ElementStyle, HeaderDirective},
+    directives::{BlockStyle, EdgeValues, ElementStyle, HeaderDirective, TempoStyle},
     symbols::SymbolRef,
 };
 
@@ -37,6 +37,7 @@ pub struct RenderOptions {
     pub system_layout: SystemLayout,
     pub header_layout: BlockStyle,
     pub footer_layout: BlockStyle,
+    pub tempo_aliases: Vec<TempoStyle>,
     pub elements: ElementStyles,
 }
 
@@ -119,6 +120,7 @@ impl Default for RenderOptions {
             system_layout: default_system_layout(),
             header_layout: default_header_layout(),
             footer_layout: BlockStyle::default(),
+            tempo_aliases: Vec::new(),
         }
     }
 }
@@ -187,6 +189,8 @@ impl RenderOptions {
                 self.footer_layout.center = footer.value.center;
             }
         }
+
+        self.tempo_aliases = directives.tempo.clone();
     }
 }
 

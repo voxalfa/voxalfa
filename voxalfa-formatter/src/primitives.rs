@@ -1,6 +1,6 @@
 use voxalfa_core::data_types::{
-    Barline, Dynamic, ExtendedTempo, Jump, Key, List, Mark, Meter, StaticTempo, TimeSignature,
-    TimedValue, Touch, Voice,
+    Barline, Dynamic, ExtendedTempo, Jump, Key, List, Mark, Meter, TimeSignature, TimedValue,
+    Touch, Voice,
 };
 
 pub trait Formattable {
@@ -18,6 +18,16 @@ impl Formattable for String {
 }
 
 impl Formattable for usize {
+    fn format(&self, embedded: bool) -> String {
+        if embedded {
+            self.to_string()
+        } else {
+            format!("{{{self}}}")
+        }
+    }
+}
+
+impl Formattable for f32 {
     fn format(&self, embedded: bool) -> String {
         if embedded {
             self.to_string()
@@ -103,16 +113,6 @@ impl Formattable for bool {
             s.to_string()
         } else {
             format!("{{{s}}}")
-        }
-    }
-}
-
-impl Formattable for StaticTempo {
-    fn format(&self, embedded: bool) -> String {
-        if embedded {
-            self.to_string()
-        } else {
-            format!("{{{self}}}")
         }
     }
 }

@@ -2,8 +2,7 @@ use std::collections::HashMap;
 
 use crate::{
     data_types::{
-        BaseKey, Dynamic, Jump, Key, KeyAccidental, Mark, ProgressiveTempo, StaticTempo,
-        TimeSignature, Touch,
+        BaseKey, Dynamic, Jump, Key, KeyAccidental, Mark, ProgressiveTempo, TimeSignature, Touch,
     },
     output::{
         dynamics::{DynamicState, DynamicTransition, DynamicTransitionKind},
@@ -210,7 +209,7 @@ impl TimelineEvaluator {
     fn handle_tempo_start(&mut self, kind: ProgressiveTempo) {
         self.tempo.transition = Some(TempoTransition {
             kind,
-            initial_value: self.params.tempo.bpm(),
+            initial_value: self.params.tempo,
         })
     }
 
@@ -230,11 +229,11 @@ impl TimelineEvaluator {
 pub struct PlaybackParams {
     pub key: Key,
     pub time: TimeSignature,
-    pub tempo: StaticTempo,
+    pub tempo: f32,
 }
 
 impl PlaybackParams {
-    pub fn new(key: Key, time: TimeSignature, tempo: StaticTempo) -> Self {
+    pub fn new(key: Key, time: TimeSignature, tempo: f32) -> Self {
         Self { key, time, tempo }
     }
 
@@ -245,7 +244,7 @@ impl PlaybackParams {
                 accidental: KeyAccidental::Neutral,
             },
             time: TimeSignature { top: 4, bottom: 4 },
-            tempo: StaticTempo::Moderato,
+            tempo: 100.0,
         }
     }
 }

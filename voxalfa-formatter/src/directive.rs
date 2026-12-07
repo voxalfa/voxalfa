@@ -1,11 +1,17 @@
-pub const STYLE_DIRECTIVES: &[&str] = &["@page", "@header", "@system", "@style", "@header-row"];
+pub const STYLE_DIRECTIVES: &[&str] = &[
+    "@page",
+    "@header",
+    "@system",
+    "@style",
+    "@tempo",
+    "@header-row",
+];
 
 pub fn format_directive(input: &str) -> Option<String> {
     let input = input.trim();
     let rest = input.strip_prefix(";;")?.trim_start();
     let rest = rest.strip_prefix('@')?;
     let name_end = rest.find(char::is_whitespace).unwrap_or(rest.len());
-
     let name = &rest[..name_end];
 
     if name.is_empty() {

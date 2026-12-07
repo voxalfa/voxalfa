@@ -84,8 +84,8 @@ pub const INITIAL_PARAMS: &[ParamSpec] = &[
     },
     ParamSpec {
         name: "tempo",
-        type_str: "tempo | integer",
-        snippet: "tempo={${1:allegro}}",
+        type_str: "number",
+        snippet: "tempo={${1:100}}",
         doc: "Sets initial playback tempo as a named mark or BPM.",
     },
     ParamSpec {
@@ -105,8 +105,8 @@ pub const SECTION_PARAMS: &[ParamSpec] = &[
     },
     ParamSpec {
         name: "tempo",
-        type_str: "tempo | integer",
-        snippet: "tempo={${1:allegro}}",
+        type_str: "tempo | number",
+        snippet: "tempo={${1:100}}",
         doc: "Changes section-level playback tempo.",
     },
     ParamSpec {

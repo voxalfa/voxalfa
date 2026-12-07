@@ -7,8 +7,8 @@ use crate::{
         symbols::{Primitive, ScopeId, ScopeKind, SymbolKind, SymbolRef, Value},
     },
     data_types::{
-        Barline, Dynamic, ExtendedTempo, Jump, Key, Mark, Meter, StaticTempo, TimeSignature,
-        TimedValue, Touch, Voice,
+        Barline, Dynamic, ExtendedTempo, Jump, Key, Mark, Meter, TimeSignature, TimedValue, Touch,
+        Voice,
     },
     diagnostics::types::DiagnosticKind,
     ts_utils::{node_types, primitives::ToPrimitve},
@@ -310,10 +310,6 @@ impl ParseBuiltin for Jump {
 
 impl ParseBuiltin for Mark {
     const KIND: Primitive = Primitive::Mark;
-}
-
-impl ParseBuiltin for StaticTempo {
-    const KIND: Primitive = Primitive::Tempo;
 }
 
 impl ParseBuiltin for ExtendedTempo {

@@ -83,7 +83,7 @@ pub enum DiagnosticKind {
     UnmatchedTimestamp,
     #[error("unknown compiler directive '@{0}'")]
     UnknownDirective(String),
-    #[error("invalid value for directive '@{0}': {1}")]
+    #[error("invalid '@{0}' directive: {1}")]
     InvalidDirective(String, String),
     #[error("wildcard and numbered lyrics cannot be mixed")]
     MixedVerseWildcard(Range),

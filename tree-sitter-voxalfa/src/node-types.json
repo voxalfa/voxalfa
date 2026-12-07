@@ -908,6 +908,10 @@
     "named": false
   },
   {
+    "type": "tempo",
+    "named": false
+  },
+  {
     "type": "true",
     "named": false
   },

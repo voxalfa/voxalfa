@@ -1,4 +1,4 @@
-use voxalfa_core::ast::directives::{Row, TemplateField};
+use voxalfa_core::ast::directives::{Row, Template, TemplateField, TemplatePart};
 
 use crate::{
     fonts::Fonts,
@@ -19,7 +19,7 @@ impl RowContext for HeaderContext<'_> {
 
 pub fn layout_header(header: &HeaderView, fonts: &Fonts, options: &RenderOptions) -> RowLayout {
     let rows = if header.rows.is_empty() {
-        default_rows(header.is_bpm)
+        default_rows(header, options)
     } else {
         header.rows.clone()
     };
@@ -34,8 +34,8 @@ pub fn layout_header(header: &HeaderView, fonts: &Fonts, options: &RenderOptions
     layout_rows(row_collection, fonts, options)
 }
 
-fn default_rows(is_bpm: bool) -> Vec<Row> {
-    let tempo = if is_bpm { "bpm-label" } else { "tempo-label" };
+fn default_rows(header: &HeaderView, options: &RenderOptions) -> Vec<Row> {
+    let (tempo_style, tempo_template) = resolve_tempo_template(header, options);
 
     vec![
         Row {
@@ -64,9 +64,31 @@ fn default_rows(is_bpm: bool) -> Vec<Row> {
             left: Some(cell_parts(&[
                 (field(TemplateField::Key), "key-text"),
                 (field(TemplateField::Time), "time-text"),
-                (field(TemplateField::Tempo), tempo),
+                (tempo_template, &tempo_style),
             ])),
             ..Default::default()
         },
     ]
+}
+
+fn resolve_tempo_template(header: &HeaderView, options: &RenderOptions) -> (String, Template) {
+    let tempo_alias = options
+        .tempo_aliases
+        .iter()
+        .find(|t| header.bpm == Some(t.value));
+
+    match tempo_alias {
+        Some(alias) => (
+            alias.style.clone().unwrap_or("tempo-label".to_string()),
+            Template::new(vec![TemplatePart::Text(alias.display.clone())]),
+        ),
+        None => (
+            "bpm-label".to_string(),
+            Template::new(vec![
+                TemplatePart::Text("M. ".to_string()),
+                TemplatePart::Field(TemplateField::Bpm),
+                TemplatePart::Text(".".to_string()),
+            ]),
+        ),
+    }
 }

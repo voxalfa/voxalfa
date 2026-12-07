@@ -3,7 +3,7 @@ use tree_sitter::Node;
 use crate::{
     ast::{parser::Parser, symbols::ScopeId},
     diagnostics::types::DiagnosticKind,
-    ts_utils::{node_types, parsing::ParseNode, range::Range},
+    ts_utils::{node_types, parsing::ParseNode, range::Range, types::AssignmentData},
 };
 
 struct AssignmentContext<'a, 'b, 'c> {
@@ -310,20 +310,24 @@ pub struct SystemStyle {
     pub brace_stroke: Option<f32>,
 }
 
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct TempoStyle {
+    pub value: f32,
+    pub display: String,
+    pub style: Option<String>,
+}
+
 struct StyleAssignment<'a> {
     key: String,
     key_node: Node<'a>,
     value_node: Node<'a>,
 }
 
-pub fn parse_page_style(
-    parser: &mut Parser,
-    node: Node<'_>,
-    scope_id: ScopeId,
-    name: &str,
-) -> Option<PageStyle> {
+pub fn parse_page_style(parser: &mut Parser, data: &AssignmentData) -> Option<PageStyle> {
+    let node = data.value_node;
+
     if node.kind_id() != node_types::STYLE_ASSIGNMENTS {
-        invalid_directive(parser, node.range(), name, "expected style assignments");
+        invalid_directive(parser, node.range(), "page", "expected style assignments");
         return None;
     }
 
@@ -331,23 +335,18 @@ pub fn parse_page_style(
         margin: EdgeValues::unset(),
         ..PageStyle::default()
     };
-    let mut cursor = node.walk();
 
-    for assignment in node.named_children(&mut cursor) {
+    for assignment in node.named_children(&mut node.walk()) {
         if assignment.kind_id() != node_types::PARAMETER_ASSIGNMENT {
             continue;
         }
 
         let assignment = resolve_assignment(parser, assignment)?;
-        let mut ctx = AssignmentContext::new(parser, &assignment, name, scope_id);
+        let mut ctx = AssignmentContext::new(parser, &assignment, "page", data.scope_id);
 
         match ctx.assignment.key.as_str() {
-            "width" => {
-                style.width = Some(ctx.parse_number()?);
-            }
-            "height" => {
-                style.height = Some(ctx.parse_number()?);
-            }
+            "width" => style.width = ctx.parse_number(),
+            "height" => style.height = ctx.parse_number(),
             _ => ctx.apply_margin_modifier(&mut style.margin)?,
         }
     }
@@ -355,14 +354,11 @@ pub fn parse_page_style(
     Some(style)
 }
 
-pub fn parse_system_style(
-    parser: &mut Parser,
-    node: Node<'_>,
-    scope_id: ScopeId,
-    name: &str,
-) -> Option<SystemStyle> {
+pub fn parse_system_style(parser: &mut Parser, data: &AssignmentData) -> Option<SystemStyle> {
+    let node = data.value_node;
+
     if node.kind_id() != node_types::STYLE_ASSIGNMENTS {
-        invalid_directive(parser, node.range(), name, "expected style assignments");
+        invalid_directive(parser, node.range(), "system", "expected style assignments");
         return None;
     }
 
@@ -375,30 +371,20 @@ pub fn parse_system_style(
         ..SystemStyle::default()
     };
 
-    let mut cursor = node.walk();
-
-    for assignment in node.named_children(&mut cursor) {
+    for assignment in node.named_children(&mut node.walk()) {
         if assignment.kind_id() != node_types::PARAMETER_ASSIGNMENT {
             continue;
         }
 
         let assignment = resolve_assignment(parser, assignment)?;
-        let mut ctx = AssignmentContext::new(parser, &assignment, name, scope_id);
+        let mut ctx = AssignmentContext::new(parser, &assignment, "system", data.scope_id);
         let key = ctx.assignment.key.clone();
 
         match key.as_str() {
-            "min-column" => {
-                style.min_col = Some(ctx.parse_number()?);
-            }
-            "column-padding" => {
-                style.col_padding = Some(ctx.parse::<f32>()?);
-            }
-            "barline-stroke" => {
-                style.barline_stroke = Some(ctx.parse_number()?);
-            }
-            "brace-stroke" => {
-                style.brace_stroke = Some(ctx.parse_number()?);
-            }
+            "min-column" => style.min_col = ctx.parse_number(),
+            "column-padding" => style.col_padding = ctx.parse::<f32>(),
+            "barline-stroke" => style.barline_stroke = ctx.parse_number(),
+            "brace-stroke" => style.brace_stroke = ctx.parse_number(),
             _ => ctx.apply_box_modifier(&mut style.block.margin, &mut style.block.padding)?,
         }
     }
@@ -406,12 +392,10 @@ pub fn parse_system_style(
     Some(style)
 }
 
-pub fn parse_block_style(
-    parser: &mut Parser,
-    node: Node<'_>,
-    scope_id: ScopeId,
-    name: &str,
-) -> Option<BlockStyle> {
+pub fn parse_block_style(parser: &mut Parser, data: &AssignmentData) -> Option<BlockStyle> {
+    let name = &data.key_name;
+    let node = &data.value_node;
+
     if node.kind_id() != node_types::STYLE_ASSIGNMENTS {
         invalid_directive(parser, node.range(), name, "expected style assignments");
         return None;
@@ -422,15 +406,14 @@ pub fn parse_block_style(
         padding: EdgeValues::unset(),
         center: None,
     };
-    let mut cursor = node.walk();
 
-    for assignment in node.named_children(&mut cursor) {
+    for assignment in node.named_children(&mut node.walk()) {
         if assignment.kind_id() != node_types::PARAMETER_ASSIGNMENT {
             continue;
         }
 
         let assignment = resolve_assignment(parser, assignment)?;
-        let mut ctx = AssignmentContext::new(parser, &assignment, name, scope_id);
+        let mut ctx = AssignmentContext::new(parser, &assignment, name, data.scope_id);
         let key = ctx.assignment.key.clone();
 
         if key == "center" {
@@ -443,11 +426,9 @@ pub fn parse_block_style(
     Some(style)
 }
 
-pub fn parse_style(
-    parser: &mut Parser,
-    node: Node<'_>,
-    scope_id: ScopeId,
-) -> Option<(String, ElementStyle)> {
+pub fn parse_style(parser: &mut Parser, data: &AssignmentData) -> Option<(String, ElementStyle)> {
+    let node = data.value_node;
+
     if node.kind_id() != node_types::STYLE_ASSIGNMENTS {
         invalid_directive(parser, node.range(), "style", "expected style assignments");
         return None;
@@ -460,24 +441,24 @@ pub fn parse_style(
     };
 
     let mut name = None;
-    let mut cursor = node.walk();
 
-    for assignment in node.named_children(&mut cursor) {
+    for assignment in node.named_children(&mut node.walk()) {
         if assignment.kind_id() != node_types::PARAMETER_ASSIGNMENT {
             continue;
         }
 
         let assignment = resolve_assignment(parser, assignment)?;
-        let mut ctx = AssignmentContext::new(parser, &assignment, "style", scope_id);
+        let mut ctx = AssignmentContext::new(parser, &assignment, "style", data.scope_id);
         let key = ctx.assignment.key.clone();
 
         match key.as_str() {
-            "name" => {
-                name = ctx.parse::<String>();
-            }
-            "font-family" => {
-                style.font_family = ctx.parse::<String>();
-            }
+            "name" => name = ctx.parse(),
+            "color" => style.color = ctx.parse(),
+            "underline-stroke" => style.underline_stroke = ctx.parse_number(),
+            "underline-gap" => style.underline_gap = ctx.parse_number(),
+            "font-family" => style.font_family = ctx.parse(),
+            "font-size" => style.font_size = ctx.parse_number(),
+
             "font-style" => {
                 let value = ctx.parse::<String>()?;
 
@@ -505,18 +486,6 @@ pub fn parse_style(
                     ctx.invalid_value("invalid stretch value");
                 }
             }
-            "font-size" => {
-                style.font_size = ctx.parse_number();
-            }
-            "color" => {
-                style.color = ctx.parse::<String>();
-            }
-            "underline-stroke" => {
-                style.underline_stroke = ctx.parse_number();
-            }
-            "underline-gap" => {
-                style.underline_gap = ctx.parse_number();
-            }
             _ => ctx.apply_box_modifier(&mut style.margin, &mut style.padding)?,
         }
     }
@@ -527,6 +496,51 @@ pub fn parse_style(
         invalid_directive(parser, node.range(), "style", "missing 'name'");
         None
     }
+}
+
+pub fn parse_tempo(parser: &mut Parser, data: &AssignmentData) -> Option<TempoStyle> {
+    let node = data.value_node;
+
+    if node.kind_id() != node_types::STYLE_ASSIGNMENTS {
+        invalid_directive(parser, node.range(), "tempo", "expected tempo style fields");
+        return None;
+    }
+
+    let mut tempo = TempoStyle::default();
+    let mut value = None;
+    let mut display = None;
+
+    for assignment in node.named_children(&mut node.walk()) {
+        if assignment.kind_id() != node_types::PARAMETER_ASSIGNMENT {
+            continue;
+        }
+
+        let assignment = resolve_assignment(parser, assignment)?;
+        let mut ctx = AssignmentContext::new(parser, &assignment, "tempo", data.scope_id);
+        let key = ctx.assignment.key.clone();
+
+        match key.as_str() {
+            "value" => value = ctx.parse_number(),
+            "display" => display = ctx.parse(),
+            "style" => tempo.style = ctx.parse(),
+            _ => ctx.invalid_key(),
+        }
+    }
+
+    if let Some(value) = value {
+        if let Some(display) = display {
+            tempo.value = value;
+            tempo.display = display;
+
+            return Some(tempo);
+        } else {
+            invalid_directive(parser, data.value_range, "tempo", "missing 'display' field");
+        }
+    } else {
+        invalid_directive(parser, data.value_range, "tempo", "missing 'value' field");
+    }
+
+    None
 }
 
 fn resolve_assignment<'a>(parser: &mut Parser, node: Node<'a>) -> Option<StyleAssignment<'a>> {

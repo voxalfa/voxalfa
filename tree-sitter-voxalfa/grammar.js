@@ -246,6 +246,7 @@ export default grammar({
         "header",
         "system",
         "footer",
+        "tempo",
         "style",
         "header-row",
         "footer-row"

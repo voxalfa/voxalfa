@@ -222,7 +222,7 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
                     .map(move |marker| SystemMarker {
                         pulse,
                         unit: marker.unit,
-                        kind: marker.kind,
+                        kind: marker.kind.clone(),
                         glyph: marker.glyph.clone(),
                         voice: marker.voice,
                     })

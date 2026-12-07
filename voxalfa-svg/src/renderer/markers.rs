@@ -55,16 +55,19 @@ fn touch_width(glyph: &MarkerGlyph, fonts: &Fonts) -> f32 {
     }
 }
 
-fn marker_font(kind: MarkerKind, fonts: &Fonts) -> &FontMetrics {
+fn marker_font<'a>(kind: &MarkerKind, fonts: &'a Fonts) -> &'a FontMetrics {
     match kind {
         MarkerKind::Key => &fonts.label.key,
         MarkerKind::Jump => &fonts.label.jump,
-        MarkerKind::Tempo => &fonts.label.tempo,
-        MarkerKind::Bpm => &fonts.label.bpm,
         MarkerKind::TimeSignature => &fonts.label.time,
         MarkerKind::Touch => &fonts.touch,
         MarkerKind::Mark => &fonts.label.mark,
         MarkerKind::Dynamic => &fonts.label.dynamic,
+        MarkerKind::Bpm => &fonts.label.bpm,
+        MarkerKind::Tempo { style } => style
+            .as_ref()
+            .and_then(|s| fonts.custom.get(s.as_str()))
+            .unwrap_or(&fonts.label.tempo),
     }
 }
 
@@ -82,15 +85,16 @@ fn spread_markers(markers: &mut [PlacedMarker], gap: f32) {
     }
 }
 
-fn marker_style(kind: MarkerKind, options: &RenderOptions) -> Option<&ElementStyle> {
+fn marker_style<'a>(kind: &MarkerKind, options: &'a RenderOptions) -> Option<&'a ElementStyle> {
     match kind {
         MarkerKind::Key => Some(&options.elements.key_label),
         MarkerKind::Jump => Some(&options.elements.jump),
-        MarkerKind::Tempo => Some(&options.elements.tempo),
-        MarkerKind::Bpm => Some(&options.elements.bpm),
         MarkerKind::Mark => Some(&options.elements.mark),
         MarkerKind::Dynamic => Some(&options.elements.dynamic),
         MarkerKind::TimeSignature => Some(&options.elements.time_label),
+        MarkerKind::Bpm => Some(&options.elements.bpm),
+        MarkerKind::Tempo { style: Some(style) } => options.elements.custom.get(style.as_str()),
+        MarkerKind::Tempo { .. } => Some(&options.elements.tempo),
         MarkerKind::Touch => None,
     }
 }
@@ -100,7 +104,7 @@ fn place_marker(
     geometry: &SystemGeometry,
     marker: &SystemMarker,
 ) -> PlacedMarker {
-    let font = marker_font(marker.kind, ctx.fonts);
+    let font = marker_font(&marker.kind, ctx.fonts);
 
     let width = match &marker.glyph {
         MarkerGlyph::Text(text) => font.width(text),
@@ -110,7 +114,7 @@ fn place_marker(
 
     let underline = match &marker.glyph {
         MarkerGlyph::Text(text) => {
-            marker_style(marker.kind, ctx.options).and_then(|style| font.underline(style, text))
+            marker_style(&marker.kind, ctx.options).and_then(|style| font.underline(style, text))
         }
         _ => None,
     };
@@ -129,24 +133,24 @@ fn place_marker(
 
     let anchor = match marker.kind {
         MarkerKind::TimeSignature => TextAnchor::Middle,
-        MarkerKind::Key | MarkerKind::Tempo | MarkerKind::Bpm => TextAnchor::Start,
+        MarkerKind::Key | MarkerKind::Tempo { .. } | MarkerKind::Bpm => TextAnchor::Start,
         MarkerKind::Dynamic | MarkerKind::Touch => TextAnchor::Middle,
         MarkerKind::Jump => TextAnchor::End,
         MarkerKind::Mark if marker.unit >= 0.5 => TextAnchor::End,
         MarkerKind::Mark => TextAnchor::Middle,
     };
 
-    let x = marker_style(marker.kind, ctx.options)
+    let x = marker_style(&marker.kind, ctx.options)
         .map(|style| anchor.align_x(x, style))
         .unwrap_or(x);
 
     PlacedMarker {
-        kind: marker.kind,
+        x,
+        y: 0.0,
+        kind: marker.kind.clone(),
         glyph: marker.glyph.clone(),
         width,
         underline,
-        x,
-        y: 0.0,
         anchor,
         pulse: marker.pulse,
         unit: marker.unit,
@@ -173,7 +177,7 @@ fn stack_markers(ctx: &LayoutContext, mut markers: Vec<PlacedMarker>) -> MarkerL
 
     for index in order {
         let marker = &mut markers[index];
-        let font = marker_font(marker.kind, ctx.fonts);
+        let font = marker_font(&marker.kind, ctx.fonts);
         let gap = font.size() * MARKER_BOTTOM_GAP;
         let mut rect = marker.rect(ctx.fonts);
 
@@ -232,7 +236,7 @@ fn spread_rows(ctx: &LayoutContext, markers: &mut [PlacedMarker]) {
 
         let gap = markers[start..end]
             .iter()
-            .map(|marker| marker_font(marker.kind, ctx.fonts).size())
+            .map(|marker| marker_font(&marker.kind, ctx.fonts).size())
             .fold(0.0, f32::max)
             * MARKER_HORIZONTAL_GAP;
 
@@ -270,7 +274,7 @@ impl PlacedMarker {
     }
 
     pub fn vertical_bounds(&self, fonts: &Fonts) -> (f32, f32) {
-        let font = marker_font(self.kind, fonts);
+        let font = marker_font(&self.kind, fonts);
         (self.y - font.ascent(), self.y + font.descent())
     }
 

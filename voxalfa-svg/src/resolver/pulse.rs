@@ -311,7 +311,11 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                 text,
                 width: lyric.width,
                 right_align: lyric.right_align,
-                underlines: self.underlines.get(&column.sid).cloned().unwrap_or_default(),
+                underlines: self
+                    .underlines
+                    .get(&column.sid)
+                    .cloned()
+                    .unwrap_or_default(),
             });
         }
 
@@ -393,12 +397,18 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                 let index = if timed.implicit { 0.0 } else { timed.start };
 
                 if let Some(index) = context.resolve_index(index, false) {
+                    let tempo_styles = &self.data.header.directives.tempo;
+
                     let (kind, label) = match tempo {
                         ExtendedTempo::Progressive(_) => continue,
-                        ExtendedTempo::Static(StaticTempo::Custom(t)) => {
-                            (MarkerKind::Bpm, format!("M. {t}."))
+                        ExtendedTempo::Static(bpm) => {
+                            if let Some(alias) = tempo_styles.iter().find(|t| t.value == *bpm) {
+                                let style = alias.style.clone();
+                                (MarkerKind::Tempo { style }, alias.display.clone())
+                            } else {
+                                (MarkerKind::Bpm, format!("M. {bpm}."))
+                            }
                         }
-                        ExtendedTempo::Static(_) => (MarkerKind::Tempo, format!("{tempo}.")),
                     };
 
                     self.pending_markers.push((

@@ -2,8 +2,7 @@ use std::collections::HashMap;
 
 use crate::{
     data_types::{
-        Barline, Dynamic, ExtendedTempo, Jump, Key, Mark, ProgressiveTempo, StaticTempo,
-        TimeSignature, Touch,
+        Barline, Dynamic, ExtendedTempo, Jump, Key, Mark, ProgressiveTempo, TimeSignature, Touch,
     },
     validation::event::EventBuffer,
 };
@@ -194,7 +193,7 @@ pub enum EventKind {
     Dynamic(Dynamic),
     Key(Key),
     TimeSignature(TimeSignature),
-    Tempo(StaticTempo),
+    Tempo(f32),
     ProgressiveTempo(ProgressiveTempo),
     Jump(JumpEvent),
     Mark(Mark),
@@ -252,7 +251,7 @@ impl ToEventKind for Key {
     }
 }
 
-impl ToEventKind for StaticTempo {
+impl ToEventKind for f32 {
     fn to_event_kind(&self) -> EventKind {
         EventKind::Tempo(*self)
     }

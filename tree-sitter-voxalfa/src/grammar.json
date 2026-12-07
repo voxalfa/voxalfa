@@ -1168,6 +1168,10 @@
         },
         {
           "type": "STRING",
+          "value": "tempo"
+        },
+        {
+          "type": "STRING",
           "value": "style"
         },
         {

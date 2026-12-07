@@ -3,13 +3,16 @@ mod style;
 mod template;
 
 pub use row::{Row, RowCell, parse_row};
-pub use style::{BlockStyle, EdgeValues, ElementStyle, FontStretch, PageStyle, SystemStyle};
+pub use style::{
+    BlockStyle, EdgeValues, ElementStyle, FontStretch, PageStyle, SystemStyle, TempoStyle,
+};
 pub use template::{Template, TemplateField, TemplatePart};
 
 use std::collections::BTreeMap;
 
 use crate::{
     ast::{
+        directives::style::parse_tempo,
         parser::Parser,
         symbols::{Field, FieldAssign, SymbolKind, SymbolRef},
     },
@@ -57,6 +60,7 @@ pub struct HeaderDirective {
     pub header: Field<BlockStyle>,
     pub system: Field<SystemStyle>,
     pub footer: Field<BlockStyle>,
+    pub tempo: Vec<TempoStyle>,
     pub rows: Vec<Row>,
     pub footer_rows: Vec<Row>,
     pub elements: BTreeMap<String, SymbolRef<ElementStyle>>,
@@ -71,6 +75,7 @@ impl FieldAssign for HeaderDirective {
             "system" => self.assign_system(data, context),
             "footer" => self.assign_block(data, context, BlockTarget::Footer),
             "style" => self.assign_style(data, context),
+            "tempo" => self.assign_tempo(data, context),
             "header-row" if let Some(row) = parse_row(context, &data, "header-row") => {
                 self.rows.push(row);
             }
@@ -89,7 +94,7 @@ impl FieldAssign for HeaderDirective {
 
 impl HeaderDirective {
     fn assign_page(&mut self, data: AssignmentData, context: &mut Parser) {
-        let parsed = parse_page_style(context, data.value_node, data.scope_id, "page");
+        let parsed = parse_page_style(context, &data);
 
         if let Some(style) = parsed {
             let sid = context
@@ -101,7 +106,7 @@ impl HeaderDirective {
     }
 
     fn assign_system(&mut self, data: AssignmentData, context: &mut Parser) {
-        let parsed = parse_system_style(context, data.value_node, data.scope_id, "system");
+        let parsed = parse_system_style(context, &data);
 
         if let Some(style) = parsed {
             let sid = context
@@ -113,7 +118,7 @@ impl HeaderDirective {
     }
 
     fn assign_block(&mut self, data: AssignmentData, context: &mut Parser, target: BlockTarget) {
-        let parsed = parse_block_style(context, data.value_node, data.scope_id, &data.key_name);
+        let parsed = parse_block_style(context, &data);
 
         if let Some(style) = parsed {
             let sid = context
@@ -129,7 +134,7 @@ impl HeaderDirective {
     }
 
     fn assign_style(&mut self, data: AssignmentData, context: &mut Parser) {
-        let parsed = parse_style(context, data.value_node, data.scope_id);
+        let parsed = parse_style(context, &data);
 
         if let Some((name, style)) = parsed {
             let sid = context
@@ -137,6 +142,14 @@ impl HeaderDirective {
                 .add_symbol(SymbolKind::Token, data.value_range, data.scope_id);
 
             self.elements.insert(name, SymbolRef { sid, value: style });
+        }
+    }
+
+    fn assign_tempo(&mut self, data: AssignmentData, context: &mut Parser) {
+        let parsed = parse_tempo(context, &data);
+
+        if let Some(tempo) = parsed {
+            self.tempo.push(tempo);
         }
     }
 }

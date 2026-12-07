@@ -26,6 +26,7 @@ pub trait RowContext {
             TemplateField::Arranger => header.arrangers.join(", "),
             TemplateField::Key => format_key(header),
             TemplateField::Time => header.time.clone().unwrap_or_default(),
+            TemplateField::Bpm => header.bpm.map(|t| t.to_string()).unwrap_or_default(),
             TemplateField::Tempo => header.tempo.clone().unwrap_or_default(),
             TemplateField::Meter => header.meter.clone().unwrap_or_default(),
             TemplateField::Language => header.language.clone().unwrap_or_default(),
@@ -588,9 +589,7 @@ pub struct RowLayout {
 }
 
 pub fn field(field: TemplateField) -> Template {
-    Template {
-        parts: vec![TemplatePart::Field(field)],
-    }
+    Template::new(vec![TemplatePart::Field(field)])
 }
 
 pub fn cell_parts(parts: &[(Template, &str)]) -> RowCell {

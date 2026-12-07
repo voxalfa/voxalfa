@@ -17,13 +17,13 @@ expression: output_str
 [1] do re mi fa
 
 === DIAGNOSTICS ===
-error[E034]: invalid value for directive '@style': invalid font style
+error[E034]: invalid '@style' directive: invalid font style
   ┌─ invalid_directive_value_error.vfa:2:42
   │
 2 │ ;; @style name="note-text" | font-style={"invalid"} | font-size={0}
   │                                          ^^^^^^^^^
 
-error[E034]: invalid value for directive '@style': value must be non-zero
+error[E034]: invalid '@style' directive: value must be non-zero
   ┌─ invalid_directive_value_error.vfa:2:66
   │
 2 │ ;; @style name="note-text" | font-style={"invalid"} | font-size={0}

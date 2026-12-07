@@ -8,6 +8,7 @@ pub enum TemplateField {
     Arranger,
     Key,
     Time,
+    Bpm,
     Tempo,
     Meter,
     Language,
@@ -24,6 +25,7 @@ impl TemplateField {
             "arranger" => Some(Self::Arranger),
             "key" => Some(Self::Key),
             "time" => Some(Self::Time),
+            "bpm" => Some(Self::Bpm),
             "tempo" => Some(Self::Tempo),
             "meter" => Some(Self::Meter),
             "language" => Some(Self::Language),
@@ -34,18 +36,22 @@ impl TemplateField {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum TemplatePart {
     Text(String),
     Field(TemplateField),
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Template {
     pub parts: Vec<TemplatePart>,
 }
 
 impl Template {
+    pub fn new(parts: Vec<TemplatePart>) -> Self {
+        Self { parts }
+    }
+
     pub fn parse(source: &str) -> Result<Self, TemplateError> {
         let mut parts = Vec::new();
         let mut text = String::new();

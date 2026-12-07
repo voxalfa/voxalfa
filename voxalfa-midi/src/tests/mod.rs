@@ -23,7 +23,7 @@ fn test_timed_tempo() {
 
 ---
 
-[$] tempo={90:2, allegro:4}
+[$] tempo={90:2, 130:4}
 
 [A] |d :r !m :f |s :l !t :d+1 ||"#;
 

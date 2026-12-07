@@ -4,8 +4,8 @@ use crate::{
         symbols::{Field, FieldAssign},
     },
     data_types::{
-        Barline, Dynamic, ExtendedTempo, Jump, Key, List, Mark, StaticTempo, TimeSignature,
-        TimedList, Touch, Voice,
+        Barline, Dynamic, ExtendedTempo, Jump, Key, List, Mark, TimeSignature, TimedList, Touch,
+        Voice,
     },
     diagnostics::types::DiagnosticKind,
     ts_utils::{range::RangeUtil, types::AssignmentData},
@@ -15,7 +15,7 @@ use crate::{
 pub struct InitialParams {
     pub key: Field<Key>,
     pub time: Field<TimeSignature>,
-    pub tempo: Field<StaticTempo>,
+    pub tempo: Field<f32>,
     pub voices: Field<List<Voice>>,
 }
 

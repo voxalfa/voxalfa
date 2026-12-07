@@ -3,10 +3,7 @@ mod label;
 mod pulse;
 mod system;
 
-use voxalfa_core::{
-    data_types::StaticTempo,
-    output::{FinalOutput, lyrics::LyricsBuilder},
-};
+use voxalfa_core::output::{FinalOutput, lyrics::LyricsBuilder};
 
 use crate::{
     error::{Error, Result},
@@ -26,7 +23,7 @@ pub fn resolve<'a>(
     options: &RenderOptions,
     content_width: f32,
 ) -> Result<ResolvedScore<'a>> {
-    let header = build_header(data);
+    let header = build_header(data, options);
 
     let default_time = data
         .header
@@ -72,7 +69,7 @@ pub fn resolve<'a>(
     })
 }
 
-fn build_header(data: &FinalOutput) -> HeaderView {
+fn build_header(data: &FinalOutput, options: &RenderOptions) -> HeaderView {
     let title = data.header.get_metadata(|m| &m.title).cloned();
     let description = data.header.get_metadata(|m| &m.description).cloned();
     let language = data.header.get_metadata(|m| &m.language).cloned();
@@ -91,21 +88,17 @@ fn build_header(data: &FinalOutput) -> HeaderView {
         .get_params(|p| &p.time)
         .map(|time| format!("{}/{}", time.top, time.bottom));
 
-    let tempo_param = data.header.get_params(|p| &p.tempo);
-    let is_bpm = tempo_param.is_some_and(|tempo| matches!(tempo, StaticTempo::Custom(_)));
-
-    let tempo = tempo_param.map(|tempo| {
-        if matches!(tempo, StaticTempo::Custom(_)) {
-            format!("M. {tempo}.")
-        } else {
-            format!("{tempo}.")
-        }
-    });
-
     let meter = data
         .header
         .get_metadata(|m| &m.meter)
         .map(|meter| meter.to_string());
+
+    let bpm = data.header.get_params(|p| &p.tempo).copied();
+
+    let tempo = bpm
+        .and_then(|b| options.tempo_aliases.iter().find(|t| t.value == b))
+        .map(|t| t.display.clone())
+        .or(bpm.map(|b| b.to_string()));
 
     HeaderView {
         title,
@@ -116,8 +109,8 @@ fn build_header(data: &FinalOutput) -> HeaderView {
         description,
         key,
         time,
+        bpm,
         tempo,
-        is_bpm,
         meter,
         rows: data.header.directives.rows.clone(),
     }

@@ -116,7 +116,7 @@ impl<'a> SystemRender<'a> {
                         x,
                         y: baseline,
                         text: text.as_str(),
-                        class: marker_class(marker.kind),
+                        class: marker_class(&marker.kind),
                         anchor: marker.anchor.as_str(),
                         underline: marker.underline,
                         data_note: None,
@@ -615,15 +615,16 @@ fn find_voice<'a>(pulse: &SystemPulse<'a>, voice: VoiceInstance) -> Option<&'a P
     })
 }
 
-fn marker_class(marker: MarkerKind) -> &'static str {
+fn marker_class(marker: &MarkerKind) -> &str {
     match marker {
         MarkerKind::Dynamic => "dynamic-label",
         MarkerKind::Jump => "jump-label",
         MarkerKind::Key => "key-label",
-        MarkerKind::Tempo => "tempo-label",
-        MarkerKind::Bpm => "bpm-label",
         MarkerKind::Mark => "mark-label",
         MarkerKind::TimeSignature => "time-label",
         MarkerKind::Touch => "marker",
+        MarkerKind::Bpm => "bpm-label",
+        MarkerKind::Tempo { style: Some(style) } => style,
+        MarkerKind::Tempo { .. } => "tempo-label",
     }
 }

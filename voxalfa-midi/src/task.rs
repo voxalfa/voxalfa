@@ -279,7 +279,7 @@ impl ConverterTask {
 
     fn emit_progressive_tempo(&mut self, transition: TempoTransition) {
         let start_delta = self.tempo_start_delta.take().unwrap_or_default();
-        let start_bpm = transition.initial_value as f32;
+        let start_bpm = transition.initial_value;
         let target_bpm = start_bpm * transition.kind.ratio();
 
         let start_tick = self.meta_ticks + start_delta;
@@ -292,7 +292,7 @@ impl ConverterTask {
             let current_bpm = start_bpm + (target_bpm - start_bpm) * progress;
             let current_target_tick = start_tick + (duration * i) / steps;
 
-            let uspq = self.bpm_to_uspq(current_bpm.round() as u16);
+            let uspq = self.bpm_to_uspq(current_bpm);
             let delta = current_target_tick - self.meta_ticks;
 
             self.meta_track.push(TrackEvent {
@@ -340,7 +340,7 @@ impl ConverterTask {
     }
 
     fn update_tempo(&mut self) {
-        let bpm = self.context.params.tempo.bpm();
+        let bpm = self.context.params.tempo;
         let tempo = self.bpm_to_uspq(bpm);
 
         self.push_meta_message(MetaMessage::Tempo(tempo));
@@ -417,7 +417,7 @@ impl ConverterTask {
         }
     }
 
-    fn bpm_to_uspq(&self, bpm: u16) -> u24 {
+    fn bpm_to_uspq(&self, bpm: f32) -> u24 {
         let us_per_quarter = (60_000_000.0 / bpm as f64).round() as u32;
         u24::from(us_per_quarter & 0x00FF_FFFF)
     }

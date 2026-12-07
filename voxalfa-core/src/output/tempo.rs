@@ -9,5 +9,5 @@ pub struct TempoState {
 #[derive(Debug)]
 pub struct TempoTransition {
     pub kind: ProgressiveTempo,
-    pub initial_value: u16,
+    pub initial_value: f32,
 }

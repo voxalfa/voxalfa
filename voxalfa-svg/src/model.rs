@@ -24,8 +24,8 @@ pub struct HeaderView {
     pub description: Option<String>,
     pub key: Option<String>,
     pub time: Option<String>,
+    pub bpm: Option<f32>,
     pub tempo: Option<String>,
-    pub is_bpm: bool,
     pub meter: Option<String>,
     pub rows: Vec<Row>,
 }
@@ -55,11 +55,11 @@ pub struct FlatMarker {
     pub voice: Option<VoiceInstance>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum MarkerKind {
     TimeSignature,
     Key,
-    Tempo,
+    Tempo { style: Option<String> },
     Bpm,
     Dynamic,
     Touch,
@@ -68,12 +68,12 @@ pub enum MarkerKind {
 }
 
 impl MarkerKind {
-    pub fn rank(self) -> usize {
+    pub fn rank(&self) -> usize {
         match self {
             Self::Touch => 0,
             Self::Dynamic => 1,
             Self::Mark | Self::Jump => 2,
-            Self::TimeSignature | Self::Key | Self::Tempo | Self::Bpm => 3,
+            Self::TimeSignature | Self::Key | Self::Tempo { .. } | Self::Bpm => 3,
         }
     }
 }
@@ -125,7 +125,7 @@ pub struct System<'a> {
     pub pulse_offset: usize,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum SpanKind {
     Cresc,
     Decresc,

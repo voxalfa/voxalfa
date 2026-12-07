@@ -304,7 +304,7 @@ fn resolve_span_collisions(
             let marker_hit = marker_obstacles.iter().find(|(marker, obstacle)| {
                 marker.pulse != endpoint.start
                     && marker.pulse != endpoint.end
-                    && collides_with_marker(&rect, obstacle, span.kind, marker.kind, gap)
+                    && collides_with_marker(&rect, obstacle, span.kind, &marker.kind, gap)
             });
 
             let span_hit = span_obstacles
@@ -329,7 +329,7 @@ fn collides_with_marker(
     span: &Rect,
     marker: &Rect,
     span_kind: SpanKind,
-    marker_kind: MarkerKind,
+    marker_kind: &MarkerKind,
     gap: f32,
 ) -> bool {
     if !span.horizontal_intersects(marker) {

@@ -7,7 +7,9 @@ mod types;
 use quick_xml::se::to_string_with_root;
 use voxalfa_core::{
     ast::symbols::SymbolRef,
-    output::{FinalOutput, lyrics::LyricsBuilder, metrics::DummyMeasurer},
+    output::{
+        FinalOutput, evaluator::PlaybackParams, lyrics::LyricsBuilder, metrics::DummyMeasurer,
+    },
 };
 
 use crate::{
@@ -34,6 +36,7 @@ impl<'a> Converter<'a> {
 
     pub fn convert(self) -> Result<String> {
         let params = &self.source.header.params;
+        let tempo_styles = &self.source.header.directives.tempo;
 
         let key = *self.extract_field("key", params.key.as_ref())?;
         let time = *self.extract_field("time", params.time.as_ref())?;
@@ -41,7 +44,8 @@ impl<'a> Converter<'a> {
         let voices = self.extract_field("voice", params.voices.as_ref())?;
 
         let lyrics_builder = LyricsBuilder::new(DummyMeasurer {});
-        let builder_output = lyrics_builder.build_map::<LyricFormatter>(self.source, 0);
+        let builder_out = lyrics_builder.build_map::<LyricFormatter>(self.source, 0);
+        let lyrics_map = &builder_out.lyrics_map;
 
         let mut score = ScorePartwise {
             credit: self.build_credits(),
@@ -54,8 +58,9 @@ impl<'a> Converter<'a> {
                 part_name: voice.value.to_string(),
             });
 
+            let params = PlaybackParams::new(key, time, tempo);
             let voice_line = self.source.build_voice_line(voice_id);
-            let task = MeasureTask::new(voice.value, key, time, tempo, &builder_output.lyrics_map);
+            let task = MeasureTask::new(voice.value, params, lyrics_map, tempo_styles);
             let measures = task.process(voice_line);
 
             score.part.push(Part {

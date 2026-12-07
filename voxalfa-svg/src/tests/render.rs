@@ -169,6 +169,8 @@ fn test_custom_header_rows() {
 ;; @header-row left={"Author: ", "{{author}}"} | left-style={"header-text", "author-text"} | right={"Music: ", "{{composer}}"} | right-style={"header-text", "composer-text"}
 ;; @header-row left={"{{key}}", "{{time}}", "{{tempo}}"} | left-style={"key-text", "time-text", "tempo-label"}
 
+;; @tempo value={130} | display="allegro."
+
 [#] title="Custom header"
 [#] author={"Alice"}
 [#] composer={"Bob"}
@@ -176,7 +178,7 @@ fn test_custom_header_rows() {
 [#] meter={4,4}
 [#] verses={1}
 
-[$] key={C} | time={4,4} | tempo={allegro} | voices={S}
+[$] key={C} | time={4,4} | tempo={130} | voices={S}
 
 ---
 
@@ -377,7 +379,9 @@ fn test_header_tempo() {
 [#] title="Header tempo"
 [#] verses={1}
 
-[$] key={C} | time={4,4} | tempo={allegro} | voices={S}
+[$] key={C} | time={4,4} | tempo={130} | voices={S}
+
+;; @tempo value={130} | display="allegro."
 
 ---
 
@@ -596,13 +600,15 @@ fn test_key_tempo_dynamics() {
 
 [$] key={C} | time={4,4} | tempo={100} | voices={S}
 
+;; @tempo value={130} | display="allegro."
+
 ---
 
 [S] |d :r !m :f ||
 
 --
 
-[$] key={D} | tempo={allegro}
+[$] key={D} | tempo={130}
 [$] dynamics={p:0, mf:2, cresc:1..2}
 
 [S] |d :r !m :f ||
