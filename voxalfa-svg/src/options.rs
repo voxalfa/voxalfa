@@ -23,8 +23,7 @@ impl PageSize {
 #[derive(Debug, Clone)]
 pub struct SystemLayout {
     pub block: BlockStyle,
-    pub min_col_width: f32,
-    pub col_padding: f32,
+    pub pulse_padding: f32,
     pub barline_stroke: f32,
     pub brace_stroke: f32,
 }
@@ -63,8 +62,7 @@ fn default_system_layout() -> SystemLayout {
             padding: EdgeValues::default(),
             center: None,
         },
-        min_col_width: DEFAULT_MIN_COL_WIDTH,
-        col_padding: DEFAULT_COL_PADDING,
+        pulse_padding: DEFAULT_PULSE_PADDING,
         barline_stroke: DEFAULT_BARLINE_STROKE,
         brace_stroke: DEFAULT_BRACE_STROKE,
     }
@@ -164,12 +162,8 @@ impl RenderOptions {
             self.system_layout.block.margin.merge(&value.block.margin);
             self.system_layout.block.padding.merge(&value.block.padding);
 
-            if let Some(min_col) = value.min_col {
-                self.system_layout.min_col_width = min_col;
-            }
-
-            if let Some(col_padding) = value.col_padding {
-                self.system_layout.col_padding = col_padding;
+            if let Some(pulse_padding) = value.pulse_padding {
+                self.system_layout.pulse_padding = pulse_padding;
             }
 
             if let Some(barline_stroke) = value.barline_stroke {

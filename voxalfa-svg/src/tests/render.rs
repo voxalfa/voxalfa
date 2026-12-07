@@ -232,7 +232,7 @@ fn test_style_merges_with_defaults() {
 fn test_system_columns() {
     let output = analyze(
         r#"
-;; @system margin-bottom={10} | min-column={20} | column-padding={4}
+;; @system margin-bottom={10} | pulse-padding={4}
 
 [#] title="System columns"
 [#] verses={1}
@@ -250,8 +250,7 @@ fn test_system_columns() {
     options.apply_directives(&output.header.directives);
 
     assert_eq!(options.system_layout.block.margin.bottom, 10.0);
-    assert_eq!(options.system_layout.min_col_width, 20.0);
-    assert_eq!(options.system_layout.col_padding, 4.0);
+    assert_eq!(options.system_layout.pulse_padding, 4.0);
 }
 
 #[test]

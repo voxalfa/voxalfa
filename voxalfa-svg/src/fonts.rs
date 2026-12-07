@@ -366,6 +366,15 @@ impl StringMetric for &FontMetrics {
         self.width(text)
     }
 
+    fn measure_layout(&self, text: &str, suffix: Option<char>) -> Self::Output {
+        let width = self.width(text);
+
+        match suffix {
+            Some(suffix) => width + self.width(&suffix.to_string()),
+            None => width,
+        }
+    }
+
     fn post_process() -> bool {
         true
     }

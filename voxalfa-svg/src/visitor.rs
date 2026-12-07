@@ -15,8 +15,8 @@ impl LyricVisitor for SvgVisitor {
 
     fn get_operator(operator: LyricOperatorKind) -> Option<char> {
         match operator {
-            LyricOperatorKind::Space => Some(' '),
-            LyricOperatorKind::Concat | LyricOperatorKind::Newline => None,
+            LyricOperatorKind::Concat => Some('-'),
+            LyricOperatorKind::Space | LyricOperatorKind::Newline => Some(' '),
         }
     }
 

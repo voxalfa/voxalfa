@@ -304,8 +304,7 @@ pub struct PageStyle {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SystemStyle {
     pub block: BlockStyle,
-    pub min_col: Option<f32>,
-    pub col_padding: Option<f32>,
+    pub pulse_padding: Option<f32>,
     pub barline_stroke: Option<f32>,
     pub brace_stroke: Option<f32>,
 }
@@ -381,8 +380,7 @@ pub fn parse_system_style(parser: &mut Parser, data: &AssignmentData) -> Option<
         let key = ctx.assignment.key.clone();
 
         match key.as_str() {
-            "min-column" => style.min_col = ctx.parse_number(),
-            "column-padding" => style.col_padding = ctx.parse::<f32>(),
+            "pulse-padding" => style.pulse_padding = ctx.parse::<f32>(),
             "barline-stroke" => style.barline_stroke = ctx.parse_number(),
             "brace-stroke" => style.brace_stroke = ctx.parse_number(),
             _ => ctx.apply_box_modifier(&mut style.block.margin, &mut style.block.padding)?,

@@ -8,8 +8,7 @@ pub const DEFAULT_HEADER_MARGIN_BOTTOM: f32 = 20.0;
 pub const DEFAULT_SYSTEM_MARGIN_TOP: f32 = 0.0;
 pub const DEFAULT_SYSTEM_MARGIN_BOTTOM: f32 = 10.0;
 
-pub const DEFAULT_MIN_COL_WIDTH: f32 = 14.0;
-pub const DEFAULT_COL_PADDING: f32 = 2.0;
+pub const DEFAULT_PULSE_PADDING: f32 = 2.0;
 pub const DEFAULT_BARLINE_STROKE: f32 = 1.2;
 pub const DEFAULT_BRACE_STROKE: f32 = 1.2;
 
@@ -62,7 +61,7 @@ pub const BRACE_PADDING_RIGHT: f32 = 2.0 * BRACE_HALF_WIDTH + BRACE_MARGIN;
 pub const SEGNO_SCALE: f32 = 2.5;
 pub const TOUCH_OFFSET: f32 = 1.0;
 pub const QUARTER_CELL_START: f32 = 0.75;
-pub const QUARTER_CELL_OFFSET: f32 = 0.70;
+pub const QUARTER_CELL_OFFSET: f32 = 0.75;
 
 pub const OCTAVE_GAP: f32 = 0.2;
 pub const TOP_OCTAVE_OFFSET_FACTOR: f32 = 0.45;

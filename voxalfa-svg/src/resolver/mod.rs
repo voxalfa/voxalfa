@@ -11,6 +11,7 @@ use crate::{
     locale::Locale,
     model::*,
     options::RenderOptions,
+    renderer::geometry::{lead_width, note_width},
     resolver::{label::key_label, pulse::PulseResolver, system::build_systems},
     visitor::SvgVisitor,
 };
@@ -40,26 +41,25 @@ pub fn resolve<'a>(
     let lyrics_builder = LyricsBuilder::new(&fonts.text.lyric);
     let builder_output = lyrics_builder.build_map::<SvgVisitor>(data, max_factor);
     let ref_col_width = builder_output.ref_col.width;
-    let lead_width = compute_lead_width(fonts);
+    let lead_width = lead_width(fonts);
 
     let pulse_resolver = PulseResolver::new(data, &locale, builder_output, default_time);
     let pulse_output = pulse_resolver.resolve();
 
-    let lyrics_width = max_factor as f32 * ref_col_width
-        + (max_columns) * (lead_width + options.elements.lyrics.x_space())
-        - lead_width;
+    let system = &options.system_layout;
+    let lyric_space = options.elements.lyrics.x_space();
+    let lyrics_width = max_factor as f32 * ref_col_width + lead_width + lyric_space;
 
-    let note_column = options.system_layout.min_col_width
-        + options.system_layout.col_padding
-        + lead_width
-        + options.elements.note.x_space();
+    // FIXME: calculate note column from actual pulse notes
+    let note_column = lead_width + note_width(fonts) + options.elements.note.x_space();
 
-    let pulse_width = if ref_col_width > 0.0 {
+    let pulse_content = if ref_col_width > 0.0 {
         lyrics_width
     } else {
         max_columns * note_column
     };
 
+    let pulse_width = pulse_content + system.pulse_padding;
     let systems = build_systems(pulse_output, pulse_width, content_width);
 
     Ok(ResolvedScore {
@@ -114,14 +114,4 @@ fn build_header(data: &FinalOutput, options: &RenderOptions) -> HeaderView {
         meter,
         rows: data.header.directives.rows.clone(),
     }
-}
-
-fn compute_lead_width(fonts: &Fonts) -> f32 {
-    fonts
-        .text
-        .note
-        .width(".,")
-        .max(fonts.text.note.width("!"))
-        .max(fonts.text.note.width(":"))
-        .max(4.0)
 }

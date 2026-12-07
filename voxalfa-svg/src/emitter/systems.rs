@@ -14,7 +14,7 @@ use crate::{
     renderer::{
         constants::*,
         context::LayoutContext,
-        geometry::{SystemGeometry, adjust_unit, column_unit, prolonged_leading},
+        geometry::{FLOAT_ERROR, SystemGeometry, adjust_unit, column_unit, prolonged_leading},
         systems::{SystemLayout, SystemRowKind},
         text::{division_symbol, note_text},
     },
@@ -562,9 +562,18 @@ impl<'a> SystemRender<'a> {
             let x = if token.right_align {
                 let end_width = self.geometry.usable_width(token.end_pulse);
                 let pulse_offset = self.system.pulse_offsets[token.end_pulse];
-                let end_x = pulse_offset + token.end_unit * end_width;
+                let pulse_width = self.system.pulses[token.end_pulse].pulse_width;
 
-                base + end_x - token.width
+                // use pulse width instead of usable width when at end position
+                let boundary = if token.end_unit >= 1.0 - FLOAT_ERROR {
+                    pulse_width
+                } else {
+                    token.end_unit * end_width
+                };
+
+                let end_offset = boundary - self.options.system_layout.pulse_padding;
+
+                base + pulse_offset + end_offset - token.width
             } else {
                 let start_width = self.geometry.usable_width(token.start_pulse);
                 let pulse_offset = self.system.pulse_offsets[token.start_pulse];

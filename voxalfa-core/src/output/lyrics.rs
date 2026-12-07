@@ -75,6 +75,7 @@ impl LyricVisitor for TextVisitor {
 pub struct RenderedLyric<W> {
     pub content: String,
     pub width: W,
+    pub layout_width: W,
     pub right_align: bool,
 }
 
@@ -117,8 +118,7 @@ impl<M: StringMetric> LyricsBuilder<M> {
         let tree = &output.symbols;
         let sub_sections = output.body.sections.iter().flat_map(|s| &s.items);
 
-        let mut prev_width = M::Output::default();
-        let mut pending = Vec::new();
+        let mut deferred = Vec::new();
 
         for section in sub_sections {
             let view_columns = section
@@ -134,9 +134,12 @@ impl<M: StringMetric> LyricsBuilder<M> {
 
             for line in &section.lyrics {
                 let mut cursor = 0;
+                let mut prev: Option<(M::Output, f32)> = None;
 
-                for column in &line.columns {
-                    let rendered = self.build_lyric_column::<V>(column, tree);
+                for (index, column) in line.columns.iter().enumerate() {
+                    let next_operator = line.operators.get(index).map(|op| op.value);
+                    let rendered = self.build_lyric_column::<V>(column, tree, next_operator);
+                    let real_width = rendered.layout_width;
                     let span = column.span.max(1);
 
                     let ratio = view_columns[cursor..cursor + span]
@@ -144,7 +147,7 @@ impl<M: StringMetric> LyricsBuilder<M> {
                         .map(|(_, d, f)| *d as f32 * max_factor as f32 / *f as f32)
                         .sum::<f32>();
 
-                    let width = M::Output::get_average_width(rendered.width, ratio);
+                    let width = M::Output::get_average_width(real_width, ratio);
                     let (col_id, _, factor) = view_columns[cursor];
                     let exact_match = span == 1 && factor == max_factor;
 
@@ -155,32 +158,39 @@ impl<M: StringMetric> LyricsBuilder<M> {
                         self.ref_col.extact_match = true;
                     }
 
-                    if (col_id == 0 && exact_match) || span > 1 {
-                        if width > self.ref_col.width {
-                            self.ref_col.width = width;
-                        }
+                    if col_id == 0 && width > self.ref_col.width {
+                        self.ref_col.width = width;
                     } else if M::post_process() {
-                        pending.push((prev_width, width, column.sid));
+                        let current = real_width.as_f32();
+                        let own = current / ratio;
+
+                        // allow lyrics to grow on the right for space optimization
+                        let needed = match prev {
+                            Some((prev_width, prev_ratio)) => {
+                                let borrowed =
+                                    (current + prev_width.as_f32()) / (prev_ratio + ratio);
+
+                                M::Output::from_f32(borrowed.min(own))
+                            }
+                            None => M::Output::from_f32(own),
+                        };
+
+                        if needed > self.ref_col.width {
+                            self.ref_col.width = needed;
+                        }
+
+                        deferred.push((width, column.sid));
                     }
 
                     self.map.insert(column.sid, rendered);
                     cursor += column.span;
-                    prev_width = width;
+                    prev = Some((real_width, ratio));
                 }
             }
         }
 
         if M::post_process() {
-            for (prev_width, width, _) in &pending {
-                let space = self.ref_col.width - *prev_width;
-                let fit_width = *width - space;
-
-                if fit_width > self.ref_col.width {
-                    self.ref_col.width = fit_width;
-                }
-            }
-
-            for (_, width, sid) in pending {
+            for (width, sid) in deferred {
                 if width > self.ref_col.width
                     && let Some(lyric) = self.map.get_mut(&sid)
                 {
@@ -200,6 +210,7 @@ impl<M: StringMetric> LyricsBuilder<M> {
         &mut self,
         column: &LyricColumnIR,
         tree: &SymbolTree,
+        next_operator: Option<LyricOperatorKind>,
     ) -> RenderedLyric<M::Output> {
         let mut visitor = V::default();
 
@@ -247,11 +258,14 @@ impl<M: StringMetric> LyricsBuilder<M> {
         visitor.handle_event(LyricEvent::Span(column.span));
 
         let content = visitor.into_string();
+        let suffix = next_operator.and_then(V::get_operator);
         let width = self.measurer.measure_string(&content);
+        let layout_width = self.measurer.measure_layout(&content, suffix);
 
         RenderedLyric {
             content,
             width,
+            layout_width,
             right_align: false,
         }
     }

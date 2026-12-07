@@ -29,6 +29,33 @@ pub fn system_width(system: &System) -> f32 {
     leading_width + pulses_width
 }
 
+pub fn note_width(fonts: &Fonts) -> f32 {
+    const BASES: [&str; 7] = ["d", "r", "m", "f", "s", "l", "t"];
+    const VARIATIONS: [&str; 3] = ["", "i", "a"];
+
+    let note = &fonts.text.note;
+
+    BASES
+        .iter()
+        .flat_map(|base| {
+            VARIATIONS
+                .iter()
+                .map(move |variation| format!("{base}{variation}"))
+        })
+        .map(|text| note.width(&text))
+        .fold(note.width("-"), f32::max)
+}
+
+pub fn lead_width(fonts: &Fonts) -> f32 {
+    fonts
+        .text
+        .note
+        .width(".,")
+        .max(fonts.text.note.width("!"))
+        .max(fonts.text.note.width(":"))
+        .max(4.0)
+}
+
 fn octave_width(fonts: &Fonts) -> f32 {
     ["1", "2", "3", "4", "5", "6", "7"]
         .into_iter()

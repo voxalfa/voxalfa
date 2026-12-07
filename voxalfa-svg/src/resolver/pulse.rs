@@ -309,7 +309,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                 end_pulse: section_start + end_pulse,
                 end_unit,
                 text,
-                width: lyric.width,
+                width: lyric.layout_width,
                 right_align: lyric.right_align,
                 underlines: self
                     .underlines
