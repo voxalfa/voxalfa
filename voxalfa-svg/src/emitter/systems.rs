@@ -553,6 +553,7 @@ impl<'a> SystemRender<'a> {
         let underline_y = baseline + font.descent() + style.underline_gap(DEFAULT_UNDERLINE_GAP);
 
         let mut underline_start = None;
+        let mut last_end = f32::NEG_INFINITY;
 
         for token in tokens {
             if token.text.is_empty() {
@@ -583,7 +584,7 @@ impl<'a> SystemRender<'a> {
             };
 
             let node = Text {
-                x,
+                x: x.max(last_end), // fallback alignment
                 y: baseline,
                 text: &token.text,
                 class: "lyrics-text",
@@ -594,7 +595,7 @@ impl<'a> SystemRender<'a> {
             emit_text(self.svg, &node)?;
 
             for &offset in &token.underlines {
-                let offset_x = x + offset;
+                let offset_x = x.max(last_end) + offset;
 
                 if let Some(start) = underline_start.take() {
                     emit_underline(
@@ -609,6 +610,8 @@ impl<'a> SystemRender<'a> {
                     underline_start = Some(offset_x);
                 }
             }
+
+            last_end = x.max(last_end) + token.width;
         }
 
         Ok(())
