@@ -12,10 +12,11 @@ pub struct DirectiveSpec {
 pub enum DirectiveKind {
     Version,
     Page,
-    Header,
+    Block,
     System,
     Style,
-    HeaderRow,
+    Tempo,
+    Row,
 }
 
 impl DirectiveKind {
@@ -23,10 +24,11 @@ impl DirectiveKind {
         match name {
             "version" => Some(Self::Version),
             "page" => Some(Self::Page),
-            "header" => Some(Self::Header),
+            "header" | "footer" => Some(Self::Block),
             "system" => Some(Self::System),
             "style" => Some(Self::Style),
-            "header-row" => Some(Self::HeaderRow),
+            "header-row" | "footer-row" => Some(Self::Row),
+            "tempo" => Some(Self::Tempo),
             _ => None,
         }
     }
@@ -35,9 +37,11 @@ impl DirectiveKind {
         match self {
             Self::Version => &[],
             Self::Page => PAGE_PARAMS,
-            Self::Header | Self::System => BLOCK_PARAMS,
+            Self::Block => BLOCK_PARAMS,
+            Self::System => SYSTEM_PARAMS,
             Self::Style => STYLE_PARAMS,
-            Self::HeaderRow => HEADER_ROW_PARAMS,
+            Self::Row => ROW_PARAMS,
+            Self::Tempo => TEMPO_PARAMS,
         }
     }
 }
@@ -65,13 +69,19 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         name: "system",
         detail: "styling directive",
         snippet: "system ",
-        doc: "Sets the spacing around each system.",
+        doc: "Sets the spacing and column grid of each system.",
     },
     DirectiveSpec {
         name: "style",
         detail: "styling directive",
         snippet: "style name=\"${1:title-text}\" | ${0}",
         doc: "Changes the font, color, and spacing of a text style.",
+    },
+    DirectiveSpec {
+        name: "tempo",
+        detail: "styling directive",
+        snippet: "tempo value={${1:100}} | display=\"${2:Moderato.}\"",
+        doc: "Sets the display label for a BPM value.",
     },
     DirectiveSpec {
         name: "header-row",
@@ -225,6 +235,33 @@ pub const BLOCK_PARAMS: &[ParamSpec] = &[
     },
 ];
 
+pub const SYSTEM_PARAMS: &[ParamSpec] = &[
+    ParamSpec {
+        name: "pulse-padding",
+        type_str: "number",
+        snippet: "pulse-padding={${1:2}}",
+        doc: "Extra space rat the end of each pulse.",
+    },
+    ParamSpec {
+        name: "marker-gap",
+        type_str: "number",
+        snippet: "marker-gap={${1:4}}",
+        doc: "Spacing between markers.",
+    },
+    ParamSpec {
+        name: "barline-stroke",
+        type_str: "number",
+        snippet: "barline-stroke={${1:1.2}}",
+        doc: "Barline and accent thickness.",
+    },
+    ParamSpec {
+        name: "brace-stroke",
+        type_str: "number",
+        snippet: "brace-stroke={${1:1.2}}",
+        doc: "Brace thickness.",
+    },
+];
+
 pub const STYLE_PARAMS: &[ParamSpec] = &[
     ParamSpec {
         name: "name",
@@ -360,7 +397,7 @@ pub const STYLE_PARAMS: &[ParamSpec] = &[
     },
 ];
 
-pub const HEADER_ROW_PARAMS: &[ParamSpec] = &[
+pub const ROW_PARAMS: &[ParamSpec] = &[
     ParamSpec {
         name: "left",
         type_str: "string | {string...}",
@@ -402,6 +439,27 @@ pub const HEADER_ROW_PARAMS: &[ParamSpec] = &[
         type_str: "string",
         snippet: "style=\"${1:header-row}\"",
         doc: "Style used for the row's own spacing.",
+    },
+];
+
+pub const TEMPO_PARAMS: &[ParamSpec] = &[
+    ParamSpec {
+        name: "value",
+        type_str: "number",
+        snippet: "value={${1:100}}",
+        doc: "BPM value to label. Required.",
+    },
+    ParamSpec {
+        name: "display",
+        type_str: "string",
+        snippet: "display=\"${1:Moderato.}\"",
+        doc: "Text shown for this BPM. Required.",
+    },
+    ParamSpec {
+        name: "style",
+        type_str: "string",
+        snippet: "style=\"${1:tempo-label}\"",
+        doc: "Optional style name for the displayed tempo label.",
     },
 ];
 
@@ -530,7 +588,7 @@ impl DirectiveKind {
     pub fn uses_style_name(&self, key: &str) -> bool {
         match self {
             Self::Style => key == "name",
-            Self::HeaderRow => {
+            Self::Row => {
                 matches!(key, "left-style" | "center-style" | "right-style" | "style")
             }
             _ => false,

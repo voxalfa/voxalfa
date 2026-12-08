@@ -1,10 +1,12 @@
 pub const STYLE_DIRECTIVES: &[&str] = &[
     "@page",
     "@header",
+    "@footer",
     "@system",
     "@style",
     "@tempo",
     "@header-row",
+    "@footer-row",
 ];
 
 pub fn format_directive(input: &str) -> Option<String> {

@@ -100,6 +100,7 @@ impl CompletionContext {
                 self.build_document_template_snippet(),
                 self.snippet_item("parameters ($)", "Initial Parameters", "[\\$] ${0}"),
                 self.snippet_item("metadata (#)", "Header metadata", "[#] ${0}"),
+                self.snippet_item("directive (@)", "Directive", ";; @"),
             ],
             CompletionContext::Metadata => build_param_snippets(HEADER_PARAMS),
             CompletionContext::InitialParams => build_param_snippets(INITIAL_PARAMS),
@@ -277,6 +278,11 @@ impl DirectiveContext {
                     ..Default::default()
                 })
                 .collect::<Vec<_>>(),
+            DirectiveTarget::Key(DirectiveKind::System) => {
+                let mut items = build_param_snippets(BLOCK_PARAMS);
+                items.extend(build_param_snippets(SYSTEM_PARAMS));
+                items
+            }
             DirectiveTarget::Key(kind) => build_param_snippets(kind.params()),
             DirectiveTarget::Value { kind, key, quoted } => {
                 if kind.uses_style_name(key) {
