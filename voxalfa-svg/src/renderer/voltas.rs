@@ -13,7 +13,7 @@ pub fn layout_voltas(ctx: &LayoutContext) -> Vec<PlacedVolta> {
             continue;
         }
 
-        let start_x = pulse_offsets[volta.start] + ctx.lead;
+        let start_x = pulse_offsets[volta.start] + ctx.note_metrics.lead;
         let end_x = pulse_offsets[volta.end - 1] + ctx.system.pulses[volta.end - 1].pulse_width;
 
         let text = if volta.open_start {

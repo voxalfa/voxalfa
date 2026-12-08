@@ -8,6 +8,8 @@ use voxalfa_core::{
     ir::solfa::PulseIr,
 };
 
+use crate::renderer::geometry::NoteMetrics;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct VoiceInstance {
     pub id: VoiceId,
@@ -243,7 +245,7 @@ impl SystemVoiceLyrics {
 pub struct ResolvedScore<'a> {
     pub header: HeaderView,
     pub systems: Vec<System<'a>>,
-    pub lead_width: f32,
+    pub note_metrics: NoteMetrics,
 }
 
 #[derive(Debug, Clone, Copy)]

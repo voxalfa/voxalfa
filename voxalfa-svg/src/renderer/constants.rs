@@ -1,5 +1,3 @@
-pub const MIN_PRINTABLE_DIMENSION: f32 = 0.0;
-
 pub const PAGE_A4_WIDTH: f32 = 794.0;
 pub const PAGE_A4_HEIGHT: f32 = 1123.0;
 pub const DEFAULT_PAGE_MARGIN: f32 = 56.7;
@@ -60,14 +58,9 @@ pub const BRACE_PADDING_RIGHT: f32 = 2.0 * BRACE_HALF_WIDTH + BRACE_MARGIN;
 
 pub const SEGNO_SCALE: f32 = 2.5;
 pub const TOUCH_OFFSET: f32 = 1.0;
-pub const QUARTER_CELL_START: f32 = 0.75;
-pub const QUARTER_CELL_OFFSET: f32 = 0.75;
 
 pub const OCTAVE_GAP: f32 = 0.2;
 pub const TOP_OCTAVE_OFFSET_FACTOR: f32 = 0.45;
 pub const DEFAULT_UNDERLINE_STROKE: f32 = 0.75;
 pub const DEFAULT_UNDERLINE_GAP: f32 = 1.25;
 pub const BOTTOM_OCTAVE_UNDERLINE_GAP: f32 = 0.15;
-pub const PROLONGED_LEADING_MIN: f32 = 0.2;
-pub const NOTE_BARLINE_CLEARANCE: f32 = 0.25;
-pub const GRID_RIGHT_PADDING: f32 = 0.2;

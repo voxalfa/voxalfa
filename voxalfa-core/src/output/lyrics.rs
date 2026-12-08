@@ -164,7 +164,7 @@ impl<M: StringMetric> LyricsBuilder<M> {
                         let current = real_width.as_f32();
                         let own = current / ratio;
 
-                        // allow lyrics to grow on the right for space optimization
+                        // allow lyrics to grow on the left for space optimization
                         let needed = match prev {
                             Some((prev_width, prev_ratio)) => {
                                 let borrowed =

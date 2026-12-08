@@ -1,9 +1,7 @@
-use voxalfa_core::{
-    ast::directives::ElementStyle,
-    ir::solfa::{NoteKind, PulseIr},
-};
+use voxalfa_core::ir::solfa::{NoteKind, PulseIr};
 
 use crate::{
+    RenderOptions,
     fonts::Fonts,
     model::{System, SystemPulse, VoiceInstance},
     renderer::text::note_text,
@@ -29,6 +27,56 @@ pub fn system_width(system: &System) -> f32 {
     leading_width + pulses_width
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct NoteMetrics {
+    pub lead: f32,
+    pub space: f32,
+    pub dash: f32,
+}
+
+impl NoteMetrics {
+    pub fn new(fonts: &Fonts) -> Self {
+        let note = &fonts.text.note;
+
+        Self {
+            lead: note
+                .width(".,")
+                .max(note.width("!"))
+                .max(note.width(":"))
+                .max(4.0),
+            space: note.width(" "),
+            dash: note.width("-"),
+        }
+    }
+
+    pub fn leading(&self, note: &NoteKind) -> f32 {
+        match note {
+            NoteKind::ProlongedNote => self.lead + self.space,
+            _ => self.lead,
+        }
+    }
+
+    pub fn extent(&self, note: &NoteKind, fonts: &Fonts) -> f32 {
+        match note {
+            NoteKind::Note(_) => {
+                let (text, octave) = note_text(note);
+                let base = fonts.text.note.width(&text);
+
+                let octave = octave
+                    .map(|octave| {
+                        fonts.text.octave.width(&octave.abs().to_string()) / 2.0
+                            + fonts.text.note.size() * OCTAVE_GAP
+                    })
+                    .unwrap_or(0.0);
+
+                self.lead + base + octave
+            }
+            NoteKind::ProlongedNote => self.lead + self.space + self.dash,
+            NoteKind::EmptyNote => self.lead,
+        }
+    }
+}
+
 pub fn note_width(fonts: &Fonts) -> f32 {
     const BASES: [&str; 7] = ["d", "r", "m", "f", "s", "l", "t"];
     const VARIATIONS: [&str; 3] = ["", "i", "a"];
@@ -46,72 +94,14 @@ pub fn note_width(fonts: &Fonts) -> f32 {
         .fold(note.width("-"), f32::max)
 }
 
-pub fn lead_width(fonts: &Fonts) -> f32 {
-    fonts
-        .text
-        .note
-        .width(".,")
-        .max(fonts.text.note.width("!"))
-        .max(fonts.text.note.width(":"))
-        .max(4.0)
-}
-
-fn octave_width(fonts: &Fonts) -> f32 {
-    ["1", "2", "3", "4", "5", "6", "7"]
-        .into_iter()
-        .map(|digit| fonts.text.octave.width(digit))
-        .fold(0.0, f32::max)
-        + fonts.text.note.size() * GRID_RIGHT_PADDING
-}
-
 pub fn segno_width(fonts: &Fonts) -> f32 {
     fonts.label.mark.line_height() * SEGNO_HEIGHT_SCALE * SEGNO_ASPECT_RATIO
 }
 
-pub fn prolonged_leading(fonts: &Fonts) -> f32 {
-    fonts
-        .text
-        .note
-        .width(" ")
-        .max(fonts.text.note.size() * PROLONGED_LEADING_MIN)
-}
-
-fn note_extent(note: &NoteKind, fonts: &Fonts, lead: f32) -> f32 {
-    match note {
-        NoteKind::Note(_) => {
-            let (text, octave) = note_text(note);
-            let base = fonts.text.note.width(&text);
-
-            let octave = octave
-                .map(|octave| {
-                    fonts.text.octave.width(&octave.abs().to_string()) / 2.0
-                        + fonts.text.note.size() * OCTAVE_GAP
-                })
-                .unwrap_or(0.0);
-
-            lead + base + octave
-        }
-        NoteKind::ProlongedNote => lead + prolonged_leading(fonts) + fonts.text.note.width("-"),
-        NoteKind::EmptyNote => lead,
-    }
-}
-
 pub const FLOAT_ERROR: f32 = 0.001;
 
-pub fn adjust_unit(unit: f32) -> f32 {
-    if (unit - QUARTER_CELL_START).abs() < FLOAT_ERROR {
-        QUARTER_CELL_OFFSET
-    } else {
-        unit
-    }
-}
-
-pub fn column_unit(step: usize, clock: u8, factor: u8) -> f32 {
-    if step == 1 && clock == 3 && factor == 4 {
-        QUARTER_CELL_OFFSET
-    } else {
-        clock as f32 / factor as f32
-    }
+pub fn column_unit(clock: u8, factor: u8) -> f32 {
+    clock as f32 / factor as f32
 }
 
 fn find_voice<'a>(pulse: &SystemPulse<'a>, voice: VoiceInstance) -> Option<&'a PulseIr> {
@@ -126,27 +116,28 @@ fn find_voice<'a>(pulse: &SystemPulse<'a>, voice: VoiceInstance) -> Option<&'a P
 pub struct SystemGeometry<'a, 'b> {
     system: &'a System<'b>,
     fonts: &'a Fonts,
-    lead: f32,
+    note_metrics: NoteMetrics,
     usable_widths: Vec<f32>,
-    note: &'a ElementStyle,
+    options: &'a RenderOptions,
 }
 
 impl<'a, 'b> SystemGeometry<'a, 'b> {
     pub fn new(ctx: LayoutContext<'a, 'b>) -> Self {
-        let note = &ctx.options.elements.note;
+        let options = ctx.options;
+
         let usable_widths = ctx
             .system
             .pulses
             .iter()
-            .map(|pulse| Self::compute_usable_width(pulse, ctx.fonts, ctx.lead, note))
+            .map(|pulse| Self::compute_usable_width(pulse, ctx.fonts, ctx.note_metrics, options))
             .collect();
 
         Self {
             system: ctx.system,
             fonts: ctx.fonts,
-            lead: ctx.lead,
+            note_metrics: ctx.note_metrics,
             usable_widths,
-            note,
+            options,
         }
     }
 
@@ -156,8 +147,8 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
 
     pub fn note_x(&self, pulse_id: usize, unit: f32) -> f32 {
         self.system.pulse_offsets[pulse_id]
-            + adjust_unit(unit) * self.usable_widths[pulse_id]
-            + self.lead
+            + unit * self.usable_widths[pulse_id]
+            + self.note_metrics.lead
     }
 
     pub fn note_center(
@@ -178,6 +169,7 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
     ) -> Option<(f32, f32)> {
         let pulse = self.system.pulses.get(pulse_id)?;
         let usable_width = self.usable_widths[pulse_id];
+        let note = &self.options.elements.note;
 
         let voices = match voice {
             Some(voice) => vec![voice],
@@ -194,7 +186,7 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
 
             for (step, column) in voice_pulse.columns.iter().enumerate() {
                 let start = clock as f32 / total;
-                let start_unit = column_unit(step, clock, voice_pulse.factor);
+                let start_unit = column_unit(clock, voice_pulse.factor);
 
                 clock += column.duration;
 
@@ -210,18 +202,14 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
 
                     let (text, _) = note_text(&column.note);
                     let glyph_width = self.fonts.text.note.width(&text);
-
-                    let leading = match column.note {
-                        NoteKind::ProlongedNote => self.lead + prolonged_leading(self.fonts),
-                        _ => self.lead,
-                    };
+                    let leading = self.note_metrics.leading(&column.note);
 
                     let start_x = self.system.pulse_offsets[pulse_id]
                         + start_unit * usable_width
                         + leading
-                        + self.note.left();
+                        + note.left();
 
-                    return Some((start_x, start_x + glyph_width + self.note.right()));
+                    return Some((start_x, start_x + glyph_width + note.right()));
                 }
             }
         }
@@ -232,34 +220,33 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
     fn compute_usable_width(
         pulse: &SystemPulse,
         fonts: &Fonts,
-        lead: f32,
-        note: &ElementStyle,
+        note_metrics: NoteMetrics,
+        options: &RenderOptions,
     ) -> f32 {
-        let mut usable = (pulse.pulse_width - octave_width(fonts)).max(0.0);
+        let note = &options.elements.note;
+        let mut usable = pulse.pulse_width;
 
         for sub in &pulse.groups {
             for (_, voice_pulse) in &sub.rows {
                 let mut clock = 0;
 
-                for (step, column) in voice_pulse.columns.iter().enumerate() {
-                    let start = column_unit(step, clock, voice_pulse.factor);
-
-                    if start > 0.0 {
-                        let extent = note_extent(&column.note, fonts, lead);
-
-                        let available = pulse.pulse_width
-                            - extent
-                            - note.x_space()
-                            - fonts.text.note.size() * NOTE_BARLINE_CLEARANCE;
-
-                        if available <= 0.0 {
-                            usable = 0.0;
-                        } else {
-                            usable = usable.min(available / start);
-                        }
-                    }
+                for column in &voice_pulse.columns {
+                    let start = column_unit(clock, voice_pulse.factor);
 
                     clock += column.duration;
+
+                    if start == 0.0 {
+                        continue;
+                    }
+
+                    let extent = note_metrics.extent(&column.note, fonts);
+
+                    let available = pulse.pulse_width
+                        - extent
+                        - note.x_space()
+                        - options.system_layout.pulse_padding;
+
+                    usable = usable.min(available / start);
                 }
             }
         }

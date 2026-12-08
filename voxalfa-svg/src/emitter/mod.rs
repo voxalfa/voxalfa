@@ -52,7 +52,7 @@ pub fn render_pages(
             layout_system(&LayoutContext {
                 system,
                 fonts: &fonts,
-                lead: score.lead_width,
+                note_metrics: score.note_metrics,
                 options,
             })
         })

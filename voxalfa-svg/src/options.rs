@@ -125,13 +125,11 @@ impl Default for RenderOptions {
 
 impl RenderOptions {
     pub fn printable_width(&self) -> f32 {
-        (self.page.width - self.page_margin.left - self.page_margin.right)
-            .max(MIN_PRINTABLE_DIMENSION)
+        self.page.width - self.page_margin.left - self.page_margin.right
     }
 
     pub fn printable_height(&self) -> f32 {
-        (self.page.height - self.page_margin.top - self.page_margin.bottom)
-            .max(MIN_PRINTABLE_DIMENSION)
+        self.page.height - self.page_margin.top - self.page_margin.bottom
     }
 
     pub fn apply_directives(&mut self, directives: &HeaderDirective) {

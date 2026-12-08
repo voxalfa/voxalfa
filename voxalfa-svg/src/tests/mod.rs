@@ -29,7 +29,7 @@ fn build_layout(source: &str) -> (Fonts, Vec<SystemLayout>) {
             layout_system(&LayoutContext {
                 system,
                 fonts: &fonts,
-                lead: score.lead_width,
+                note_metrics: score.note_metrics,
                 options: &options,
             })
         })

@@ -14,7 +14,7 @@ use crate::{
     renderer::{
         constants::*,
         context::LayoutContext,
-        geometry::{FLOAT_ERROR, SystemGeometry, adjust_unit, column_unit, prolonged_leading},
+        geometry::{FLOAT_ERROR, NoteMetrics, SystemGeometry, column_unit},
         systems::{SystemLayout, SystemRowKind},
         text::{division_symbol, note_text},
     },
@@ -43,7 +43,8 @@ pub fn emit_system(
         + placement.body_offset
         + placement.system.pulse_offset as f32 * pulse_width;
 
-    let mut render = SystemRender::new(svg, fonts, placement, score.lead_width, origin_x, options);
+    let mut render =
+        SystemRender::new(svg, fonts, placement, score.note_metrics, origin_x, options);
 
     render.emit()
 }
@@ -64,7 +65,7 @@ struct SystemRender<'a> {
     layout: &'a SystemLayout,
     geometry: SystemGeometry<'a, 'a>,
     origin_x: f32,
-    lead: f32,
+    note_metrics: NoteMetrics,
     y: f32,
     is_last_system: bool,
     options: &'a RenderOptions,
@@ -75,14 +76,14 @@ impl<'a> SystemRender<'a> {
         svg: &'a mut String,
         fonts: &'a Fonts,
         placement: SystemPlacement<'a>,
-        lead: f32,
+        note_metrics: NoteMetrics,
         origin_x: f32,
         options: &'a RenderOptions,
     ) -> Self {
         let geometry = SystemGeometry::new(LayoutContext {
             system: placement.system,
             fonts,
-            lead,
+            note_metrics,
             options,
         });
 
@@ -93,7 +94,7 @@ impl<'a> SystemRender<'a> {
             layout: placement.layout,
             geometry,
             origin_x,
-            lead,
+            note_metrics,
             y: placement.y,
             is_last_system: placement.is_last_system,
             options,
@@ -339,7 +340,7 @@ impl<'a> SystemRender<'a> {
             }
 
             if let Some(unit) = pulse.section_break {
-                let end_x = x + pulse.pulse_width * adjust_unit(unit);
+                let end_x = x + pulse.pulse_width * unit;
                 let gap = self.fonts.text.note.size() * DOUBLE_BARLINE_GAP;
 
                 emit_line(self.svg, end_x - gap, top, end_x - gap, bottom, "barline")?;
@@ -379,12 +380,12 @@ impl<'a> SystemRender<'a> {
 
             for (step, column) in voice_pulse.columns.iter().enumerate() {
                 let duration = column.duration;
-                let start = column_unit(step, clock, voice_pulse.factor);
+                let start = column_unit(clock, voice_pulse.factor);
 
                 let cell_x =
                     self.origin_x + self.system.pulse_offsets[pulse_id] + start * usable_width;
 
-                let mut note_start = cell_x + self.lead;
+                let mut note_start = cell_x + self.note_metrics.lead;
                 let mut note_end = note_start;
                 let mut symbol = "";
 
@@ -398,7 +399,9 @@ impl<'a> SystemRender<'a> {
                     let style = &self.options.elements.divider;
 
                     let node = Text {
-                        x: cell_x + self.lead / 2.0 + (style.left() - style.right()) / 2.0,
+                        x: cell_x
+                            + self.note_metrics.lead / 2.0
+                            + (style.left() - style.right()) / 2.0,
                         y: baseline + style.top() - style.bottom(),
                         text: symbol,
                         class: "divider-text",
@@ -413,10 +416,7 @@ impl<'a> SystemRender<'a> {
                     let (text, octave) = note_text(&column.note);
                     let glyph_width = self.fonts.text.note.width(&text);
 
-                    let note_leading = match column.note {
-                        NoteKind::ProlongedNote => self.lead + prolonged_leading(self.fonts),
-                        _ => self.lead,
-                    };
+                    let note_leading = self.note_metrics.leading(&column.note);
 
                     let glyph_start = cell_x + note_leading + note_offset;
                     let glyph_center = glyph_start + glyph_width / 2.0;
@@ -507,7 +507,7 @@ impl<'a> SystemRender<'a> {
 
     fn emit_pulse_accent(&mut self, pulse: &SystemPulse, cell_x: f32, baseline: f32) -> Result<()> {
         let fonts = self.fonts;
-        let lead = self.lead;
+        let lead = self.note_metrics.lead;
 
         match pulse.accent {
             PulseAccent::Strong => {}
@@ -577,9 +577,9 @@ impl<'a> SystemRender<'a> {
             } else {
                 let start_width = self.geometry.usable_width(token.start_pulse);
                 let pulse_offset = self.system.pulse_offsets[token.start_pulse];
-                let start_x = pulse_offset + adjust_unit(token.start_unit) * start_width;
+                let start_x = pulse_offset + token.start_unit * start_width;
 
-                base + start_x + self.lead
+                base + start_x + self.note_metrics.lead
             };
 
             let node = Text {
