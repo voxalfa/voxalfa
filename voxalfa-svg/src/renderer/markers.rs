@@ -119,7 +119,11 @@ fn place_marker(
         _ => None,
     };
 
-    let fallback_x = geometry.note_x(marker.pulse, marker.unit);
+    let fallback_x = if marker.unit >= 1.0 - FLOAT_ERROR {
+        ctx.system.pulse_offsets[marker.pulse] + ctx.system.pulses[marker.pulse].pulse_width
+    } else {
+        geometry.note_x(marker.pulse, marker.unit)
+    };
 
     let x = match marker.kind {
         MarkerKind::Dynamic | MarkerKind::Touch => geometry

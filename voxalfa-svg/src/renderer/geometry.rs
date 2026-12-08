@@ -147,8 +147,8 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
 
     pub fn note_x(&self, pulse_id: usize, unit: f32) -> f32 {
         self.system.pulse_offsets[pulse_id]
-            + unit * self.usable_widths[pulse_id]
             + self.note_metrics.lead
+            + unit * self.usable_widths[pulse_id]
     }
 
     pub fn note_center(

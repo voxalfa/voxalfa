@@ -1,5 +1,8 @@
 use super::{build_layout, marker};
-use crate::{model::MarkerKind, renderer::systems::SystemRowKind};
+use crate::{
+    model::{MarkerGlyph, MarkerKind, TextAnchor},
+    renderer::systems::SystemRowKind,
+};
 use voxalfa_core::data_types::Voice;
 
 #[test]
@@ -20,6 +23,48 @@ fn test_marker_stack() {
     let dynamic = marker(layout, MarkerKind::Dynamic);
 
     assert!(key.rect(&fonts).bottom <= dynamic.rect(&fonts).top);
+}
+
+#[test]
+fn test_pulse_end_marker() {
+    let (fonts, layouts) = build_layout(
+        r#"
+[$] key={C} | time={3,4} | tempo={100} | voices={S}
+
+---
+
+[$] mark={F}
+
+[S] |d :r :  ||
+
+--
+
+[$] dynamics={p} | key={G}
+
+[S] |d :r :m ||
+"#,
+    );
+
+    let markers = layouts
+        .iter()
+        .flat_map(|layout| layout.markers.iter())
+        .collect::<Vec<_>>();
+
+    let fine = markers
+        .iter()
+        .find(|marker| matches!(&marker.glyph, MarkerGlyph::Text(text) if text == "Fine"))
+        .unwrap();
+
+    let dynamic = markers
+        .iter()
+        .find(|marker| {
+            marker.kind == MarkerKind::Dynamic
+                && matches!(&marker.glyph, MarkerGlyph::Text(text) if text == "p")
+        })
+        .unwrap();
+
+    assert!(matches!(fine.anchor, TextAnchor::End));
+    assert!(!fine.rect(&fonts).intersects(&dynamic.rect(&fonts)));
 }
 
 #[test]
