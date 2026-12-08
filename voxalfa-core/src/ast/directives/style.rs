@@ -305,6 +305,7 @@ pub struct PageStyle {
 pub struct SystemStyle {
     pub block: BlockStyle,
     pub pulse_padding: Option<f32>,
+    pub marker_gap: Option<f32>,
     pub barline_stroke: Option<f32>,
     pub brace_stroke: Option<f32>,
 }
@@ -381,6 +382,7 @@ pub fn parse_system_style(parser: &mut Parser, data: &AssignmentData) -> Option<
 
         match key.as_str() {
             "pulse-padding" => style.pulse_padding = ctx.parse::<f32>(),
+            "marker-gap" => style.marker_gap = ctx.parse::<f32>(),
             "barline-stroke" => style.barline_stroke = ctx.parse_number(),
             "brace-stroke" => style.brace_stroke = ctx.parse_number(),
             _ => ctx.apply_box_modifier(&mut style.block.margin, &mut style.block.padding)?,

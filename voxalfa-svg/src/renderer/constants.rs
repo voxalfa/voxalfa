@@ -25,11 +25,9 @@ pub const HEADER_KEY_RIGHT_MARGIN: f32 = 15.0;
 pub const HEADER_TIME_RIGHT_MARGIN: f32 = 15.0;
 pub const NOTE_ROW_MARGIN: f32 = 4.5;
 pub const LYRIC_ROW_MARGIN: f32 = 2.5;
-pub const MARKER_BOTTOM_GAP: f32 = 0.35;
-pub const MARKER_HORIZONTAL_GAP: f32 = 0.55;
+pub const DEFAULT_MARKER_GAP: f32 = 4.0;
 
 pub const VOLTA_TEXT_INSET: f32 = 0.50;
-pub const VOLTA_MARKER_GAP: f32 = 0.25;
 pub const VOLTA_BRACKET_HALF: f32 = 0.05;
 
 pub const SPAN_LABEL_GAP: f32 = 0.4;

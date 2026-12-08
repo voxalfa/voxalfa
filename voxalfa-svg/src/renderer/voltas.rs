@@ -53,7 +53,7 @@ pub fn place_voltas(ctx: &LayoutContext, layout: &mut MarkerLayout, voltas: &mut
     }
 
     let font = &ctx.fonts.label.volta;
-    let gap = font.size() * VOLTA_MARKER_GAP;
+    let gap = ctx.options.system_layout.marker_gap;
     let bracket_half = font.size() * VOLTA_BRACKET_HALF;
 
     pad_markers(layout, voltas, font.size() * VOLTA_TEXT_INSET);
@@ -116,7 +116,7 @@ pub fn place_voltas(ctx: &LayoutContext, layout: &mut MarkerLayout, voltas: &mut
         .map(|rect| rect.bottom + shift)
         .fold(0.0, f32::max);
 
-    layout.ensure_height(label_bottom + ctx.fonts.label.key.size() * MARKER_BOTTOM_GAP);
+    layout.ensure_height(label_bottom + ctx.options.system_layout.marker_gap);
 
     for (volta, baseline) in voltas.iter_mut().zip(baselines) {
         volta.label_baseline = baseline + shift;

@@ -11,7 +11,6 @@ use crate::{
 
 use super::{
     collision::Rect,
-    constants::*,
     geometry::{FLOAT_ERROR, SystemGeometry, segno_width, touch_width},
 };
 
@@ -170,8 +169,7 @@ fn stack_markers(ctx: &LayoutContext, mut markers: Vec<PlacedMarker>) -> MarkerL
 
     for index in order {
         let marker = &mut markers[index];
-        let font = marker_font(&marker.kind, ctx.fonts);
-        let gap = font.size() * MARKER_BOTTOM_GAP;
+        let gap = ctx.options.system_layout.marker_gap;
         let mut rect = marker.rect(ctx.fonts);
 
         while let Some(obstacle) = obstacles.iter().find(|item| rect.intersects(item)) {
@@ -201,7 +199,7 @@ fn stack_markers(ctx: &LayoutContext, mut markers: Vec<PlacedMarker>) -> MarkerL
         .map(|marker| marker.vertical_bounds(ctx.fonts).1)
         .fold(0.0, f32::max);
 
-    let height = max_bottom + ctx.fonts.label.key.size() * MARKER_BOTTOM_GAP;
+    let height = max_bottom + ctx.options.system_layout.marker_gap;
 
     MarkerLayout { markers, height }
 }
@@ -227,11 +225,7 @@ fn spread_rows(ctx: &LayoutContext, markers: &mut [PlacedMarker]) {
             end += 1;
         }
 
-        let gap = markers[start..end]
-            .iter()
-            .map(|marker| marker_font(&marker.kind, ctx.fonts).size())
-            .fold(0.0, f32::max)
-            * MARKER_HORIZONTAL_GAP;
+        let gap = ctx.options.system_layout.marker_gap;
 
         spread_markers(&mut markers[start..end], gap);
 
