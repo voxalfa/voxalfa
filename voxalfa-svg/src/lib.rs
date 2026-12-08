@@ -1,10 +1,10 @@
 mod emitter;
 mod error;
+mod glyph;
 mod locale;
 mod model;
 mod renderer;
 mod resolver;
-mod symbols;
 mod visitor;
 
 #[cfg(test)]

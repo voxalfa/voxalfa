@@ -1,11 +1,17 @@
-use voxalfa_core::ir::solfa::{NoteKind, PulseIr};
+use voxalfa_core::{
+    data_types::Touch,
+    ir::solfa::{NoteKind, PulseIr},
+};
 
 use crate::{
     RenderOptions,
     fonts::Fonts,
-    model::{System, SystemPulse, VoiceInstance},
+    glyph::{
+        FERMATA_WIDTH_SCALE, MARCATO_WIDTH_SCALE, SEGNO_HEIGHT, SEGNO_WIDTH, STACCATO_WIDTH_SCALE,
+        TOUCH_SIZE_RATIO,
+    },
+    model::{MarkerGlyph, System, SystemPulse, VoiceInstance},
     renderer::text::note_text,
-    symbols::{SEGNO_ASPECT_RATIO, SEGNO_HEIGHT_SCALE},
 };
 
 use super::{constants::*, context::LayoutContext};
@@ -95,7 +101,18 @@ pub fn note_width(fonts: &Fonts) -> f32 {
 }
 
 pub fn segno_width(fonts: &Fonts) -> f32 {
-    fonts.label.mark.line_height() * SEGNO_HEIGHT_SCALE * SEGNO_ASPECT_RATIO
+    fonts.text.note.size() * SEGNO_WIDTH / SEGNO_HEIGHT
+}
+
+pub fn touch_width(glyph: &MarkerGlyph, fonts: &Fonts) -> f32 {
+    let size = fonts.text.note.size() * TOUCH_SIZE_RATIO;
+
+    match glyph {
+        MarkerGlyph::Touch(Touch::Fermata) => size * FERMATA_WIDTH_SCALE,
+        MarkerGlyph::Touch(Touch::Staccato) => size * STACCATO_WIDTH_SCALE,
+        MarkerGlyph::Touch(Touch::Marcato) => size * MARCATO_WIDTH_SCALE,
+        _ => 0.0,
+    }
 }
 
 pub const FLOAT_ERROR: f32 = 0.001;

@@ -1,4 +1,4 @@
-use voxalfa_core::{ast::directives::ElementStyle, data_types::Touch};
+use voxalfa_core::ast::directives::ElementStyle;
 
 use crate::{
     fonts::{FontMetrics, Fonts},
@@ -12,7 +12,7 @@ use crate::{
 use super::{
     collision::Rect,
     constants::*,
-    geometry::{FLOAT_ERROR, SystemGeometry, segno_width},
+    geometry::{FLOAT_ERROR, SystemGeometry, segno_width, touch_width},
 };
 
 pub fn layout_markers(ctx: &LayoutContext) -> MarkerLayout {
@@ -44,23 +44,12 @@ pub fn layout_markers(ctx: &LayoutContext) -> MarkerLayout {
     layout
 }
 
-fn touch_width(glyph: &MarkerGlyph, fonts: &Fonts) -> f32 {
-    let size = fonts.touch.size() * TOUCH_SYMBOL_SCALE;
-
-    match glyph {
-        MarkerGlyph::Touch(Touch::Fermata) => size * FERMATA_WIDTH_SCALE,
-        MarkerGlyph::Touch(Touch::Staccato) => size * STACCATO_WIDTH_SCALE,
-        MarkerGlyph::Touch(Touch::Marcato) => size * MARCATO_WIDTH_SCALE,
-        _ => 0.0,
-    }
-}
-
 fn marker_font<'a>(kind: &MarkerKind, fonts: &'a Fonts) -> &'a FontMetrics {
     match kind {
         MarkerKind::Key => &fonts.label.key,
         MarkerKind::Jump => &fonts.label.jump,
         MarkerKind::TimeSignature => &fonts.label.time,
-        MarkerKind::Touch => &fonts.touch,
+        MarkerKind::Touch => &fonts.label.mark,
         MarkerKind::Mark => &fonts.label.mark,
         MarkerKind::Dynamic => &fonts.label.dynamic,
         MarkerKind::Bpm => &fonts.label.bpm,

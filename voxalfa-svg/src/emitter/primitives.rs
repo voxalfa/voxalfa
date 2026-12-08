@@ -6,13 +6,14 @@ use crate::{
     error::Result,
     fonts::Fonts,
     model::{MarkerGlyph, TextUnderline},
-    symbols::{
-        FERMATA_GROUP, FERMATA_HEIGHT, FERMATA_WIDTH, MARCATO_HEIGHT, MARCATO_PATH, MARCATO_WIDTH,
-        SEGNO_HEIGHT_SCALE, SEGNO_PATH, SEGNO_PATH_TRANSFORM, STACCATO_PATH, STACCATO_SIZE,
-    },
 };
 
-use crate::renderer::{constants::*, geometry::segno_width};
+use crate::glyph::{SEGNO_HEIGHT, SEGNO_WIDTH, fermata, marcato, segno, staccato};
+
+use crate::renderer::{
+    constants::*,
+    geometry::{segno_width, touch_width},
+};
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Text<'a> {
@@ -141,16 +142,13 @@ pub fn emit_brace(
 }
 
 pub fn emit_segno(svg: &mut String, x: f32, baseline: f32, fonts: &Fonts) -> Result<()> {
-    let line_height = fonts.label.mark.line_height();
-    let height = line_height * SEGNO_HEIGHT_SCALE;
-    let scale = height / SEGNO_SCALE;
-    let left = x - segno_width(fonts) / 2.0;
-    let top = baseline - fonts.label.mark.ascent() + (line_height - height) / 2.0;
+    let width = segno_width(fonts);
+    let height = width * SEGNO_HEIGHT / SEGNO_WIDTH;
+    let left = x - width / 2.0;
+    let bottom = baseline + fonts.label.mark.descent();
+    let top = bottom - height;
 
-    writeln!(
-        svg,
-        r##"<g class="marker marker-segno" transform="translate({left:.2} {top:.2}) scale({scale:.4})"><path transform="{SEGNO_PATH_TRANSFORM}" d="{SEGNO_PATH}" fill="#333333"/></g>"##,
-    )?;
+    writeln!(svg, "{}", segno(left, top, width))?;
 
     Ok(())
 }
@@ -162,44 +160,18 @@ pub fn emit_touch(
     baseline: f32,
     fonts: &Fonts,
 ) -> Result<()> {
-    let size = fonts.touch.size() * TOUCH_SYMBOL_SCALE;
-    let bottom = baseline - TOUCH_OFFSET;
+    let width = touch_width(glyph, fonts);
+    let bottom = baseline + fonts.label.mark.descent();
 
     match glyph {
         MarkerGlyph::Touch(Touch::Staccato) => {
-            let width = size * STACCATO_WIDTH_SCALE;
-            let scale = width / STACCATO_SIZE;
-            let left = x - width / 2.0;
-            let top = bottom - width;
-
-            writeln!(
-                svg,
-                r##"<g class="touch-fill touch-staccato" transform="translate({left:.2} {top:.2}) scale({scale:.4})"><path d="{STACCATO_PATH}"/></g>"##,
-            )?;
+            writeln!(svg, "{}", staccato(x, bottom, width))?;
         }
         MarkerGlyph::Touch(Touch::Marcato) => {
-            let width = size * MARCATO_WIDTH_SCALE;
-            let height = width * MARCATO_HEIGHT / MARCATO_WIDTH;
-            let scale = width / MARCATO_WIDTH;
-            let left = x - width / 2.0;
-            let top = bottom - height;
-
-            writeln!(
-                svg,
-                r##"<g class="touch-fill touch-marcato" transform="translate({left:.2} {top:.2}) scale({scale:.4})"><path d="{MARCATO_PATH}"/></g>"##,
-            )?;
+            writeln!(svg, "{}", marcato(x, bottom, width))?;
         }
         MarkerGlyph::Touch(Touch::Fermata) => {
-            let width = size * FERMATA_WIDTH_SCALE;
-            let height = width * FERMATA_HEIGHT / FERMATA_WIDTH;
-            let scale = width / FERMATA_WIDTH;
-            let left = x - width / 2.0;
-            let top = bottom - height;
-
-            writeln!(
-                svg,
-                r##"<g class="touch-fermata" transform="translate({left:.2} {top:.2}) scale({scale:.4})">{FERMATA_GROUP}</g>"##,
-            )?;
+            writeln!(svg, "{}", fermata(x, bottom, width))?;
         }
         _ => {}
     }

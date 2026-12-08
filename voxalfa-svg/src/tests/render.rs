@@ -498,7 +498,7 @@ fn test_touches() {
 
     assert!(svg.contains(r#"class="touch-fermata""#));
     assert!(svg.contains(r#"class="touch-fill touch-staccato""#));
-    assert!(svg.contains(r#"class="touch-fill touch-marcato""#));
+    assert!(svg.contains(r#"class="touch-marcato""#));
 }
 
 #[test]

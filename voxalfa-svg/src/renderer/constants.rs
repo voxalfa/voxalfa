@@ -32,11 +32,6 @@ pub const VOLTA_TEXT_INSET: f32 = 0.50;
 pub const VOLTA_MARKER_GAP: f32 = 0.25;
 pub const VOLTA_BRACKET_HALF: f32 = 0.05;
 
-pub const TOUCH_SYMBOL_SCALE: f32 = 0.75;
-pub const FERMATA_WIDTH_SCALE: f32 = 1.5;
-pub const STACCATO_WIDTH_SCALE: f32 = 0.30;
-pub const MARCATO_WIDTH_SCALE: f32 = 0.85;
-
 pub const SPAN_LABEL_GAP: f32 = 0.4;
 pub const DYNAMIC_HAIRPIN_HEIGHT: f32 = 0.5;
 pub const SPAN_DASH_GAP: f32 = 0.3;
@@ -55,9 +50,6 @@ pub const BRACE_HOOK_MAX: f32 = 1.5;
 pub const BRACE_HOOK_MIN: f32 = 0.5;
 pub const BRACE_PADDING_LEFT: f32 = 2.0 * BRACE_HALF_WIDTH + BRACE_GAP + BRACE_MARGIN;
 pub const BRACE_PADDING_RIGHT: f32 = 2.0 * BRACE_HALF_WIDTH + BRACE_MARGIN;
-
-pub const SEGNO_SCALE: f32 = 2.5;
-pub const TOUCH_OFFSET: f32 = 1.0;
 
 pub const OCTAVE_GAP: f32 = 0.2;
 pub const TOP_OCTAVE_OFFSET_FACTOR: f32 = 0.45;

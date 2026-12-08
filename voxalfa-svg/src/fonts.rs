@@ -383,7 +383,6 @@ impl StringMetric for &FontMetrics {
 pub struct Fonts {
     pub text: TextFonts,
     pub label: LabelFonts,
-    pub touch: FontMetrics,
     pub custom: BTreeMap<String, FontMetrics>,
     pub faces: Vec<FontFace>,
 }
@@ -434,12 +433,6 @@ impl Fonts {
             custom.insert(name.clone(), metric);
         }
 
-        let touch_style = ElementStyle {
-            font_size: options.elements.mark.font_size,
-            ..Default::default()
-        };
-
-        let touch = builder.metric(FaceRole::SERIF, &touch_style)?;
         let music = builder.resolve(FaceRole::MUSIC, FaceRole::MUSIC.query());
 
         builder.register(&music);
@@ -447,7 +440,6 @@ impl Fonts {
         Ok(Self {
             text,
             label,
-            touch,
             custom,
             faces: builder.resolved,
         })
