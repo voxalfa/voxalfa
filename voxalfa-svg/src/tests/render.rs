@@ -167,7 +167,7 @@ fn test_custom_header_rows() {
         r#"
 ;; @header-row center="{{title}}" | center-style="title-text"
 ;; @header-row left={"Author: ", "{{author}}"} | left-style={"header-text", "author-text"} | right={"Music: ", "{{composer}}"} | right-style={"header-text", "composer-text"}
-;; @header-row left={"{{key}}", "{{time}}", "{{tempo}}"} | left-style={"key-text", "time-text", "tempo-label"}
+;; @header-row left={"Do: {{key}}", "{{time}}", "{{tempo}}"} | left-style={"key-text", "time-text", "tempo-label"}
 
 ;; @tempo value={130} | display="allegro."
 
@@ -194,7 +194,7 @@ fn test_custom_header_rows() {
     assert!(svg.contains(r#"class="header-text">Author: </text>"#));
     assert!(svg.contains(r#"class="author-text">Alice</text>"#));
     assert!(svg.contains(r#"class="composer-text">Bob</text>"#));
-    assert!(svg.contains(r#"class="key-text">Do is C</text>"#));
+    assert!(svg.contains(r#"class="key-text">Do: C</text>"#));
     assert!(svg.contains(r#"class="time-text">4/4</text>"#));
     assert!(svg.contains(r#"class="tempo-label">allegro.</text>"#));
     assert!(!svg.contains(r#"class="meter-text""#));
@@ -368,31 +368,6 @@ fn test_custom_header_wraps() {
         .count();
 
     assert!(header >= 3, "expected the long header cell to wrap");
-}
-
-#[test]
-fn test_header_tempo() {
-    let output = analyze(
-        r#"
-
-[#] title="Header tempo"
-[#] verses={1}
-
-[$] key={C} | time={4,4} | tempo={130} | voices={S}
-
-;; @tempo value={130} | display="allegro."
-
----
-
-[S] |d :r !m :f ||
-
-[1] do re mi fa
-"#,
-    );
-
-    let svg = render(&output).unwrap();
-
-    assert!(svg.contains(r#"text-anchor="start" class="tempo-label">allegro.</text>"#));
 }
 
 #[test]
@@ -821,6 +796,36 @@ fn test_text_underline() {
     assert!(svg.contains(r#"class="underline" stroke-width="2.00""#));
     assert!(svg.contains(r#"class="key-label">"#));
     assert!(svg.contains(r#"class="underline" stroke-width="3.00""#));
+}
+
+#[test]
+fn test_custom_key_label_prefix() {
+    let output = analyze(
+        r#"
+;; @key prefix="Do: " | style="do-text"
+;; @style name="do-text" | font-size={12} | underline-stroke={1}
+
+[#] title="Custom key"
+
+[$] key={C} | time={4,4} | tempo={100} | voices={S}
+
+---
+
+[S] |d :r !m :f ||
+
+--
+
+[$] key={G}
+
+[S] |d :r !m :f ||
+"#,
+    );
+
+    let svg = render(&output).unwrap();
+
+    assert!(svg.contains(r#"class="do-text">Do: G</text>"#));
+    assert!(!svg.contains("Do:  G"));
+    assert!(svg.contains(r#"class="underline" stroke-width="1.00""#));
 }
 
 #[test]

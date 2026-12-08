@@ -60,7 +60,7 @@ pub struct FlatMarker {
 #[derive(Debug, Clone, PartialEq)]
 pub enum MarkerKind {
     TimeSignature,
-    Key,
+    Key { style: Option<String> },
     Tempo { style: Option<String> },
     Bpm,
     Dynamic,
@@ -75,7 +75,7 @@ impl MarkerKind {
             Self::Touch => 0,
             Self::Dynamic => 1,
             Self::Mark | Self::Jump => 2,
-            Self::TimeSignature | Self::Key | Self::Tempo { .. } | Self::Bpm => 3,
+            Self::TimeSignature | Self::Key { .. } | Self::Tempo { .. } | Self::Bpm => 3,
         }
     }
 }

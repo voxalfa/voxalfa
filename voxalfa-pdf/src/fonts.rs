@@ -60,7 +60,7 @@ fn font_requests(data: &FinalOutput) -> BTreeSet<FontRequest<'_>> {
         .directives
         .elements
         .iter()
-        .filter_map(|(element, style)| FontRequest::new(element, &style.value))
+        .filter_map(|(element, style)| FontRequest::new(element, style))
         .collect()
 }
 

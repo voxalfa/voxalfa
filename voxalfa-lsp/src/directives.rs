@@ -15,6 +15,7 @@ pub enum DirectiveKind {
     Block,
     System,
     Style,
+    Key,
     Tempo,
     Row,
 }
@@ -28,6 +29,7 @@ impl DirectiveKind {
             "system" => Some(Self::System),
             "style" => Some(Self::Style),
             "header-row" | "footer-row" => Some(Self::Row),
+            "key" => Some(Self::Key),
             "tempo" => Some(Self::Tempo),
             _ => None,
         }
@@ -41,6 +43,7 @@ impl DirectiveKind {
             Self::System => SYSTEM_PARAMS,
             Self::Style => STYLE_PARAMS,
             Self::Row => ROW_PARAMS,
+            Self::Key => KEY_PARAMS,
             Self::Tempo => TEMPO_PARAMS,
         }
     }
@@ -78,6 +81,12 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         doc: "Changes the font, color, and spacing of a text style.",
     },
     DirectiveSpec {
+        name: "key",
+        detail: "styling directive",
+        snippet: "key prefix=${1:\"Do:\"}",
+        doc: "Sets the prefix text for key changes.",
+    },
+    DirectiveSpec {
         name: "tempo",
         detail: "styling directive",
         snippet: "tempo value={${1:100}} | display=\"${2:Moderato.}\"",
@@ -88,6 +97,12 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         detail: "styling directive",
         snippet: "header-row ",
         doc: "Replaces the default header layout with a custom row.",
+    },
+    DirectiveSpec {
+        name: "footer-row",
+        detail: "styling directive",
+        snippet: "footer-row ",
+        doc: "Replaces the default footer layout with a custom row.",
     },
 ];
 
@@ -460,6 +475,21 @@ pub const TEMPO_PARAMS: &[ParamSpec] = &[
         type_str: "string",
         snippet: "style=\"${1:tempo-label}\"",
         doc: "Optional style name for the displayed tempo label.",
+    },
+];
+
+pub const KEY_PARAMS: &[ParamSpec] = &[
+    ParamSpec {
+        name: "prefix",
+        type_str: "string",
+        snippet: "value=${1:\"Do:\"}",
+        doc: "Custom key prefix.",
+    },
+    ParamSpec {
+        name: "style",
+        type_str: "string",
+        snippet: "style=\"${1:key-label}\"",
+        doc: "Optional style name for the displayed key text.",
     },
 ];
 

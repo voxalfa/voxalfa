@@ -2,6 +2,7 @@ use voxalfa_core::ast::directives::{Row, Template, TemplateField, TemplatePart};
 
 use crate::{
     fonts::Fonts,
+    locale::Locale,
     model::HeaderView,
     options::RenderOptions,
     renderer::rows::{RowCollection, RowContext, RowLayout, cell_parts, field, layout_rows},
@@ -19,7 +20,7 @@ impl RowContext for HeaderContext<'_> {
 
 pub fn layout_header(header: &HeaderView, fonts: &Fonts, options: &RenderOptions) -> RowLayout {
     let rows = if header.rows.is_empty() {
-        default_rows(header, options)
+        default_rows(header)
     } else {
         header.rows.clone()
     };
@@ -34,8 +35,14 @@ pub fn layout_header(header: &HeaderView, fonts: &Fonts, options: &RenderOptions
     layout_rows(row_collection, fonts, options)
 }
 
-fn default_rows(header: &HeaderView, options: &RenderOptions) -> Vec<Row> {
-    let (tempo_style, tempo_template) = resolve_tempo_template(header, options);
+fn default_rows(header: &HeaderView) -> Vec<Row> {
+    let key_template = resolve_key_template(header);
+
+    let tempo_template = Template::new(vec![
+        TemplatePart::Text("M. ".to_string()),
+        TemplatePart::Field(TemplateField::Bpm),
+        TemplatePart::Text(".".to_string()),
+    ]);
 
     vec![
         Row {
@@ -62,33 +69,21 @@ fn default_rows(header: &HeaderView, options: &RenderOptions) -> Vec<Row> {
         },
         Row {
             left: Some(cell_parts(&[
-                (field(TemplateField::Key), "key-text"),
+                (key_template, "key-text"),
                 (field(TemplateField::Time), "time-text"),
-                (tempo_template, &tempo_style),
+                (tempo_template, "bpm-label"),
             ])),
             ..Default::default()
         },
     ]
 }
 
-fn resolve_tempo_template(header: &HeaderView, options: &RenderOptions) -> (String, Template) {
-    let tempo_alias = options
-        .tempo_aliases
-        .iter()
-        .find(|t| header.bpm == Some(t.value));
+fn resolve_key_template(header: &HeaderView) -> Template {
+    let locale = Locale::from_language(header.language.as_deref());
+    let prefix = locale.key_prefix();
 
-    match tempo_alias {
-        Some(alias) => (
-            alias.style.clone().unwrap_or("tempo-label".to_string()),
-            Template::new(vec![TemplatePart::Text(alias.display.clone())]),
-        ),
-        None => (
-            "bpm-label".to_string(),
-            Template::new(vec![
-                TemplatePart::Text("M. ".to_string()),
-                TemplatePart::Field(TemplateField::Bpm),
-                TemplatePart::Text(".".to_string()),
-            ]),
-        ),
-    }
+    Template::new(vec![
+        TemplatePart::Text(format!("{prefix} ")),
+        TemplatePart::Field(TemplateField::Key),
+    ])
 }

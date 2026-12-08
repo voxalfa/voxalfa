@@ -844,6 +844,10 @@
     "named": true
   },
   {
+    "type": "key",
+    "named": false
+  },
+  {
     "type": "lyric_anchor",
     "named": true
   },

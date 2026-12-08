@@ -317,6 +317,12 @@ pub struct TempoStyle {
     pub style: Option<String>,
 }
 
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct KeyStyle {
+    pub prefix: String,
+    pub style: Option<String>,
+}
+
 struct StyleAssignment<'a> {
     key: String,
     key_node: Node<'a>,
@@ -541,6 +547,35 @@ pub fn parse_tempo(parser: &mut Parser, data: &AssignmentData) -> Option<TempoSt
     }
 
     None
+}
+
+pub fn parse_key(parser: &mut Parser, data: &AssignmentData) -> Option<KeyStyle> {
+    let node = data.value_node;
+
+    if node.kind_id() != node_types::STYLE_ASSIGNMENTS {
+        invalid_directive(parser, node.range(), "key", "expected key style fields");
+        return None;
+    }
+
+    let mut key_style = KeyStyle::default();
+
+    for assignment in node.named_children(&mut node.walk()) {
+        if assignment.kind_id() != node_types::PARAMETER_ASSIGNMENT {
+            continue;
+        }
+
+        let assignment = resolve_assignment(parser, assignment)?;
+        let mut ctx = AssignmentContext::new(parser, &assignment, "key", data.scope_id);
+        let key = ctx.assignment.key.clone();
+
+        match key.as_str() {
+            "prefix" => key_style.prefix = ctx.parse()?,
+            "style" => key_style.style = ctx.parse(),
+            _ => ctx.invalid_key(),
+        }
+    }
+
+    Some(key_style)
 }
 
 fn resolve_assignment<'a>(parser: &mut Parser, node: Node<'a>) -> Option<StyleAssignment<'a>> {

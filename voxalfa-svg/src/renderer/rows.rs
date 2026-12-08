@@ -4,7 +4,6 @@ use voxalfa_core::ast::directives::{
 
 use crate::{
     fonts::{FontMetrics, Fonts},
-    locale::format_key,
     model::{HeaderView, TextAnchor, TextUnderline},
     options::RenderOptions,
 };
@@ -24,7 +23,7 @@ pub trait RowContext {
             TemplateField::Author => header.authors.join(", "),
             TemplateField::Composer => header.composers.join(", "),
             TemplateField::Arranger => header.arrangers.join(", "),
-            TemplateField::Key => format_key(header),
+            TemplateField::Key => header.key.clone().unwrap_or_default(),
             TemplateField::Time => header.time.clone().unwrap_or_default(),
             TemplateField::Bpm => header.bpm.map(|t| t.to_string()).unwrap_or_default(),
             TemplateField::Tempo => header.tempo.clone().unwrap_or_default(),

@@ -375,13 +375,19 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                 let index = if key.implicit { 0.0 } else { key.start };
 
                 if let Some(index) = context.resolve_index(index, false) {
+                    let (style, prefix) = match &self.data.header.directives.key {
+                        Some(key) => (key.style.clone(), key.prefix.trim().to_string()),
+                        None => (None, self.locale.key_prefix().to_string()),
+                    };
+
                     let label = key_label(key.value);
+                    let text = format!("{prefix} {label}");
 
                     self.pending_markers.push((
                         index.pulse,
                         FlatMarker {
-                            kind: MarkerKind::Key,
-                            glyph: MarkerGlyph::Text(self.locale.key_label(&label)),
+                            kind: MarkerKind::Key { style },
+                            glyph: MarkerGlyph::Text(text),
                             unit: index.unit,
                             voice: None,
                         },

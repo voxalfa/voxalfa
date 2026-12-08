@@ -45,13 +45,16 @@ pub fn layout_markers(ctx: &LayoutContext) -> MarkerLayout {
 
 fn marker_font<'a>(kind: &MarkerKind, fonts: &'a Fonts) -> &'a FontMetrics {
     match kind {
-        MarkerKind::Key => &fonts.label.key,
         MarkerKind::Jump => &fonts.label.jump,
         MarkerKind::TimeSignature => &fonts.label.time,
         MarkerKind::Touch => &fonts.label.mark,
         MarkerKind::Mark => &fonts.label.mark,
         MarkerKind::Dynamic => &fonts.label.dynamic,
         MarkerKind::Bpm => &fonts.label.bpm,
+        MarkerKind::Key { style } => style
+            .as_ref()
+            .and_then(|s| fonts.custom.get(s.as_str()))
+            .unwrap_or(&fonts.label.key),
         MarkerKind::Tempo { style } => style
             .as_ref()
             .and_then(|s| fonts.custom.get(s.as_str()))
@@ -75,7 +78,8 @@ fn spread_markers(markers: &mut [PlacedMarker], gap: f32) {
 
 fn marker_style<'a>(kind: &MarkerKind, options: &'a RenderOptions) -> Option<&'a ElementStyle> {
     match kind {
-        MarkerKind::Key => Some(&options.elements.key_label),
+        MarkerKind::Key { style: Some(style) } => options.elements.custom.get(style.as_str()),
+        MarkerKind::Key { .. } => Some(&options.elements.key_label),
         MarkerKind::Jump => Some(&options.elements.jump),
         MarkerKind::Mark => Some(&options.elements.mark),
         MarkerKind::Dynamic => Some(&options.elements.dynamic),
@@ -125,7 +129,7 @@ fn place_marker(
 
     let anchor = match marker.kind {
         MarkerKind::TimeSignature => TextAnchor::Middle,
-        MarkerKind::Key | MarkerKind::Tempo { .. } | MarkerKind::Bpm => TextAnchor::Start,
+        MarkerKind::Key { .. } | MarkerKind::Tempo { .. } | MarkerKind::Bpm => TextAnchor::Start,
         MarkerKind::Dynamic | MarkerKind::Touch => TextAnchor::Middle,
         MarkerKind::Jump => TextAnchor::End,
         MarkerKind::Mark if marker.unit >= 0.5 => TextAnchor::End,

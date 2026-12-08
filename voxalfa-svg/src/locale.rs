@@ -1,4 +1,4 @@
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Locale {
     En,
     Fr,
@@ -17,21 +17,11 @@ impl Locale {
         }
     }
 
-    pub fn key_label(self, key: &str) -> String {
-        let prefix = match self {
+    pub fn key_prefix(self) -> &'static str {
+        match self {
             Self::En => "Do is",
             Self::Fr => "Do est",
             Self::Mg => "Dô dia",
-        };
-
-        format!("{prefix} {key}")
+        }
     }
-}
-
-pub fn format_key(header: &crate::model::HeaderView) -> String {
-    let Some(key) = header.key.as_deref() else {
-        return String::new();
-    };
-
-    Locale::from_language(header.language.as_deref()).key_label(key)
 }

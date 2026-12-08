@@ -12,9 +12,9 @@ use std::collections::BTreeMap;
 
 use crate::{
     ast::{
-        directives::style::parse_tempo,
+        directives::style::{KeyStyle, parse_key, parse_tempo},
         parser::Parser,
-        symbols::{Field, FieldAssign, SymbolKind, SymbolRef},
+        symbols::{Field, FieldAssign},
     },
     diagnostics::types::DiagnosticKind,
     ts_utils::types::AssignmentData,
@@ -47,35 +47,31 @@ pub const STYLE_ELEMENTS: &[&str] = &[
     "volta-label",
 ];
 
-#[derive(Debug, Clone, Copy)]
-enum BlockTarget {
-    Header,
-    Footer,
-}
-
 #[derive(Debug, Default)]
 pub struct HeaderDirective {
     pub version: Field<String>,
-    pub page: Field<PageStyle>,
-    pub header: Field<BlockStyle>,
-    pub system: Field<SystemStyle>,
-    pub footer: Field<BlockStyle>,
+    pub page: Option<PageStyle>,
+    pub header: Option<BlockStyle>,
+    pub system: Option<SystemStyle>,
+    pub footer: Option<BlockStyle>,
     pub tempo: Vec<TempoStyle>,
+    pub key: Option<KeyStyle>,
     pub rows: Vec<Row>,
     pub footer_rows: Vec<Row>,
-    pub elements: BTreeMap<String, SymbolRef<ElementStyle>>,
+    pub elements: BTreeMap<String, ElementStyle>,
 }
 
 impl FieldAssign for HeaderDirective {
     fn assign_field(&mut self, data: AssignmentData, context: &mut Parser) {
         match data.key_name.as_str() {
             "version" => context.assign_field(data, &mut self.version),
-            "page" => self.assign_page(data, context),
-            "header" => self.assign_block(data, context, BlockTarget::Header),
-            "system" => self.assign_system(data, context),
-            "footer" => self.assign_block(data, context, BlockTarget::Footer),
+            "page" => self.page = parse_page_style(context, &data),
+            "header" => self.header = parse_block_style(context, &data),
+            "system" => self.system = parse_system_style(context, &data),
+            "footer" => self.footer = parse_block_style(context, &data),
             "style" => self.assign_style(data, context),
             "tempo" => self.assign_tempo(data, context),
+            "key" => self.key = parse_key(context, &data),
             "header-row" if let Some(row) = parse_row(context, &data, "header-row") => {
                 self.rows.push(row);
             }
@@ -93,55 +89,11 @@ impl FieldAssign for HeaderDirective {
 }
 
 impl HeaderDirective {
-    fn assign_page(&mut self, data: AssignmentData, context: &mut Parser) {
-        let parsed = parse_page_style(context, &data);
-
-        if let Some(style) = parsed {
-            let sid = context
-                .tree
-                .add_symbol(SymbolKind::Token, data.value_range, data.scope_id);
-
-            self.page = Some(SymbolRef { sid, value: style });
-        }
-    }
-
-    fn assign_system(&mut self, data: AssignmentData, context: &mut Parser) {
-        let parsed = parse_system_style(context, &data);
-
-        if let Some(style) = parsed {
-            let sid = context
-                .tree
-                .add_symbol(SymbolKind::Token, data.value_range, data.scope_id);
-
-            self.system = Some(SymbolRef { sid, value: style });
-        }
-    }
-
-    fn assign_block(&mut self, data: AssignmentData, context: &mut Parser, target: BlockTarget) {
-        let parsed = parse_block_style(context, &data);
-
-        if let Some(style) = parsed {
-            let sid = context
-                .tree
-                .add_symbol(SymbolKind::Token, data.value_range, data.scope_id);
-            let value = SymbolRef { sid, value: style };
-
-            match target {
-                BlockTarget::Header => self.header = Some(value),
-                BlockTarget::Footer => self.footer = Some(value),
-            }
-        }
-    }
-
     fn assign_style(&mut self, data: AssignmentData, context: &mut Parser) {
         let parsed = parse_style(context, &data);
 
         if let Some((name, style)) = parsed {
-            let sid = context
-                .tree
-                .add_symbol(SymbolKind::Token, data.value_range, data.scope_id);
-
-            self.elements.insert(name, SymbolRef { sid, value: style });
+            self.elements.insert(name, style);
         }
     }
 

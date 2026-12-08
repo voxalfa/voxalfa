@@ -1,8 +1,7 @@
 use std::collections::BTreeMap;
 
-use voxalfa_core::ast::{
-    directives::{BlockStyle, EdgeValues, ElementStyle, HeaderDirective, TempoStyle},
-    symbols::SymbolRef,
+use voxalfa_core::ast::directives::{
+    BlockStyle, EdgeValues, ElementStyle, HeaderDirective, TempoStyle,
 };
 
 use crate::renderer::constants::*;
@@ -136,8 +135,6 @@ impl RenderOptions {
 
     pub fn apply_directives(&mut self, directives: &HeaderDirective) {
         if let Some(page) = &directives.page {
-            let page = &page.value;
-
             if let Some(width) = page.width {
                 self.page.width = width;
             }
@@ -150,15 +147,15 @@ impl RenderOptions {
         }
 
         for (name, style) in &directives.elements {
-            self.elements.insert(name, style.value.clone());
+            self.elements.insert(name, style.clone());
         }
 
         if let Some(header) = &directives.header {
-            self.header_layout.margin.merge(&header.value.margin);
-            self.header_layout.padding.merge(&header.value.padding);
+            self.header_layout.margin.merge(&header.margin);
+            self.header_layout.padding.merge(&header.padding);
         }
 
-        if let Some(SymbolRef { value, .. }) = &directives.system {
+        if let Some(value) = &directives.system {
             self.system_layout.block.margin.merge(&value.block.margin);
             self.system_layout.block.padding.merge(&value.block.padding);
 
@@ -180,11 +177,11 @@ impl RenderOptions {
         }
 
         if let Some(footer) = &directives.footer {
-            self.footer_layout.margin.merge(&footer.value.margin);
-            self.footer_layout.padding.merge(&footer.value.padding);
+            self.footer_layout.margin.merge(&footer.margin);
+            self.footer_layout.padding.merge(&footer.padding);
 
-            if footer.value.center.is_some() {
-                self.footer_layout.center = footer.value.center;
+            if footer.center.is_some() {
+                self.footer_layout.center = footer.center;
             }
         }
 

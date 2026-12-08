@@ -19,7 +19,7 @@ fn test_marker_stack() {
     );
 
     let layout = &layouts[0];
-    let key = marker(layout, MarkerKind::Key);
+    let key = marker(layout, MarkerKind::Key { style: None });
     let dynamic = marker(layout, MarkerKind::Dynamic);
 
     assert!(key.rect(&fonts).bottom <= dynamic.rect(&fonts).top);

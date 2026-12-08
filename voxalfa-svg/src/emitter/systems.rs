@@ -628,11 +628,12 @@ fn marker_class(marker: &MarkerKind) -> &str {
     match marker {
         MarkerKind::Dynamic => "dynamic-label",
         MarkerKind::Jump => "jump-label",
-        MarkerKind::Key => "key-label",
         MarkerKind::Mark => "mark-label",
         MarkerKind::TimeSignature => "time-label",
         MarkerKind::Touch => "marker",
         MarkerKind::Bpm => "bpm-label",
+        MarkerKind::Key { style: Some(style) } => style,
+        MarkerKind::Key { .. } => "key-label",
         MarkerKind::Tempo { style: Some(style) } => style,
         MarkerKind::Tempo { .. } => "tempo-label",
     }
