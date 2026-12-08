@@ -1,3 +1,5 @@
+pub use fontdb;
+
 use std::collections::BTreeSet;
 
 use voxalfa_core::{

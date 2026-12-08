@@ -1,6 +1,7 @@
-mod fonts;
-
 pub mod error;
+pub mod fonts;
+
+pub use error::{Error, Result};
 
 use std::sync::Arc;
 
@@ -9,8 +10,7 @@ use krilla_svg::{SurfaceExt, SvgSettings};
 use voxalfa_core::output::FinalOutput;
 use voxalfa_svg::{RenderOptions, fonts::FontFaces};
 
-pub use error::{Error, Result};
-pub use fonts::build_font_faces;
+use fonts::build_font_faces;
 
 const PDF_PX_TO_PT: f32 = 72.0 / 96.0;
 
