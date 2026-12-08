@@ -79,24 +79,29 @@ pub struct RenderedLyric<W> {
     pub right_align: bool,
 }
 
-#[derive(Debug, Default)]
-pub struct ReferenceColumn<W> {
+#[derive(Debug, Clone, Copy)]
+pub struct LyricColumnMetrics<W> {
+    pub sid: usize,
+    pub pulse_start: bool,
     pub width: W,
-    pub exact_width: W,
-    pub extact_match: bool, // maps to an actual column width instead of an average width
+    pub real_width: W,
+    pub ratio: f32,
+    pub col_id: usize,
+    pub span: usize,
+    pub factor: u8,
+    pub operator: Option<LyricOperatorKind>,
 }
 
 #[derive(Debug)]
 pub struct LyricsBuilderOutput<T> {
-    pub ref_col: ReferenceColumn<T>,
     pub lyrics_map: LyricsMap<T>,
     pub underlines: HashMap<LyricId, Vec<T>>,
+    pub columns: Vec<LyricColumnMetrics<T>>,
 }
 
 pub struct LyricsBuilder<M: StringMetric> {
     measurer: M,
     map: LyricsMap<M::Output>,
-    ref_col: ReferenceColumn<M::Output>,
     underlines: HashMap<LyricId, Vec<M::Output>>,
 }
 
@@ -105,7 +110,6 @@ impl<M: StringMetric> LyricsBuilder<M> {
         Self {
             measurer,
             map: HashMap::new(),
-            ref_col: ReferenceColumn::default(),
             underlines: HashMap::new(),
         }
     }
@@ -118,7 +122,7 @@ impl<M: StringMetric> LyricsBuilder<M> {
         let tree = &output.symbols;
         let sub_sections = output.body.sections.iter().flat_map(|s| &s.items);
 
-        let mut deferred = Vec::new();
+        let mut columns = Vec::new();
 
         for section in sub_sections {
             let view_columns = section
@@ -134,7 +138,6 @@ impl<M: StringMetric> LyricsBuilder<M> {
 
             for line in &section.lyrics {
                 let mut cursor = 0;
-                let mut prev: Option<(M::Output, f32)> = None;
 
                 for (index, column) in line.columns.iter().enumerate() {
                     let next_operator = line.operators.get(index).map(|op| op.value);
@@ -149,60 +152,30 @@ impl<M: StringMetric> LyricsBuilder<M> {
 
                     let width = M::Output::get_average_width(real_width, ratio);
                     let (col_id, _, factor) = view_columns[cursor];
-                    let exact_match = span == 1 && factor == max_factor;
-
-                    if width > self.ref_col.exact_width {
-                        self.ref_col.exact_width = width;
-                        self.ref_col.extact_match = exact_match;
-                    } else if width == self.ref_col.width && exact_match {
-                        self.ref_col.extact_match = true;
-                    }
-
-                    if col_id == 0 && width > self.ref_col.width {
-                        self.ref_col.width = width;
-                    } else if M::post_process() {
-                        let current = real_width.as_f32();
-                        let own = current / ratio;
-
-                        // allow lyrics to grow on the left for space optimization
-                        let needed = match prev {
-                            Some((prev_width, prev_ratio)) => {
-                                let borrowed =
-                                    (current + prev_width.as_f32()) / (prev_ratio + ratio);
-
-                                M::Output::from_f32(borrowed.min(own))
-                            }
-                            None => M::Output::from_f32(own),
-                        };
-
-                        if needed > self.ref_col.width {
-                            self.ref_col.width = needed;
-                        }
-
-                        deferred.push((width, column.sid));
-                    }
 
                     self.map.insert(column.sid, rendered);
-                    cursor += column.span;
-                    prev = Some((real_width, ratio));
-                }
-            }
-        }
 
-        if M::post_process() {
-            for (width, sid) in deferred {
-                if width > self.ref_col.width
-                    && let Some(lyric) = self.map.get_mut(&sid)
-                {
-                    lyric.right_align = true;
+                    columns.push(LyricColumnMetrics {
+                        sid: column.sid,
+                        pulse_start: index == 0,
+                        width,
+                        real_width,
+                        ratio,
+                        col_id,
+                        span,
+                        factor,
+                        operator: next_operator,
+                    });
+
+                    cursor += column.span;
                 }
             }
         }
 
         LyricsBuilderOutput {
-            ref_col: self.ref_col,
             lyrics_map: self.map,
             underlines: self.underlines,
+            columns,
         }
     }
 

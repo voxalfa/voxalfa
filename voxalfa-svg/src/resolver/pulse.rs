@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use voxalfa_core::{
-    ast::{lyrics::LyricOperatorKind, solfa::PulseAccent},
+    ast::solfa::PulseAccent,
     data_types::*,
     ir::{PulseView, SectionIr, SubSectionIr, lyrics::LyricLineIr},
     output::{
@@ -249,7 +249,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
         let mut pulse = 0;
         let mut slot = 0;
 
-        for (lyric_id, column) in line.columns.iter().enumerate() {
+        for column in &line.columns {
             if pulse >= views.len() {
                 break;
             }
@@ -290,18 +290,13 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                 continue;
             };
 
-            let mut text = lyric.content.clone();
+            let text = lyric.content.clone();
 
-            if let Some(ch) = text.chars().last() {
-                let has_concat = line
-                    .operators
-                    .get(lyric_id)
-                    .is_some_and(|operator| operator.value == LyricOperatorKind::Concat);
-
-                if ch.is_alphabetic() && has_concat {
-                    text.push('-');
-                }
-            }
+            let underlines = self
+                .underlines
+                .get(&column.sid)
+                .cloned()
+                .unwrap_or_default();
 
             tokens.push(LyricToken {
                 start_pulse: section_start + start_pulse,
@@ -311,11 +306,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                 text,
                 width: lyric.layout_width,
                 right_align: lyric.right_align,
-                underlines: self
-                    .underlines
-                    .get(&column.sid)
-                    .cloned()
-                    .unwrap_or_default(),
+                underlines,
             });
         }
 

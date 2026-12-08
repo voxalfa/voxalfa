@@ -374,10 +374,6 @@ impl StringMetric for &FontMetrics {
             None => width,
         }
     }
-
-    fn post_process() -> bool {
-        true
-    }
 }
 
 pub struct Fonts {

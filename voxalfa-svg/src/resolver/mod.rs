@@ -1,9 +1,10 @@
 mod index;
 mod label;
+mod lyrics;
 mod pulse;
 mod system;
 
-use voxalfa_core::output::{FinalOutput, lyrics::LyricsBuilder};
+use voxalfa_core::output::FinalOutput;
 
 use crate::{
     error::{Error, Result},
@@ -13,7 +14,6 @@ use crate::{
     options::RenderOptions,
     renderer::geometry::{NoteMetrics, note_width},
     resolver::{label::key_label, pulse::PulseResolver, system::build_systems},
-    visitor::SvgVisitor,
 };
 
 type PulseId = usize;
@@ -38,22 +38,20 @@ pub fn resolve<'a>(
     let max_factor = metrics.max_factor;
     let max_columns = metrics.max_columns as f32;
 
-    let lyrics_builder = LyricsBuilder::new(&fonts.text.lyric);
-    let builder_output = lyrics_builder.build_map::<SvgVisitor>(data, max_factor);
-    let ref_col_width = builder_output.ref_col.width;
+    let (builder_out, ref_width) = lyrics::build_map(&fonts.text.lyric, data, max_factor);
     let note_metrics = NoteMetrics::new(fonts);
 
-    let pulse_resolver = PulseResolver::new(data, &locale, builder_output, default_time);
+    let pulse_resolver = PulseResolver::new(data, &locale, builder_out, default_time);
     let pulse_output = pulse_resolver.resolve();
 
     let system = &options.system_layout;
     let lyric_space = options.elements.lyrics.x_space();
-    let lyrics_width = max_factor as f32 * ref_col_width + note_metrics.lead + lyric_space;
+    let lyrics_width = max_factor as f32 * ref_width + note_metrics.lead + lyric_space;
     let note_space = options.elements.note.x_space();
     let padding = system.pulse_padding;
     let note_column = note_metrics.lead + note_width(fonts) + note_space;
 
-    let pulse_content = if ref_col_width > 0.0 {
+    let pulse_content = if ref_width > 0.0 {
         lyrics_width
     } else {
         max_columns * note_column

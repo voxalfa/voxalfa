@@ -65,10 +65,6 @@ pub trait StringMetric {
     fn measure_layout(&self, s: &str, _suffix: Option<char>) -> Self::Output {
         self.measure_string(s)
     }
-
-    fn post_process() -> bool {
-        false
-    }
 }
 
 pub struct DummyMeasurer {}

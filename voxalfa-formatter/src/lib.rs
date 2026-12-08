@@ -26,7 +26,7 @@ use voxalfa_core::{
     },
     output::{
         FinalOutput, PulseMetrics,
-        lyrics::{LyricsBuilder, LyricsMap},
+        lyrics::{LyricColumnMetrics, LyricsBuilder, LyricsMap},
     },
     ts_utils::range::RangeUtil,
 };
@@ -40,6 +40,20 @@ use crate::{
 };
 
 const MIN_COLUMN_WIDTH: usize = 5;
+
+fn column_width(columns: &[LyricColumnMetrics<usize>], max_factor: u8) -> usize {
+    let width = columns
+        .iter()
+        .map(|col| col.width)
+        .max()
+        .unwrap_or_default();
+
+    let exact = columns
+        .iter()
+        .any(|col| col.width == width && col.span == 1 && col.factor == max_factor);
+
+    width + usize::from(exact)
+}
 
 #[derive(Debug)]
 pub struct Formatter<'a> {
@@ -61,13 +75,7 @@ impl<'a> Formatter<'a> {
         let builder = LyricsBuilder::new(measurer);
         let PulseMetrics { max_factor, .. } = source.resolve_pulse_metrics();
         let builder_output = builder.build_map::<FormatterVisitor>(source, max_factor);
-        let ref_col = builder_output.ref_col;
-
-        let col_width = if ref_col.extact_match {
-            ref_col.exact_width + 1 // add an extra margin otherwise lyrics chunks will be concatenated
-        } else {
-            ref_col.exact_width
-        };
+        let col_width = column_width(&builder_output.columns, max_factor);
 
         Self {
             col_width: col_width.max(MIN_COLUMN_WIDTH),
