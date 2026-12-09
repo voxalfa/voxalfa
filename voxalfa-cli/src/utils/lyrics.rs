@@ -9,6 +9,8 @@ pub struct CliVisitor {
 }
 
 impl LyricVisitor for CliVisitor {
+    type Output = String;
+
     fn get_operator(operator: LyricOperatorKind) -> Option<char> {
         match operator {
             LyricOperatorKind::Space => Some(' '),
@@ -30,7 +32,7 @@ impl LyricVisitor for CliVisitor {
         }
     }
 
-    fn into_string(self) -> String {
+    fn into_output(self) -> Self::Output {
         self.buffer
     }
 }

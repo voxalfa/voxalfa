@@ -1,14 +1,16 @@
 mod directive;
 mod injection;
-mod metrics;
+mod lyrics;
 mod primitives;
 mod types;
-mod visitor;
 
 #[cfg(test)]
 mod tests;
 
-use std::io::{self, Write};
+use std::{
+    collections::HashMap,
+    io::{self, Write},
+};
 
 pub use injection::Injection;
 
@@ -24,36 +26,18 @@ use voxalfa_core::{
         lyrics::LyricLineIr,
         solfa::{NoteKind, PulseIr, SolfaLineIr},
     },
-    output::{
-        FinalOutput, PulseMetrics,
-        lyrics::{LyricColumnMetrics, LyricsBuilder, LyricsMap},
-    },
+    output::{FinalOutput, PulseMetrics},
     ts_utils::range::RangeUtil,
 };
 
 use crate::{
     directive::{STYLE_DIRECTIVES, format_directive},
-    metrics::CharMeasurer,
+    lyrics::FormatterLyric,
     primitives::Formattable,
     types::{Assignment, LineRank, PartialLine},
-    visitor::FormatterVisitor,
 };
 
 const MIN_COLUMN_WIDTH: usize = 5;
-
-fn column_width(columns: &[LyricColumnMetrics<usize>], max_factor: u8) -> usize {
-    let width = columns
-        .iter()
-        .map(|col| col.width)
-        .max()
-        .unwrap_or_default();
-
-    let exact = columns
-        .iter()
-        .any(|col| col.width == width && col.span == 1 && col.factor == max_factor);
-
-    width + usize::from(exact)
-}
 
 #[derive(Debug)]
 pub struct Formatter<'a> {
@@ -64,21 +48,18 @@ pub struct Formatter<'a> {
     mergable_lines: Vec<usize>,
     current_scope: usize,
     scope_bounds: Vec<usize>,
-    lyrics_map: LyricsMap<usize>,
+    lyrics_map: HashMap<usize, FormatterLyric>,
     include_slots: bool,
     injection: Injection,
 }
 
 impl<'a> Formatter<'a> {
     pub fn new(source: &'a FinalOutput) -> Self {
-        let measurer = CharMeasurer {};
-        let builder = LyricsBuilder::new(measurer);
         let PulseMetrics { max_factor, .. } = source.resolve_pulse_metrics();
-        let builder_output = builder.build_map::<FormatterVisitor>(source, max_factor);
-        let col_width = column_width(&builder_output.columns, max_factor);
+        let lyrics_map = lyrics::build(source);
 
         Self {
-            col_width: col_width.max(MIN_COLUMN_WIDTH),
+            col_width: lyrics_map.col_width.max(MIN_COLUMN_WIDTH),
             col_factor: max_factor as usize,
             partials: Vec::new(),
             mergable_lines: Vec::new(),
@@ -86,7 +67,7 @@ impl<'a> Formatter<'a> {
             current_scope: 0,
             include_slots: false,
             injection: Injection::default(),
-            lyrics_map: builder_output.lyrics_map,
+            lyrics_map: lyrics_map.map,
             source,
         }
     }
@@ -385,6 +366,7 @@ impl<'a> Formatter<'a> {
 
         for (lyric_id, lyric_col) in line.columns.iter().enumerate() {
             let lyric_entry = &self.lyrics_map[&lyric_col.sid];
+            let lyric_width = lyric_entry.width;
             let operator = line.operators.get(lyric_id);
 
             let mut span_value = lyric_col.span;
@@ -414,7 +396,7 @@ impl<'a> Formatter<'a> {
             let padding = if is_last_section && lyric_id == last_lyric_id {
                 0
             } else {
-                width.saturating_sub(lyric_entry.width)
+                width.saturating_sub(lyric_width)
             };
 
             let padded_str = format!("{}{filler:<padding$}", lyric_entry.content);

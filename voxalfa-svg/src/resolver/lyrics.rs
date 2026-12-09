@@ -1,12 +1,97 @@
+use std::collections::HashMap;
+
 use voxalfa_core::{
     ast::lyrics::LyricOperatorKind,
     output::{
         FinalOutput,
-        lyrics::{LyricsBuilder, LyricsBuilderOutput},
+        lyrics::{LyricEvent, LyricVisitor, LyricsBuilder},
+        metrics::StringMetric,
     },
 };
 
-use crate::{fonts::FontMetrics, visitor::SvgVisitor};
+use crate::fonts::FontMetrics;
+
+#[derive(Default)]
+struct SvgVisitorOutput {
+    content: String,
+    underlines: Vec<usize>,
+}
+
+impl AsRef<str> for SvgVisitorOutput {
+    fn as_ref(&self) -> &str {
+        &self.content
+    }
+}
+
+#[derive(Default)]
+struct SvgVisitor {
+    buffer: String,
+    underlines: Vec<usize>,
+}
+
+impl LyricVisitor for SvgVisitor {
+    type Output = SvgVisitorOutput;
+
+    fn get_operator(operator: LyricOperatorKind) -> Option<char> {
+        match operator {
+            LyricOperatorKind::Concat => Some('-'),
+            LyricOperatorKind::Space | LyricOperatorKind::Newline => Some(' '),
+        }
+    }
+
+    fn handle_event(&mut self, event: LyricEvent) {
+        match event {
+            LyricEvent::UnderlineStart | LyricEvent::UnderlineEnd => {
+                self.underlines.push(self.buffer.len())
+            }
+            LyricEvent::Text(text) => self.buffer.push_str(text),
+            LyricEvent::SpecialChar(ch) => self.buffer.push_str(&ch.to_string()),
+            LyricEvent::Operator(op) => {
+                if let Some(ch) = Self::get_operator(op) {
+                    self.buffer.push(ch);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn into_output(self) -> Self::Output {
+        SvgVisitorOutput {
+            content: self.buffer,
+            underlines: self.underlines,
+        }
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct SvgLyric {
+    pub content: String,
+    pub width: f32,
+    pub right_align: bool,
+    pub underlines: Vec<f32>,
+}
+
+impl SvgLyric {
+    fn new(output: SvgVisitorOutput, fonts: &FontMetrics) -> Self {
+        let underlines = output
+            .underlines
+            .iter()
+            .map(|&index| fonts.measure_string(&output.content[..index]))
+            .collect();
+
+        Self {
+            content: output.content,
+            underlines,
+            ..Default::default()
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct SvgLyricsOutput {
+    pub lyrics_map: HashMap<usize, SvgLyric>,
+    pub ref_width: f32,
+}
 
 #[derive(Clone, Copy)]
 struct LyricState {
@@ -14,16 +99,21 @@ struct LyricState {
     ratio: f32,
     width: f32,
     plain_width: f32,
-    has_concat: bool,
+    concat: bool,
 }
 
-pub fn build_map(
-    fonts: &FontMetrics,
-    data: &FinalOutput,
-    max_factor: u8,
-) -> (LyricsBuilderOutput<f32>, f32) {
+const CONCAT_TOLERANCE_RATIO: f32 = 0.2;
+
+pub fn build(fonts: &FontMetrics, data: &FinalOutput, max_factor: u8) -> SvgLyricsOutput {
     let builder = LyricsBuilder::new(fonts);
-    let mut output = builder.build_map::<SvgVisitor>(data, max_factor);
+    let output = builder.build_map::<SvgVisitor>(data, max_factor);
+
+    let mut lyrics_map = output
+        .lyrics_map
+        .into_iter()
+        .map(|(sid, value)| (sid, SvgLyric::new(value, fonts)))
+        .collect::<HashMap<_, _>>();
+
     let mut ref_width: f32 = 0.0;
     let mut pending = Vec::new();
     let mut prev: Option<LyricState> = None;
@@ -33,9 +123,7 @@ pub fn build_map(
             prev = None;
         }
 
-        let Some(lyric) = output.lyrics_map.get_mut(&column.sid) else {
-            continue;
-        };
+        let lyric = lyrics_map.get_mut(&column.sid).unwrap();
 
         let concat = column.operator == Some(LyricOperatorKind::Concat)
             && lyric
@@ -48,9 +136,11 @@ pub fn build_map(
             lyric.content.push('-');
         }
 
-        let width = lyric.layout_width;
-        let plain_width = lyric.width;
+        let width = column.lyric_width + column.operator_width;
+        let plain_width = column.lyric_width;
         let norm_width = width / column.ratio;
+
+        lyric.width = width;
 
         if column.col_id == 0 || column.span > 1 {
             ref_width = ref_width.max(norm_width);
@@ -62,17 +152,16 @@ pub fn build_map(
 
             if required >= ref_width
                 && let Some(prev) = prev
-                && prev.has_concat
+                && prev.concat
             {
                 let without_concat = (width + prev.plain_width) / (prev.ratio + column.ratio);
+                let tolerance = column.operator_width * CONCAT_TOLERANCE_RATIO;
 
-                if without_concat < required {
+                if prev.width - ref_width < column.operator_width + tolerance {
+                    let prev_lyric = lyrics_map.get_mut(&prev.sid).unwrap();
+                    prev_lyric.content.pop();
+                    prev_lyric.width = prev.plain_width;
                     required = without_concat;
-
-                    if let Some(lyric) = output.lyrics_map.get_mut(&prev.sid) {
-                        lyric.content.pop();
-                        lyric.layout_width = lyric.width;
-                    }
                 }
             }
 
@@ -85,17 +174,18 @@ pub fn build_map(
             ratio: column.ratio,
             width,
             plain_width,
-            has_concat: concat,
+            concat,
         });
     }
 
     for (width, sid) in pending {
-        if width > ref_width
-            && let Some(lyric) = output.lyrics_map.get_mut(&sid)
-        {
-            lyric.right_align = true;
+        if width > ref_width {
+            lyrics_map.get_mut(&sid).unwrap().right_align = true;
         }
     }
 
-    (output, ref_width)
+    SvgLyricsOutput {
+        lyrics_map,
+        ref_width,
+    }
 }

@@ -5,7 +5,6 @@ mod locale;
 mod model;
 mod renderer;
 mod resolver;
-mod visitor;
 
 #[cfg(test)]
 mod tests;

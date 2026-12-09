@@ -38,10 +38,11 @@ pub fn resolve<'a>(
     let max_factor = metrics.max_factor;
     let max_columns = metrics.max_columns as f32;
 
-    let (builder_out, ref_width) = lyrics::build_map(&fonts.text.lyric, data, max_factor);
+    let lyrics = lyrics::build(&fonts.text.lyric, data, max_factor);
+    let ref_width = lyrics.ref_width;
     let note_metrics = NoteMetrics::new(fonts);
 
-    let pulse_resolver = PulseResolver::new(data, &locale, builder_out, default_time);
+    let pulse_resolver = PulseResolver::new(data, &locale, lyrics, default_time);
     let pulse_output = pulse_resolver.resolve();
 
     let system = &options.system_layout;

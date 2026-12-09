@@ -4,10 +4,7 @@ use voxalfa_core::{
     ast::solfa::PulseAccent,
     data_types::*,
     ir::{PulseView, SectionIr, SubSectionIr, lyrics::LyricLineIr},
-    output::{
-        FinalOutput,
-        lyrics::{LyricId, LyricsBuilderOutput, LyricsMap},
-    },
+    output::FinalOutput,
 };
 
 use crate::{
@@ -19,6 +16,7 @@ use crate::{
     resolver::{
         index::{IndexedNote, RelativeIndex, make_indexed_notes, resolve_index},
         label::{jump_label, key_label},
+        lyrics::{SvgLyric, SvgLyricsOutput},
     },
 };
 
@@ -32,8 +30,7 @@ pub struct PulseResolverOutput<'a> {
 pub struct PulseResolver<'a, 'd> {
     data: &'a FinalOutput,
     locale: &'d Locale,
-    lyrics_map: LyricsMap<f32>,
-    underlines: HashMap<LyricId, Vec<f32>>,
+    lyrics_map: HashMap<usize, SvgLyric>,
     pulses: Vec<PulseStack<'a>>,
     spans: Vec<FlatSpan>,
     lyrics: Vec<LyricBlock>,
@@ -68,7 +65,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
     pub fn new(
         data: &'a FinalOutput,
         locale: &'b Locale,
-        lyrics: LyricsBuilderOutput<f32>,
+        lyrics: SvgLyricsOutput,
         default_time: TimeSignature,
     ) -> Self {
         let verses = data
@@ -82,7 +79,6 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             verses,
             locale,
             lyrics_map: lyrics.lyrics_map,
-            underlines: lyrics.underlines,
             pulses: Vec::new(),
             spans: Vec::new(),
             lyrics: Vec::new(),
@@ -290,23 +286,15 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                 continue;
             };
 
-            let text = lyric.content.clone();
-
-            let underlines = self
-                .underlines
-                .get(&column.sid)
-                .cloned()
-                .unwrap_or_default();
-
             tokens.push(LyricToken {
                 start_pulse: section_start + start_pulse,
                 start_unit,
                 end_pulse: section_start + end_pulse,
                 end_unit,
-                text,
-                width: lyric.layout_width,
+                text: lyric.content.clone(),
+                width: lyric.width,
                 right_align: lyric.right_align,
-                underlines,
+                underlines: lyric.underlines.clone(),
             });
         }
 

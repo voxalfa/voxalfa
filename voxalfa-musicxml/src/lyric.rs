@@ -9,6 +9,8 @@ pub struct LyricFormatter {
 }
 
 impl LyricVisitor for LyricFormatter {
+    type Output = String;
+
     fn get_operator(operator: LyricOperatorKind) -> Option<char> {
         match operator {
             LyricOperatorKind::Space => Some(' '),
@@ -29,7 +31,7 @@ impl LyricVisitor for LyricFormatter {
         }
     }
 
-    fn into_string(self) -> String {
+    fn into_output(self) -> Self::Output {
         self.buffer
     }
 }

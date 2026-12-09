@@ -13,7 +13,6 @@ use voxalfa_core::{
         evaluator::PlaybackParams,
         event::{EndingEvent, EventAnchor, EventKind, EventRole, JumpEvent, NoteId, NoteTimeline},
         lyrics::LyricsMap,
-        metrics::Zero,
         voice::{LyricContext, LyricMatch, NoteContext, VoiceLine},
     },
 };
@@ -36,7 +35,7 @@ pub struct MeasureTask<'a> {
     next_measure: usize,
     result: Vec<Measure>,
     last_note: Option<CoreNote>,
-    lyrics_map: &'a LyricsMap<Zero>,
+    lyrics_map: &'a LyricsMap<String>,
     tempo_styles: &'a [TempoStyle],
     slur: Option<Position>,
 }
@@ -45,7 +44,7 @@ impl<'a> MeasureTask<'a> {
     pub fn new(
         voice: Voice,
         params: PlaybackParams,
-        lyrics_map: &'a LyricsMap<Zero>,
+        lyrics_map: &'a LyricsMap<String>,
         tempo_styles: &'a [TempoStyle],
     ) -> Self {
         Self {
@@ -493,7 +492,7 @@ impl<'a> MeasureTask<'a> {
         let mut result = Vec::new();
 
         for (verse_id, current) in note.lyrics.iter().enumerate() {
-            let text = &self.lyrics_map[&current.sid].content;
+            let text = &self.lyrics_map[&current.sid];
 
             // TODO: Explicit extend
             if current.match_kind != LyricMatch::Exact || text.is_empty() {

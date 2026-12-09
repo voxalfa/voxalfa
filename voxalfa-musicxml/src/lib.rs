@@ -7,9 +7,7 @@ mod types;
 use quick_xml::se::to_string_with_root;
 use voxalfa_core::{
     ast::symbols::SymbolRef,
-    output::{
-        FinalOutput, evaluator::PlaybackParams, lyrics::LyricsBuilder, metrics::DummyMeasurer,
-    },
+    output::{FinalOutput, evaluator::PlaybackParams, lyrics::LyricsBuilder},
 };
 
 use crate::{
@@ -43,7 +41,7 @@ impl<'a> Converter<'a> {
         let tempo = *self.extract_field("tempo", params.tempo.as_ref())?;
         let voices = self.extract_field("voice", params.voices.as_ref())?;
 
-        let lyrics_builder = LyricsBuilder::new(DummyMeasurer {});
+        let lyrics_builder = LyricsBuilder::default();
         let builder_out = lyrics_builder.build_map::<LyricFormatter>(self.source, 0);
         let lyrics_map = &builder_out.lyrics_map;
 

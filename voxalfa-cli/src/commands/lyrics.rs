@@ -3,10 +3,7 @@ use std::process::ExitCode;
 use clap::Parser;
 use voxalfa_core::{
     data_types::Voice,
-    output::{
-        lyrics::{LyricsBuilder, LyricsResolver},
-        metrics::DummyMeasurer,
-    },
+    output::lyrics::{LyricsBuilder, LyricsResolver},
 };
 
 use crate::{
@@ -40,8 +37,7 @@ pub fn execute(params: LyricsParams) -> Result<ExitCode> {
     if output.has_error() {
         cli_reporter.register_diagnostics(&file, output.diagnostics);
     } else {
-        let measurer = DummyMeasurer {};
-        let builder = LyricsBuilder::new(measurer);
+        let builder = LyricsBuilder::default();
         let builder_output = builder.build_map::<CliVisitor>(&output, 0);
         let evaluator = LyricsResolver::new(voice_id, builder_output.lyrics_map);
         let lyrics = evaluator.process::<CliVisitor>(&output);
