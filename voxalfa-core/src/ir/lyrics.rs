@@ -11,6 +11,7 @@ pub struct LyricLineIr {
     pub sid: ScopeId,
     pub columns: Vec<LyricColumnIR>,
     pub operators: Vec<LyricOperator>,
+    pub verse: Option<usize>,
     pub wildcard: bool,
     pub anchor: bool,
 }
@@ -19,6 +20,7 @@ impl LyricLineIr {
     pub fn new(line: &LyricLine) -> Self {
         Self {
             sid: line.sid,
+            verse: line.verse,
             anchor: line.anchor.is_some(),
             wildcard: line.verse.is_none(),
             ..Default::default()
