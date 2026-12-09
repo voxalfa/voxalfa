@@ -52,7 +52,7 @@ pub fn resolve<'a>(
     let padding = system.pulse_padding;
     let note_column = note_metrics.lead + note_width(fonts) + note_space;
 
-    let pulse_content = if ref_width > 0.0 {
+    let pulse_content = if lyrics_width > note_column {
         lyrics_width
     } else {
         max_columns * note_column
