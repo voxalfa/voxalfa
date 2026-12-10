@@ -12,9 +12,10 @@ use crate::{
     },
     model::{MarkerGlyph, System, SystemPulse, VoiceInstance},
     renderer::text::note_text,
+    resolver::NoteMetrics,
 };
 
-use super::{constants::*, context::LayoutContext};
+use super::context::LayoutContext;
 
 pub fn system_width(system: &System) -> f32 {
     let leading_width = system
@@ -31,73 +32,6 @@ pub fn system_width(system: &System) -> f32 {
         .sum::<f32>();
 
     leading_width + pulses_width
-}
-
-#[derive(Debug, Clone, Copy)]
-pub struct NoteMetrics {
-    pub lead: f32,
-    pub space: f32,
-    pub dash: f32,
-}
-
-impl NoteMetrics {
-    pub fn new(fonts: &Fonts) -> Self {
-        let note = &fonts.text.note;
-
-        Self {
-            lead: note
-                .width(".,")
-                .max(note.width("!"))
-                .max(note.width(":"))
-                .max(4.0),
-            space: note.width(" "),
-            dash: note.width("-"),
-        }
-    }
-
-    pub fn leading(&self, note: &NoteKind) -> f32 {
-        match note {
-            NoteKind::ProlongedNote => self.lead + self.space,
-            _ => self.lead,
-        }
-    }
-
-    pub fn extent(&self, note: &NoteKind, fonts: &Fonts) -> f32 {
-        match note {
-            NoteKind::Note(_) => {
-                let (text, octave) = note_text(note);
-                let base = fonts.text.note.width(&text);
-
-                let octave = octave
-                    .map(|octave| {
-                        fonts.text.octave.width(&octave.abs().to_string()) / 2.0
-                            + fonts.text.note.size() * OCTAVE_GAP
-                    })
-                    .unwrap_or(0.0);
-
-                self.lead + base + octave
-            }
-            NoteKind::ProlongedNote => self.lead + self.space + self.dash,
-            NoteKind::EmptyNote => self.lead,
-        }
-    }
-}
-
-pub fn note_width(fonts: &Fonts) -> f32 {
-    const BASES: [&str; 7] = ["d", "r", "m", "f", "s", "l", "t"];
-    const VARIATIONS: [&str; 3] = ["", "i", "a"];
-
-    let note = &fonts.text.note;
-
-    BASES
-        .iter()
-        .flat_map(|base| {
-            VARIATIONS
-                .iter()
-                .map(move |variation| format!("{base}{variation}"))
-        })
-        .map(|text| note.width(&text))
-        .fold(note.width("-"), f32::max)
 }
 
 pub fn segno_width(fonts: &Fonts) -> f32 {

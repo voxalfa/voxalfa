@@ -1,4 +1,4 @@
-use crate::{RenderOptions, fonts::Fonts, model::System, renderer::geometry::NoteMetrics};
+use crate::{RenderOptions, fonts::Fonts, model::System, resolver::NoteMetrics};
 
 #[derive(Clone, Copy)]
 pub struct LayoutContext<'a, 'b> {

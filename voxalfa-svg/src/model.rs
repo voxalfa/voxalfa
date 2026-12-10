@@ -8,7 +8,7 @@ use voxalfa_core::{
     ir::solfa::PulseIr,
 };
 
-use crate::renderer::geometry::NoteMetrics;
+use crate::resolver::NoteMetrics;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct VoiceInstance {

@@ -14,10 +14,11 @@ use crate::{
     renderer::{
         constants::*,
         context::LayoutContext,
-        geometry::{FLOAT_ERROR, NoteMetrics, SystemGeometry, column_unit},
+        geometry::{FLOAT_ERROR, SystemGeometry, column_unit},
         systems::{SystemLayout, SystemRowKind},
         text::{division_symbol, note_text},
     },
+    resolver::NoteMetrics,
 };
 
 use super::primitives::{

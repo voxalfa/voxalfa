@@ -90,7 +90,7 @@ impl SvgLyric {
 #[derive(Debug)]
 pub struct SvgLyricsOutput {
     pub lyrics_map: HashMap<usize, SvgLyric>,
-    pub ref_width: f32,
+    pub pulse_width: f32,
 }
 
 #[derive(Clone, Copy)]
@@ -104,7 +104,12 @@ struct LyricState {
 
 const CONCAT_TOLERANCE_RATIO: f32 = 0.2;
 
-pub fn build(fonts: &FontMetrics, data: &FinalOutput, max_factor: u8) -> SvgLyricsOutput {
+pub fn build(
+    fonts: &FontMetrics,
+    data: &FinalOutput,
+    max_factor: u8,
+    base_pulse_width: f32,
+) -> SvgLyricsOutput {
     let builder = LyricsBuilder::new(fonts);
     let output = builder.build_map::<SvgVisitor>(data, max_factor);
 
@@ -114,7 +119,7 @@ pub fn build(fonts: &FontMetrics, data: &FinalOutput, max_factor: u8) -> SvgLyri
         .map(|(sid, value)| (sid, SvgLyric::new(value, fonts)))
         .collect::<HashMap<_, _>>();
 
-    let mut ref_width: f32 = 0.0;
+    let mut pulse_width: f32 = 0.0;
     let mut pending = Vec::new();
     let mut prev: Option<LyricState> = None;
 
@@ -143,21 +148,21 @@ pub fn build(fonts: &FontMetrics, data: &FinalOutput, max_factor: u8) -> SvgLyri
         lyric.width = width;
 
         if column.col_id == 0 || column.span > 1 {
-            ref_width = ref_width.max(norm_width);
+            pulse_width = pulse_width.max(norm_width);
         } else {
             let mut required = prev
                 .map(|p| (width + p.width) / (p.ratio + column.ratio))
                 .unwrap_or_default()
                 .min(norm_width);
 
-            if required >= ref_width
+            if required >= pulse_width
                 && let Some(prev) = prev
                 && prev.concat
             {
                 let without_concat = (width + prev.plain_width) / (prev.ratio + column.ratio);
                 let tolerance = column.operator_width * CONCAT_TOLERANCE_RATIO;
 
-                if prev.width - ref_width < column.operator_width + tolerance {
+                if prev.width - pulse_width < column.operator_width + tolerance {
                     let prev_lyric = lyrics_map.get_mut(&prev.sid).unwrap();
                     prev_lyric.content.pop();
                     prev_lyric.width = prev.plain_width;
@@ -165,7 +170,7 @@ pub fn build(fonts: &FontMetrics, data: &FinalOutput, max_factor: u8) -> SvgLyri
                 }
             }
 
-            ref_width = ref_width.max(required);
+            pulse_width = pulse_width.max(required);
             pending.push((norm_width, column.sid));
         }
 
@@ -179,13 +184,13 @@ pub fn build(fonts: &FontMetrics, data: &FinalOutput, max_factor: u8) -> SvgLyri
     }
 
     for (width, sid) in pending {
-        if width > ref_width {
+        if width > pulse_width {
             lyrics_map.get_mut(&sid).unwrap().right_align = true;
         }
     }
 
     SvgLyricsOutput {
         lyrics_map,
-        ref_width,
+        pulse_width,
     }
 }
