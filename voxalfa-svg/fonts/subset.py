@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 NOTO_BASE = "https://raw.githubusercontent.com/notofonts/noto-fonts/main/hinted/ttf"
-GOOGLE_FONTS_BASE = "https://raw.githubusercontent.com/google/fonts/main/ofl/firasans"
+LIBRECASLON_TEXT_BASE = "https://raw.githubusercontent.com/thundernixon/Libre-Caslon/master/fonts/static"
 
 
 def chars(start: str, end: str) -> str:
@@ -32,10 +32,7 @@ QUOTES = "‘’“”"
 ELLIPSIS = "…"
 
 TEXT_CHARS = BASIC_LATIN + LATIN_1 + COMBINING + DASHES + QUOTES + ELLIPSIS
-SERIF_CHARS = BASIC_LATIN + DASHES + QUOTES + ELLIPSIS
-LYRIC_CHARS = BASIC_LATIN + DASHES
 MUSIC_CHARS = "♭♮♯"
-SOLFA_CHARS = " ,.123456789:adefilmrst"
 
 
 @dataclass(frozen=True)
@@ -45,13 +42,10 @@ class Font:
 
 
 FONTS = [
-    Font(f"{GOOGLE_FONTS_BASE}/FiraSans-Bold.ttf", SOLFA_CHARS),
-    Font(f"{NOTO_BASE}/NotoSans/NotoSans-Regular.ttf", TEXT_CHARS),
-    Font(f"{NOTO_BASE}/NotoSans/NotoSans-Bold.ttf", TEXT_CHARS),
-    Font(f"{NOTO_BASE}/NotoSans/NotoSans-Condensed.ttf", LYRIC_CHARS),
-    Font(f"{NOTO_BASE}/NotoSerif/NotoSerif-Regular.ttf", SERIF_CHARS),
-    Font(f"{NOTO_BASE}/NotoSerif/NotoSerif-Italic.ttf", SERIF_CHARS),
-    Font(f"{NOTO_BASE}/NotoSerif/NotoSerif-BoldItalic.ttf", SERIF_CHARS),
+    Font(f"{LIBRECASLON_TEXT_BASE}/LibreCaslonText-Regular.ttf", TEXT_CHARS),
+    Font(f"{LIBRECASLON_TEXT_BASE}/LibreCaslonText-Bold.ttf", TEXT_CHARS),
+    Font(f"{LIBRECASLON_TEXT_BASE}/LibreCaslonText-Italic.ttf", TEXT_CHARS),
+    Font(f"{LIBRECASLON_TEXT_BASE}/LibreCaslonText-BoldItalic.ttf", TEXT_CHARS),
     Font(f"{NOTO_BASE}/NotoSansSymbols/NotoSansSymbols-Bold.ttf", MUSIC_CHARS),
 ]
 

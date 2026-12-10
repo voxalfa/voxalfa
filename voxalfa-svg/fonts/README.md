@@ -2,24 +2,22 @@
 
 The renderer embeds subsetted TrueType fonts so the generated SVG is portable.
 
-| File                       | Role                                    | Source                                |
-| -------------------------- | --------------------------------------- | ------------------------------------- |
-| `FiraSans-Bold.ttf`        | tonic solfa, accents, octaves           | Fira Sans Bold                        |
-| `NotoSans-Condensed.ttf`   | lyrics                                  | Noto Sans Condensed Regular           |
-| `NotoSans-Regular.ttf`     | authors, meta information, page numbers | Noto Sans Regular                     |
-| `NotoSans-Bold.ttf`        | title, key labels, jumps                | Noto Sans Bold                        |
-| `NotoSerif-Regular.ttf`    | time signatures, tempo labels           | Noto Serif Regular                    |
-| `NotoSerif-Italic.ttf`     | Fine, Coda, To Coda marks               | Noto Serif Italic                     |
-| `NotoSerif-BoldItalic.ttf` | dynamics                                | Noto Serif Bold Italic                |
-| `NotoSansSymbols-Bold.ttf` | flat/sharp/natural glyph fallback       | Noto Sans Symbols Bold (scaled 1.25×) |
+| File                              | Role                                    | Source                         |
+| --------------------------------- | --------------------------------------- | ------------------------------ |
+| `LibreCaslonText-Regular.ttf`     | authors, meta information, lyrics, page numbers | Libre Caslon Text Regular |
+| `LibreCaslonText-Bold.ttf`        | tonic solfa, titles, key labels, jumps  | Libre Caslon Text Bold         |
+| `LibreCaslonText-Italic.ttf`      | tempo labels, Fine, Coda, To Coda marks | Libre Caslon Text Italic       |
+| `LibreCaslonText-BoldItalic.ttf`  | dynamics                                | Libre Caslon Text Bold Italic  |
+| `NotoSansSymbols-Bold.ttf`        | flat/sharp/natural glyph fallback       | Noto Sans Symbols Bold (scaled 1.25×) |
+
+Lyrics use the regular Libre Caslon Text face.
 
 ## Licenses
 
-- **Fira Sans**: SIL Open Font License 1.1, copyright The Mozilla Foundation
-  and Telefonica S.A. See `FiraSans-OFL.txt`. “Fira Sans” is a trademark of
-  The Mozilla Corporation.
-- **Noto Sans, Noto Serif, Noto Sans Symbols**: SIL Open Font License 1.1,
-  copyright The Noto Project Authors. See `Noto-OFL.txt`.
+- **Libre Caslon Text** and **Libre Caslon Display**: SIL Open Font License 1.1.
+  See `LibreCaslon-OFL.txt`.
+- **Noto Sans Symbols**: SIL Open Font License 1.1, copyright The Noto Project
+  Authors. See `Noto-OFL.txt`.
 
 ## Subsetting
 

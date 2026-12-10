@@ -149,13 +149,13 @@ mod tests {
         }
 
         let cases = [
-            ("Fira Sans", 700, Stretch::Normal, Style::Normal),
-            ("Noto Sans", 400, Stretch::Normal, Style::Normal),
-            ("Noto Sans", 700, Stretch::Normal, Style::Normal),
-            ("Noto Sans", 400, Stretch::Condensed, Style::Normal),
-            ("Noto Serif", 400, Stretch::Normal, Style::Normal),
-            ("Noto Serif", 400, Stretch::Normal, Style::Italic),
-            ("Noto Serif", 700, Stretch::Normal, Style::Italic),
+            ("Libre Caslon Text", 700, Stretch::Normal, Style::Normal),
+            ("Libre Caslon Text", 400, Stretch::Normal, Style::Normal),
+            ("Libre Caslon Text", 700, Stretch::Normal, Style::Normal),
+            ("Libre Caslon Text", 400, Stretch::Normal, Style::Normal),
+            ("Libre Caslon Text", 400, Stretch::Normal, Style::Normal),
+            ("Libre Caslon Text", 400, Stretch::Normal, Style::Italic),
+            ("Libre Caslon Text", 700, Stretch::Normal, Style::Italic),
             ("Noto Sans Symbols", 700, Stretch::Normal, Style::Normal),
         ];
 

@@ -16,19 +16,21 @@ use crate::{
     renderer::constants::{DEFAULT_ELEMENT_FONT_SIZE, DEFAULT_UNDERLINE_GAP},
 };
 
-pub const SOLFA_FONT: &[u8] = include_bytes!("../fonts/FiraSans-Bold.ttf");
-pub const TEXT_FONT: &[u8] = include_bytes!("../fonts/NotoSans-Regular.ttf");
-pub const TEXT_B_FONT: &[u8] = include_bytes!("../fonts/NotoSans-Bold.ttf");
-pub const SERIF_FONT: &[u8] = include_bytes!("../fonts/NotoSerif-Regular.ttf");
-pub const SERIF_I_FONT: &[u8] = include_bytes!("../fonts/NotoSerif-Italic.ttf");
-pub const SERIF_BI_FONT: &[u8] = include_bytes!("../fonts/NotoSerif-BoldItalic.ttf");
-pub const LYRIC_FONT: &[u8] = include_bytes!("../fonts/NotoSans-Condensed.ttf");
+pub const TEXT_FONT: &[u8] = include_bytes!("../fonts/LibreCaslonText-Regular.ttf");
+pub const TEXT_B_FONT: &[u8] = include_bytes!("../fonts/LibreCaslonText-Bold.ttf");
+pub const SERIF_I_FONT: &[u8] = include_bytes!("../fonts/LibreCaslonText-Italic.ttf");
+pub const SERIF_BI_FONT: &[u8] = include_bytes!("../fonts/LibreCaslonText-BoldItalic.ttf");
+pub const LYRIC_FONT: &[u8] = TEXT_FONT;
 pub const MUSIC_FONT: &[u8] = include_bytes!("../fonts/NotoSansSymbols-Bold.ttf");
 
-pub const SOLFA_FAMILY: &str = "Fira Sans";
+pub const SOLFA_FONT: &[u8] = TEXT_B_FONT;
+pub const SERIF_FONT: &[u8] = TEXT_FONT;
+
+pub const TEXT_FAMILY: &str = "Libre Caslon Text";
+pub const LYRIC_FAMILY: &str = TEXT_FAMILY;
 pub const MUSIC_FAMILY: &str = "Noto Sans Symbols";
-pub const TEXT_FAMILY: &str = "Noto Sans";
-pub const SERIF_FAMILY: &str = "Noto Serif";
+pub const SOLFA_FAMILY: &str = TEXT_FAMILY;
+pub const SERIF_FAMILY: &str = TEXT_FAMILY;
 
 #[derive(Debug, Clone)]
 pub struct FontFace {
@@ -165,7 +167,7 @@ impl FaceRole {
     const SERIF: Self = Self::new(SERIF_FAMILY, SERIF_FONT);
     const SERIF_I: Self = Self::new(SERIF_FAMILY, SERIF_I_FONT).italic();
     const SERIF_BI: Self = Self::new(SERIF_FAMILY, SERIF_BI_FONT).bold().italic();
-    const LYRIC: Self = Self::new(TEXT_FAMILY, LYRIC_FONT).stretch(FontStretch::Condensed);
+    const LYRIC: Self = Self::new(LYRIC_FAMILY, LYRIC_FONT);
     const MUSIC: Self = Self::new(MUSIC_FAMILY, MUSIC_FONT).bold();
 
     const ALL: [Self; 8] = [
@@ -191,11 +193,6 @@ impl FaceRole {
 
     const fn bold(mut self) -> Self {
         self.weight = 700;
-        self
-    }
-
-    const fn stretch(mut self, stretch: FontStretch) -> Self {
-        self.stretch = stretch;
         self
     }
 

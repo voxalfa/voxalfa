@@ -56,33 +56,32 @@ fn emit_font_rules(svg: &mut String, fonts: &Fonts, options: &RenderOptions) -> 
     let text = &fonts.text;
     let label = &fonts.label;
     let styles = &options.elements;
-    let sans = "sans-serif";
-    let mono = "monospace";
-    let symbols = "'Noto Sans Symbols', sans-serif";
+    let serif = "serif";
+    let symbols = "'Noto Sans Symbols', serif";
 
     let rules = [
-        (".note-text", &text.note, mono, &styles.note),
-        (".divider-text", &text.divider, sans, &styles.divider),
-        (".octave-text", &text.octave, mono, &styles.octave),
-        (".lyrics-text", &text.lyric, sans, &styles.lyrics),
-        (".title-text", &text.title, sans, &styles.title),
-        (".author-text", &text.author, sans, &styles.author),
-        (".composer-text", &text.composer, sans, &styles.composer),
-        (".arranger-text", &text.arranger, sans, &styles.arranger),
-        (".header-text", &text.header, sans, &styles.header),
-        (".header-row", &text.header_row, sans, &styles.header_row),
+        (".note-text", &text.note, serif, &styles.note),
+        (".divider-text", &text.divider, serif, &styles.divider),
+        (".octave-text", &text.octave, serif, &styles.octave),
+        (".lyrics-text", &text.lyric, serif, &styles.lyrics),
+        (".title-text", &text.title, serif, &styles.title),
+        (".author-text", &text.author, serif, &styles.author),
+        (".composer-text", &text.composer, serif, &styles.composer),
+        (".arranger-text", &text.arranger, serif, &styles.arranger),
+        (".header-text", &text.header, serif, &styles.header),
+        (".header-row", &text.header_row, serif, &styles.header_row),
         (".key-text", &text.key, symbols, &styles.key),
-        (".time-text", &text.time, sans, &styles.time),
-        (".meter-text", &text.meter, sans, &styles.meter),
+        (".time-text", &text.time, serif, &styles.time),
+        (".meter-text", &text.meter, serif, &styles.meter),
         (".key-label", &label.key, symbols, &styles.key_label),
-        (".jump-label", &label.jump, sans, &styles.jump),
-        (".tempo-label", &label.tempo, "serif", &styles.tempo),
-        (".bpm-label", &label.bpm, "serif", &styles.bpm),
-        (".mark-label", &label.mark, "serif", &styles.mark),
-        (".dynamic-label", &label.dynamic, "serif", &styles.dynamic),
-        (".time-label", &label.time, sans, &styles.time_label),
-        (".volta-label", &label.volta, sans, &styles.volta),
-        (".footer-text", &text.footer, sans, &styles.footer),
+        (".jump-label", &label.jump, serif, &styles.jump),
+        (".tempo-label", &label.tempo, serif, &styles.tempo),
+        (".bpm-label", &label.bpm, serif, &styles.bpm),
+        (".mark-label", &label.mark, serif, &styles.mark),
+        (".dynamic-label", &label.dynamic, serif, &styles.dynamic),
+        (".time-label", &label.time, serif, &styles.time_label),
+        (".volta-label", &label.volta, serif, &styles.volta),
+        (".footer-text", &text.footer, serif, &styles.footer),
     ];
 
     for (selector, font, fallback, style) in rules {
@@ -91,7 +90,7 @@ fn emit_font_rules(svg: &mut String, fonts: &Fonts, options: &RenderOptions) -> 
 
     for (name, font) in &fonts.custom {
         if let Some(style) = styles.custom.get(name) {
-            font_rule(svg, &format!(".{name}"), font, style, sans)?;
+            font_rule(svg, &format!(".{name}"), font, style, serif)?;
         }
     }
 
