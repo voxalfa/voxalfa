@@ -320,7 +320,7 @@ pub struct TempoStyle {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct KeyStyle {
     pub prefix: String,
-    pub style: Option<String>,
+    pub label_style: Option<String>,
 }
 
 struct StyleAssignment<'a> {
@@ -570,7 +570,7 @@ pub fn parse_key(parser: &mut Parser, data: &AssignmentData) -> Option<KeyStyle>
 
         match key.as_str() {
             "prefix" => key_style.prefix = ctx.parse()?,
-            "style" => key_style.style = ctx.parse(),
+            "label-style" => key_style.label_style = ctx.parse(),
             _ => ctx.invalid_key(),
         }
     }

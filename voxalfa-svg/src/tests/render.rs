@@ -802,7 +802,7 @@ fn test_text_underline() {
 fn test_custom_key_label_prefix() {
     let output = analyze(
         r#"
-;; @key prefix="Do: " | style="do-text"
+;; @key prefix="Do: " | label-style="do-text"
 ;; @style name="do-text" | font-size={12} | underline-stroke={1}
 
 [#] title="Custom key"

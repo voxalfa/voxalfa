@@ -355,7 +355,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
 
                 if let Some(index) = context.resolve_index(index, false) {
                     let (style, prefix) = match &self.data.header.directives.key {
-                        Some(key) => (key.style.clone(), key.prefix.trim().to_string()),
+                        Some(key) => (key.label_style.clone(), key.prefix.trim().to_string()),
                         None => (None, self.locale.key_prefix().to_string()),
                     };
 

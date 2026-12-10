@@ -486,10 +486,10 @@ pub const KEY_PARAMS: &[ParamSpec] = &[
         doc: "Custom key prefix.",
     },
     ParamSpec {
-        name: "style",
+        name: "label-style",
         type_str: "string",
         snippet: "style=\"${1:key-label}\"",
-        doc: "Optional style name for the displayed key text.",
+        doc: "Optional style name for the key change label.",
     },
 ];
 
