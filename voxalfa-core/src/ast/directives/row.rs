@@ -1,7 +1,10 @@
 use tree_sitter::{Node, Range};
 
 use crate::{
-    ast::{parser::Parser, symbols::ScopeId},
+    ast::{
+        parser::Parser,
+        symbols::{ScopeId, SymbolRef},
+    },
     diagnostics::types::DiagnosticKind,
     ts_utils::{node_types, types::AssignmentData},
 };
@@ -120,9 +123,7 @@ fn parse_templates(
     scope_id: ScopeId,
     directive: &str,
 ) -> Vec<Template> {
-    let Some(values) =
-        context.parse_node::<Vec<crate::ast::symbols::SymbolRef<String>>>(node, scope_id)
-    else {
+    let Some(values) = context.parse_node::<Vec<SymbolRef<String>>>(node, scope_id) else {
         return Vec::new();
     };
 
@@ -145,7 +146,7 @@ fn parse_templates(
 
 fn parse_styles(context: &mut Parser, node: Node<'_>, scope_id: ScopeId) -> Vec<String> {
     context
-        .parse_node::<Vec<crate::ast::symbols::SymbolRef<String>>>(node, scope_id)
+        .parse_node::<Vec<SymbolRef<String>>>(node, scope_id)
         .unwrap_or_default()
         .into_iter()
         .map(|value| value.value)

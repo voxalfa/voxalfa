@@ -8,6 +8,13 @@ use crate::{
     options::RenderOptions,
 };
 
+fn render_list(values: &[String], index: Option<usize>) -> String {
+    match index {
+        Some(index) => values.get(index).cloned().unwrap_or_default(),
+        None => values.join(", "),
+    }
+}
+
 pub trait RowContext {
     fn header(&self) -> &HeaderView;
 
@@ -15,14 +22,14 @@ pub trait RowContext {
         None
     }
 
-    fn value(&self, field: TemplateField) -> String {
+    fn value(&self, field: TemplateField, index: Option<usize>) -> String {
         let header = self.header();
 
         match field {
             TemplateField::Title => header.title.clone().unwrap_or_default(),
-            TemplateField::Author => header.authors.join(", "),
-            TemplateField::Composer => header.composers.join(", "),
-            TemplateField::Arranger => header.arrangers.join(", "),
+            TemplateField::Author => render_list(&header.authors, index),
+            TemplateField::Composer => render_list(&header.composers, index),
+            TemplateField::Arranger => render_list(&header.arrangers, index),
             TemplateField::Key => header.key.clone().unwrap_or_default(),
             TemplateField::Time => header.time.clone().unwrap_or_default(),
             TemplateField::Bpm => header.bpm.map(|t| t.to_string()).unwrap_or_default(),
@@ -238,8 +245,11 @@ impl<'a> RowLayoutBuilder<'a> {
                             });
                         }
                     }
-                    TemplatePart::Field(field) => segments.push(TextSegment {
-                        text: self.field_value(*field),
+                    TemplatePart::Field {
+                        field,
+                        index: field_index,
+                    } => segments.push(TextSegment {
+                        text: self.field_value(*field, *field_index),
                         style: style.clone(),
                         id: index,
                     }),
@@ -443,8 +453,8 @@ impl<'a> RowLayoutBuilder<'a> {
         tokens
     }
 
-    fn field_value(&self, field: TemplateField) -> String {
-        self.context.value(field)
+    fn field_value(&self, field: TemplateField, index: Option<usize>) -> String {
+        self.context.value(field, index)
     }
 
     fn push_row(&mut self, mut texts: Vec<RowText>, top: f32, bottom: f32) {
@@ -588,7 +598,7 @@ pub struct RowLayout {
 }
 
 pub fn field(field: TemplateField) -> Template {
-    Template::new(vec![TemplatePart::Field(field)])
+    Template::new(vec![TemplatePart::field(field)])
 }
 
 pub fn cell_parts(parts: &[(Template, &str)]) -> RowCell {

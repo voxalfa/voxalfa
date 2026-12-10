@@ -34,12 +34,25 @@ impl TemplateField {
             _ => None,
         }
     }
+
+    pub fn is_list(self) -> bool {
+        matches!(self, Self::Author | Self::Composer | Self::Arranger)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum TemplatePart {
     Text(String),
-    Field(TemplateField),
+    Field {
+        field: TemplateField,
+        index: Option<usize>,
+    },
+}
+
+impl TemplatePart {
+    pub fn field(field: TemplateField) -> Self {
+        Self::Field { field, index: None }
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -71,14 +84,33 @@ impl Template {
                 return Err(TemplateError::Empty);
             }
 
+            let (name, index) = match name.split_once(':') {
+                Some((name, index)) => (name.trim(), Some(index.trim())),
+                None => (name, None),
+            };
+
+            let index = match index {
+                Some("") => return Err(TemplateError::EmptyIndex),
+                Some(index) => Some(
+                    index
+                        .parse::<usize>()
+                        .map_err(|_| TemplateError::InvalidIndex(index.to_string()))?,
+                ),
+                None => None,
+            };
+
             let field = TemplateField::parse(name)
                 .ok_or_else(|| TemplateError::Unknown(name.to_string()))?;
+
+            if index.is_some() && !field.is_list() {
+                return Err(TemplateError::NotIndexable(name.to_string()));
+            }
 
             if !text.is_empty() {
                 parts.push(TemplatePart::Text(std::mem::take(&mut text)));
             }
 
-            parts.push(TemplatePart::Field(field));
+            parts.push(TemplatePart::Field { field, index });
             rest = &rest[end + 2..];
         }
 
@@ -98,6 +130,12 @@ pub enum TemplateError {
     Unclosed,
     #[error("empty template field")]
     Empty,
+    #[error("empty template index")]
+    EmptyIndex,
+    #[error("invalid template index '{0}'")]
+    InvalidIndex(String),
+    #[error("template field '{0}' does not support indexing")]
+    NotIndexable(String),
     #[error("unknown template field '{0}'")]
     Unknown(String),
 }

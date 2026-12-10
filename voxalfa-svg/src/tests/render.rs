@@ -201,6 +201,37 @@ fn test_custom_header_rows() {
 }
 
 #[test]
+fn test_rows_with_indexed_fields() {
+    let output = analyze(
+        r#"
+;; @header-row left="{{author:1}}" | left-style="author-text" | right="{{composer:0}}" | right-style="composer-text"
+;; @header-row center="{{arranger:2}}" | center-style="arranger-text"
+
+[#] title="Indexed header"
+[#] author={"Alice", "Bob"}
+[#] composer={"Carol"}
+[#] arranger={"Dan", "Eve", "Frank"}
+[#] verses={1}
+
+[$] key={C} | time={4,4} | tempo={100} | voices={S}
+
+---
+
+[S] |d :r !m :f ||
+
+[1] do re mi fa
+"#,
+    );
+
+    let svg = render(&output).unwrap();
+
+    assert!(svg.contains(r#"class="author-text">Bob</text>"#));
+    assert!(svg.contains(r#"class="composer-text">Carol</text>"#));
+    assert!(svg.contains(r#"class="arranger-text">Frank</text>"#));
+    assert!(!svg.contains("Alice"));
+}
+
+#[test]
 fn test_style_merges_with_defaults() {
     let output = analyze(
         r#"

@@ -40,7 +40,7 @@ fn default_rows(header: &HeaderView) -> Vec<Row> {
 
     let tempo_template = Template::new(vec![
         TemplatePart::Text("M. ".to_string()),
-        TemplatePart::Field(TemplateField::Bpm),
+        TemplatePart::field(TemplateField::Bpm),
         TemplatePart::Text(".".to_string()),
     ]);
 
@@ -84,6 +84,6 @@ fn resolve_key_template(header: &HeaderView) -> Template {
 
     Template::new(vec![
         TemplatePart::Text(format!("{prefix} ")),
-        TemplatePart::Field(TemplateField::Key),
+        TemplatePart::field(TemplateField::Key),
     ])
 }
