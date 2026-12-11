@@ -4,7 +4,7 @@ mod template;
 
 pub use row::{Row, RowCell, parse_row};
 pub use style::{
-    BlockStyle, EdgeValues, ElementStyle, FontStretch, PageStyle, SystemStyle, TempoStyle,
+    BlockStyle, EdgeValues, ElementStyle, FontStretch, PageStyle, Pickup, SystemStyle, TempoStyle,
 };
 pub use template::{Template, TemplateField, TemplatePart};
 

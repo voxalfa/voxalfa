@@ -47,10 +47,9 @@ pub fn resolve<'a>(
 
     let pulse_resolver = PulseResolver::new(data, &locale, lyrics, default_time);
     let pulse_output = pulse_resolver.resolve();
-
     let pulse_width = pulse_content + system.pulse_padding;
 
-    let systems = build_systems(pulse_output, pulse_width, content_width);
+    let systems = build_systems(pulse_output, pulse_width, content_width, system.pickup);
 
     Ok(ResolvedScore {
         header,

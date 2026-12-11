@@ -309,6 +309,23 @@ pub struct SystemStyle {
     pub marker_gap: Option<f32>,
     pub barline_stroke: Option<f32>,
     pub brace_stroke: Option<f32>,
+    pub pickup: Option<Pickup>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub enum Pickup {
+    #[default]
+    Stretch,
+    Offset,
+}
+
+impl Pickup {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Stretch => "stretch",
+            Self::Offset => "offset",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -392,6 +409,15 @@ pub fn parse_system_style(parser: &mut Parser, data: &AssignmentData) -> Option<
             "marker-gap" => style.marker_gap = ctx.parse::<f32>(),
             "barline-stroke" => style.barline_stroke = ctx.parse_number(),
             "brace-stroke" => style.brace_stroke = ctx.parse_number(),
+            "pickup" => {
+                let value = ctx.parse::<String>()?;
+
+                match value.as_str() {
+                    "offset" => style.pickup = Some(Pickup::Offset),
+                    "stretch" => style.pickup = Some(Pickup::Stretch),
+                    _ => ctx.invalid_value("invalid pickup value"),
+                }
+            }
             _ => ctx.apply_box_modifier(&mut style.block.margin, &mut style.block.padding)?,
         }
     }

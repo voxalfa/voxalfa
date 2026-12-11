@@ -1,4 +1,4 @@
-use voxalfa_core::data_types::TimeSignature;
+use voxalfa_core::{ast::directives::Pickup, data_types::TimeSignature};
 
 use crate::{
     model::{
@@ -13,6 +13,7 @@ pub fn build_systems<'a>(
     pulse_output: PulseResolverOutput<'a>,
     pulse_width: f32,
     max_width: f32,
+    pickup: Pickup,
 ) -> Vec<System<'a>> {
     let mut measures: Vec<Measure> = Vec::new();
     let mut start = 0;
@@ -31,6 +32,8 @@ pub fn build_systems<'a>(
         });
     }
 
+    let stretch_pickup = matches!(pickup, Pickup::Stretch);
+
     let mut systems = Vec::new();
     let mut sys_measures = Vec::new();
     let mut width = 0.0;
@@ -46,18 +49,27 @@ pub fn build_systems<'a>(
         let measure_width = (measure.end - measure.start) as f32 * pulse_width;
         let time_changed = time.is_some_and(|current| current != measure_time);
 
-        let overflow_limit = if first_system {
-            max_width
+        let pickup_width = pickup_offset as f32 * pulse_width;
+        let stretch = stretch_pickup;
+
+        let overflow_limit = if stretch && !first_system {
+            max_width - pickup_width
         } else {
-            (max_width - pickup_offset as f32 * pulse_width).max(0.0)
+            max_width
         };
 
-        let overflow = !sys_measures.is_empty() && width + measure_width > overflow_limit;
-        let offset = if first_system { 0 } else { pickup_offset };
+        let overflow = width + measure_width > overflow_limit;
+
+        let offset = if !stretch && !first_system {
+            pickup_offset
+        } else {
+            0
+        };
 
         if time_changed {
             if !sys_measures.is_empty() {
                 systems.push(make_system(
+                    first_system,
                     &pulse_output,
                     std::mem::take(&mut sys_measures),
                     pulse_width,
@@ -70,6 +82,7 @@ pub fn build_systems<'a>(
             width = 0.0;
         } else if overflow {
             systems.push(make_system(
+                first_system,
                 &pulse_output,
                 std::mem::take(&mut sys_measures),
                 pulse_width,
@@ -88,9 +101,16 @@ pub fn build_systems<'a>(
     }
 
     if !sys_measures.is_empty() {
-        let offset = if first_system { 0 } else { pickup_offset };
+        let stretch = stretch_pickup;
+
+        let offset = if !stretch && !first_system {
+            pickup_offset
+        } else {
+            0
+        };
 
         systems.push(make_system(
+            first_system,
             &pulse_output,
             sys_measures,
             pulse_width,
@@ -98,14 +118,55 @@ pub fn build_systems<'a>(
         ));
     }
 
+    scale_systems(&mut systems, stretch_pickup);
+
     systems
 }
 
+fn scale_systems(systems: &mut Vec<System>, stretch_pickup: bool) {
+    let max_system_width = systems
+        .iter()
+        .map(|s| s.pulses.iter().map(|p| p.pulse_width).sum::<f32>())
+        .fold(0.0, f32::max);
+
+    let mut prev_system: Option<&System> = None;
+    let mut root_pulse = 0;
+
+    for system in systems.iter_mut() {
+        let current = system.pulses.len();
+
+        if system.first {
+            root_pulse = current;
+        }
+
+        let denominator = if !system.first && !stretch_pickup {
+            root_pulse
+        } else {
+            prev_system
+                .and_then(|p| (!p.first).then_some(p.pulses.len()))
+                .unwrap_or(current)
+                .max(current)
+        };
+
+        let width = max_system_width / denominator as f32;
+        let mut x = 0.0;
+
+        for idx in 0..system.pulses.len() {
+            system.pulse_offsets[idx] = x;
+            system.pulses[idx].pulse_width = width;
+            x += width;
+        }
+
+        prev_system = Some(system);
+    }
+}
+
 fn make_system<'a>(
+    first: bool,
     pulse_output: &PulseResolverOutput<'a>,
     measures: Vec<Measure>,
     pulse_width: f32,
-    grid_offset: usize,
+    pulse_offset: usize,
 ) -> System<'a> {
     let time = pulse_output.pulses[measures[0].start].time;
     let layout = SystemLayout::new(pulse_output, measures);
@@ -121,12 +182,13 @@ fn make_system<'a>(
     }
 
     System {
+        first,
         pulses,
         pulse_offsets,
         markers: layout.markers(),
         spans: layout.spans(&pulse_output.spans),
         voltas: layout.voltas(),
-        pulse_offset: grid_offset,
+        pulse_offset,
         lyric_groups,
         voices,
         time,

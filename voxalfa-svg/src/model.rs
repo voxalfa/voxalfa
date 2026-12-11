@@ -117,6 +117,7 @@ pub struct Measure {
 }
 
 pub struct System<'a> {
+    pub first: bool,
     pub pulses: Vec<SystemPulse<'a>>,
     pub pulse_offsets: Vec<f32>,
     pub time: TimeSignature,

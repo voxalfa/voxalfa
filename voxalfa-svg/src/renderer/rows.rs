@@ -545,7 +545,7 @@ struct RowText {
 impl RowText {
     fn new(text: impl Into<String>, x: f32, anchor: TextAnchor, style: RowTextStyle<'_>) -> Self {
         let text = text.into();
-        let line_height = style.font.line_gap(&style.element);
+        let line_height = style.font.line_gap(style.element);
         let baseline = style.element.top() + line_height;
 
         Self {

@@ -275,6 +275,12 @@ pub const SYSTEM_PARAMS: &[ParamSpec] = &[
         snippet: "brace-stroke={${1:1.2}}",
         doc: "Brace thickness.",
     },
+    ParamSpec {
+        name: "pickup",
+        type_str: "\"strech\" | \"offset\"",
+        snippet: "pickup={${1:\"offset\"}}",
+        doc: "Pickup handling mode.",
+    },
 ];
 
 pub const STYLE_PARAMS: &[ParamSpec] = &[
