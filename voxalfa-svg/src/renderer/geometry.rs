@@ -1,4 +1,5 @@
 use voxalfa_core::{
+    ast::solfa::PulseAccent,
     data_types::Touch,
     ir::solfa::{NoteKind, PulseIr},
 };
@@ -15,7 +16,7 @@ use crate::{
     resolver::NoteMetrics,
 };
 
-use super::context::LayoutContext;
+use super::{constants::NOTE_EXTRA_RATIO, context::LayoutContext};
 
 pub fn system_width(system: &System) -> f32 {
     let leading_width = system
@@ -153,7 +154,13 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
 
                     let (text, _) = note_text(&column.note);
                     let glyph_width = self.fonts.text.note.width(&text);
-                    let leading = self.note_metrics.leading(&column.note);
+
+                    let lead = match (step, pulse.accent) {
+                        (0, PulseAccent::Strong) => self.note_metrics.barline_inset(),
+                        _ => self.note_metrics.lead,
+                    };
+
+                    let leading = self.note_metrics.leading_width(lead, &column.note);
 
                     let start_x = self.system.pulse_offsets[pulse_id]
                         + start_unit * usable_width
@@ -191,17 +198,14 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
                     }
 
                     let extent = note_metrics.extent(&column.note, fonts);
-
-                    let available = pulse.pulse_width
-                        - extent
-                        - note.x_space()
-                        - options.system_layout.pulse_padding;
+                    let extra = fonts.text.note.size() * NOTE_EXTRA_RATIO;
+                    let available = pulse.pulse_width - extent - note.x_space() - extra;
 
                     usable = usable.min(available / start);
                 }
             }
         }
 
-        usable
+        usable.max(0.0)
     }
 }

@@ -41,16 +41,15 @@ pub fn resolve<'a>(
     let max_factor = metrics.max_factor;
 
     let note_metrics = NoteMetrics::new(fonts);
-    let min_pulse = note_metrics.resolve_pulse_width(&data.body.sections, fonts);
-    let base_pulse_width = min_pulse + system.pulse_padding;
+    let pulse_content = note_metrics.resolve_pulse_width(&data.body.sections, fonts);
 
-    println!("min_pulse_width: {min_pulse}");
-
-    let lyrics = lyrics::build(&fonts.text.lyric, data, max_factor, base_pulse_width);
-    let pulse_width = base_pulse_width.max(lyrics.pulse_width);
+    let lyrics = lyrics::build(&fonts.text.lyric, data, max_factor);
 
     let pulse_resolver = PulseResolver::new(data, &locale, lyrics, default_time);
     let pulse_output = pulse_resolver.resolve();
+
+    let pulse_width = pulse_content + system.pulse_padding;
+
     let systems = build_systems(pulse_output, pulse_width, content_width);
 
     Ok(ResolvedScore {

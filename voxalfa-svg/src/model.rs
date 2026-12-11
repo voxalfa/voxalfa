@@ -1,6 +1,7 @@
 use voxalfa_core::{
     ast::{
         directives::{ElementStyle, Row},
+        lyrics::LyricOperatorKind,
         solfa::PulseAccent,
         symbols::VoiceId,
     },
@@ -105,7 +106,7 @@ pub struct LyricToken {
     pub end_unit: f32,
     pub text: String,
     pub width: f32,
-    pub right_align: bool,
+    pub operator: Option<LyricOperatorKind>,
     pub underlines: Vec<f32>,
 }
 
