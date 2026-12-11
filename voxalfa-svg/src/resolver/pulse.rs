@@ -325,8 +325,6 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                 if relative >= offset && (relative - offset).is_multiple_of(top) {
                     self.pulses[index].measure_start = true
                 }
-
-                self.pulses[index].pulse_offset = offset;
             }
 
             start = end;
@@ -652,7 +650,6 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             time: context.time,
             measure_start: false,
             section_break: None,
-            pulse_offset: 0,
             markers: Vec::new(),
             volta: volta.cloned(),
             accent,

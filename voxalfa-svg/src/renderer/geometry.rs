@@ -19,18 +19,22 @@ use crate::{
 use super::{constants::NOTE_EXTRA_RATIO, context::LayoutContext};
 
 pub fn system_width(system: &System) -> f32 {
-    let leading_width = system
-        .pulses
-        .first()
-        .map(|pulse| pulse.pulse_width)
-        .unwrap_or(0.0)
-        * system.pulse_offset as f32;
-
     let pulses_width = system
         .pulses
         .iter()
         .map(|pulse| pulse.pulse_width)
         .sum::<f32>();
+
+    if system.stretched {
+        return pulses_width;
+    }
+
+    let leading_width = system
+        .pulses
+        .first()
+        .map(|pulse| pulse.pulse_width)
+        .unwrap_or(0.0)
+        * system.pickup_offset as f32;
 
     leading_width + pulses_width
 }

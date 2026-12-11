@@ -38,7 +38,6 @@ pub struct PulseStack<'a> {
     pub accent: PulseAccent,
     pub measure_start: bool,
     pub section_break: Option<f32>,
-    pub pulse_offset: usize,
     pub groups: Vec<PulseNoteGroup<'a>>,
     pub markers: Vec<FlatMarker>,
     pub volta: Option<FlatVolta>,
@@ -114,6 +113,16 @@ pub struct LyricToken {
 pub struct Measure {
     pub start: usize,
     pub end: usize,
+    pub pickup_offset: usize,
+    pub time: TimeSignature,
+}
+
+#[derive(Debug, Default)]
+pub struct SystemParams {
+    pub first: bool,
+    pub pulse_width: f32,
+    pub measures: Vec<Measure>,
+    pub pickup_offset: usize,
 }
 
 pub struct System<'a> {
@@ -126,7 +135,8 @@ pub struct System<'a> {
     pub markers: Vec<SystemMarker>,
     pub spans: Vec<SystemSpan>,
     pub voltas: Vec<SystemVolta>,
-    pub pulse_offset: usize,
+    pub pickup_offset: usize,
+    pub stretched: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

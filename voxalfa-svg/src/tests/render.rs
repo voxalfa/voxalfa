@@ -567,7 +567,7 @@ fn test_hairpin_continuation() {
     let output = analyze(
         r#"
 
-;; @page width={200} | height={1000}
+;; @page width={300} | height={1000}
 
 [#] title="Split hairpin"
 

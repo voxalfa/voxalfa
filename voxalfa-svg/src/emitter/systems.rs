@@ -30,17 +30,24 @@ pub fn emit_system(
     placement: SystemPlacement<'_>,
     options: &RenderOptions,
 ) -> Result<()> {
-    let pulse_width = placement
-        .system
+    let system = &placement.system;
+
+    let pulse_width = system
         .pulses
         .first()
         .map(|pulse| pulse.pulse_width)
         .unwrap_or(0.0);
 
+    let system_offset = if system.stretched {
+        0.0
+    } else {
+        placement.system.pickup_offset as f32 * pulse_width
+    };
+
     let origin_x = options.page_margin.left
         + placement.brace_padding_left
         + placement.body_offset
-        + placement.system.pulse_offset as f32 * pulse_width;
+        + system_offset;
 
     let mut render =
         SystemRender::new(svg, fonts, placement, score.note_metrics, origin_x, options);
