@@ -245,7 +245,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
         let mut pulse = 0;
         let mut slot = 0;
 
-        for column in &line.columns {
+        for (index, column) in line.columns.iter().enumerate() {
             if pulse >= views.len() {
                 break;
             }
@@ -293,7 +293,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                 end_unit,
                 text: lyric.content.clone(),
                 width: lyric.width,
-                right_align: lyric.right_align,
+                operator: line.operators.get(index).map(|operator| operator.value),
                 underlines: lyric.underlines.clone(),
             });
         }

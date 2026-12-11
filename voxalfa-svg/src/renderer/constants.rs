@@ -6,13 +6,13 @@ pub const DEFAULT_HEADER_MARGIN_BOTTOM: f32 = 20.0;
 pub const DEFAULT_SYSTEM_MARGIN_TOP: f32 = 0.0;
 pub const DEFAULT_SYSTEM_MARGIN_BOTTOM: f32 = 10.0;
 
-pub const DEFAULT_PULSE_PADDING: f32 = 2.0;
+pub const DEFAULT_PULSE_PADDING: f32 = 0.0;
 pub const DEFAULT_BARLINE_STROKE: f32 = 1.2;
 pub const DEFAULT_BRACE_STROKE: f32 = 1.2;
 
 pub const DEFAULT_SOLFA_FONT_SIZE: f32 = 12.0;
 pub const DEFAULT_OCTAVE_FONT_SIZE: f32 = 7.0;
-pub const DEFAULT_LYRIC_FONT_SIZE: f32 = 11.0;
+pub const DEFAULT_LYRIC_FONT_SIZE: f32 = 11.5;
 pub const DEFAULT_TITLE_FONT_SIZE: f32 = 18.0;
 pub const DEFAULT_NAME_FONT_SIZE: f32 = 12.0;
 pub const DEFAULT_META_FONT_SIZE: f32 = 12.0;
@@ -36,7 +36,7 @@ pub const SPAN_DASH_GAP: f32 = 0.3;
 pub const SPAN_VOICE_GAP: f32 = 0.35;
 pub const SPAN_STROKE: f32 = 1.0;
 
-pub const BARLINE_BLOCK_INSET: f32 = 0.5;
+pub const BARLINE_BLOCK_INSET: f32 = 0.25;
 pub const DOUBLE_BARLINE_GAP: f32 = 0.25;
 
 pub const BRACE_HALF_WIDTH: f32 = 0.15;
@@ -54,3 +54,7 @@ pub const TOP_OCTAVE_OFFSET_FACTOR: f32 = 0.45;
 pub const DEFAULT_UNDERLINE_STROKE: f32 = 0.75;
 pub const DEFAULT_UNDERLINE_GAP: f32 = 1.25;
 pub const BOTTOM_OCTAVE_UNDERLINE_GAP: f32 = 0.15;
+
+pub const NOTE_EXTRA_RATIO: f32 = 0.2;
+
+pub const STRONG_PULSE_INSET_RATIO: f32 = 0.65;

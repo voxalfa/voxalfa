@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use crate::{
     ast::{
         lyrics::{LyricOperatorKind, LyricSpecialChar},
+        solfa::PulseAccent,
         symbols::{SymbolTree, VoiceId},
     },
     ir::lyrics::{LyricColumnIR, LyricStringIR},
@@ -82,6 +83,7 @@ pub struct LyricColumnMetrics<W> {
     pub col_id: usize,
     pub span: usize,
     pub factor: u8,
+    pub accent: PulseAccent,
     pub operator: Option<LyricOperatorKind>,
 }
 
@@ -123,12 +125,7 @@ impl<M: StringMetric> LyricsBuilder<M> {
             let view_columns = section
                 .views
                 .iter()
-                .flat_map(|v| {
-                    v.durations
-                        .iter()
-                        .enumerate()
-                        .map(|(i, d)| (i, *d, v.factor))
-                })
+                .flat_map(|v| v.durations.iter().enumerate().map(move |(i, d)| (i, *d, v)))
                 .collect::<Vec<_>>();
 
             for line in &section.lyrics {
@@ -149,21 +146,22 @@ impl<M: StringMetric> LyricsBuilder<M> {
 
                         let ratio = view_columns[cursor..cursor + span]
                             .iter()
-                            .map(|(_, d, f)| *d as f32 * max_factor as f32 / *f as f32)
+                            .map(|(_, d, v)| *d as f32 * max_factor as f32 / v.factor as f32)
                             .sum::<f32>();
 
-                        let (col_id, _, factor) = view_columns[cursor];
+                        let (col_id, _, view) = view_columns[cursor];
 
                         columns.push(LyricColumnMetrics {
                             sid: column.sid,
                             pulse_start: index == 0,
+                            factor: view.factor,
+                            accent: view.accent,
                             lyric_width,
                             operator_width,
                             operator_char,
                             ratio,
                             col_id,
                             span,
-                            factor,
                             operator,
                         });
                     }

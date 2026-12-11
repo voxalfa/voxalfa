@@ -1,6 +1,7 @@
 mod index;
 mod label;
 mod lyrics;
+mod notes;
 mod pulse;
 mod system;
 
@@ -12,9 +13,10 @@ use crate::{
     locale::Locale,
     model::*,
     options::RenderOptions,
-    renderer::geometry::{NoteMetrics, note_width},
     resolver::{label::key_label, pulse::PulseResolver, system::build_systems},
 };
+
+pub use crate::resolver::notes::NoteMetrics;
 
 type PulseId = usize;
 
@@ -25,6 +27,7 @@ pub fn resolve<'a>(
     content_width: f32,
 ) -> Result<ResolvedScore<'a>> {
     let header = build_header(data, options);
+    let system = &options.system_layout;
 
     let default_time = data
         .header
@@ -36,29 +39,17 @@ pub fn resolve<'a>(
     let locale = Locale::from_language(language.map(String::as_str));
     let metrics = data.resolve_pulse_metrics();
     let max_factor = metrics.max_factor;
-    let max_columns = metrics.max_columns as f32;
+
+    let note_metrics = NoteMetrics::new(fonts);
+    let pulse_content = note_metrics.resolve_pulse_width(&data.body.sections, fonts);
 
     let lyrics = lyrics::build(&fonts.text.lyric, data, max_factor);
-    let ref_width = lyrics.ref_width;
-    let note_metrics = NoteMetrics::new(fonts);
 
     let pulse_resolver = PulseResolver::new(data, &locale, lyrics, default_time);
     let pulse_output = pulse_resolver.resolve();
 
-    let system = &options.system_layout;
-    let lyric_space = options.elements.lyrics.x_space();
-    let lyrics_width = max_factor as f32 * ref_width + note_metrics.lead + lyric_space;
-    let note_space = options.elements.note.x_space();
-    let padding = system.pulse_padding;
-    let note_column = note_metrics.lead + note_width(fonts) + note_space;
+    let pulse_width = pulse_content + system.pulse_padding;
 
-    let pulse_content = if lyrics_width > note_column {
-        lyrics_width
-    } else {
-        max_columns * note_column
-    };
-
-    let pulse_width = pulse_content + padding;
     let systems = build_systems(pulse_output, pulse_width, content_width);
 
     Ok(ResolvedScore {

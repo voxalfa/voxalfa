@@ -385,7 +385,7 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
             end_unit,
             text: token.text.clone(),
             width: token.width,
-            right_align: token.right_align,
+            operator: token.operator,
             underlines: token.underlines.clone(),
         }
     }

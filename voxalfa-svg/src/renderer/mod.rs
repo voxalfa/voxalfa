@@ -5,6 +5,7 @@ pub mod dynamics;
 pub mod footer;
 pub mod geometry;
 pub mod header;
+pub mod lyrics;
 pub mod markers;
 pub mod rows;
 pub mod spans;

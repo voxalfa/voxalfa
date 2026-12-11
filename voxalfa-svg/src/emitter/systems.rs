@@ -6,18 +6,17 @@ use voxalfa_core::{
 use crate::{
     error::Result,
     fonts::Fonts,
-    model::{
-        LyricToken, MarkerGlyph, MarkerKind, ResolvedScore, SpanKind, System, SystemPulse,
-        VoiceInstance,
-    },
+    model::{MarkerGlyph, MarkerKind, ResolvedScore, SpanKind, System, SystemPulse, VoiceInstance},
     options::RenderOptions,
     renderer::{
         constants::*,
         context::LayoutContext,
-        geometry::{FLOAT_ERROR, NoteMetrics, SystemGeometry, column_unit},
+        geometry::{SystemGeometry, column_unit},
+        lyrics::PlacedLyric,
         systems::{SystemLayout, SystemRowKind},
         text::{division_symbol, note_text},
     },
+    resolver::NoteMetrics,
 };
 
 use super::primitives::{
@@ -102,7 +101,6 @@ impl<'a> SystemRender<'a> {
     }
 
     fn emit(&mut self) -> Result<()> {
-        let system = self.system;
         let layout = self.layout;
         let style = &self.fonts.text;
         let y = self.y;
@@ -215,21 +213,16 @@ impl<'a> SystemRender<'a> {
         }
 
         for row in &layout.rows {
-            match row.kind {
+            match &row.kind {
                 SystemRowKind::Voice(voice) => {
                     let voice_baseline = style.note.centered_baseline(y + row.y, row.height);
 
-                    self.emit_voice_row(voice, voice_baseline)?;
+                    self.emit_voice_row(*voice, voice_baseline)?;
                 }
-                SystemRowKind::Lyric {
-                    group_index,
-                    verse_index,
-                } => {
-                    let group = &system.lyric_groups[group_index];
-                    let tokens = &group.verses[verse_index];
+                SystemRowKind::Lyric { segments } => {
                     let lyric_baseline = style.lyric.centered_baseline(y + row.y, row.height);
 
-                    self.emit_lyric_row(tokens, lyric_baseline)?;
+                    self.emit_lyric_row(segments, lyric_baseline)?;
                 }
             }
         }
@@ -237,7 +230,7 @@ impl<'a> SystemRender<'a> {
         if let Some(first_voice) = layout
             .rows
             .iter()
-            .find(|row| matches!(row.kind, SystemRowKind::Voice(_)))
+            .find(|row| matches!(&row.kind, SystemRowKind::Voice(_)))
         {
             let inset = self.fonts.text.note.size() * BARLINE_BLOCK_INSET;
             let top = y + first_voice.y + inset;
@@ -385,7 +378,13 @@ impl<'a> SystemRender<'a> {
                 let cell_x =
                     self.origin_x + self.system.pulse_offsets[pulse_id] + start * usable_width;
 
-                let mut note_start = cell_x + self.note_metrics.lead;
+                let lead = if step == 0 && pulse.accent == PulseAccent::Strong {
+                    self.note_metrics.barline_inset()
+                } else {
+                    self.note_metrics.lead
+                };
+
+                let mut note_start = cell_x + lead;
                 let mut note_end = note_start;
                 let mut symbol = "";
 
@@ -397,10 +396,10 @@ impl<'a> SystemRender<'a> {
 
                 if !symbol.is_empty() {
                     let style = &self.options.elements.divider;
+                    let width = self.fonts.text.divider.width(symbol);
 
                     let node = Text {
-                        x: cell_x
-                            + self.note_metrics.lead / 2.0
+                        x: cell_x + self.note_metrics.lead - width / 2.0
                             + (style.left() - style.right()) / 2.0,
                         y: baseline + style.top() - style.bottom(),
                         text: symbol,
@@ -416,7 +415,7 @@ impl<'a> SystemRender<'a> {
                     let (text, octave) = note_text(&column.note);
                     let glyph_width = self.fonts.text.note.width(&text);
 
-                    let note_leading = self.note_metrics.leading(&column.note);
+                    let note_leading = self.note_metrics.leading_width(lead, &column.note);
 
                     let glyph_start = cell_x + note_leading + note_offset;
                     let glyph_center = glyph_start + glyph_width / 2.0;
@@ -544,49 +543,20 @@ impl<'a> SystemRender<'a> {
         Ok(())
     }
 
-    fn emit_lyric_row(&mut self, tokens: &[LyricToken], baseline: f32) -> Result<()> {
+    fn emit_lyric_row(&mut self, segments: &[PlacedLyric], baseline: f32) -> Result<()> {
         let font = &self.fonts.text.lyric;
         let style = &self.options.elements.lyrics;
-
-        let base = self.origin_x + style.left();
         let underline_width = style.underline(DEFAULT_UNDERLINE_STROKE);
         let underline_y = baseline + font.descent() + style.underline_gap(DEFAULT_UNDERLINE_GAP);
-
         let mut underline_start = None;
-        let mut last_end = f32::NEG_INFINITY;
 
-        for token in tokens {
-            if token.text.is_empty() {
-                continue;
-            }
-
-            let x = if token.right_align {
-                let end_width = self.geometry.usable_width(token.end_pulse);
-                let pulse_offset = self.system.pulse_offsets[token.end_pulse];
-                let pulse_width = self.system.pulses[token.end_pulse].pulse_width;
-
-                // use pulse width instead of usable width when at end position
-                let boundary = if token.end_unit >= 1.0 - FLOAT_ERROR {
-                    pulse_width
-                } else {
-                    token.end_unit * end_width
-                };
-
-                let end_offset = boundary - self.options.system_layout.pulse_padding;
-
-                base + pulse_offset + end_offset - token.width
-            } else {
-                let start_width = self.geometry.usable_width(token.start_pulse);
-                let pulse_offset = self.system.pulse_offsets[token.start_pulse];
-                let start_x = pulse_offset + token.start_unit * start_width;
-
-                base + start_x + self.note_metrics.lead
-            };
+        for segment in segments {
+            let x = self.origin_x + segment.x;
 
             let node = Text {
-                x: x.max(last_end), // fallback alignment
+                x,
                 y: baseline,
-                text: &token.text,
+                text: &segment.text,
                 class: "lyrics-text",
                 anchor: "start",
                 ..Text::default()
@@ -594,8 +564,8 @@ impl<'a> SystemRender<'a> {
 
             emit_text(self.svg, &node)?;
 
-            for &offset in &token.underlines {
-                let offset_x = x.max(last_end) + offset;
+            for &offset in &segment.underlines {
+                let offset_x = x + offset;
 
                 if let Some(start) = underline_start.take() {
                     emit_underline(
@@ -610,8 +580,6 @@ impl<'a> SystemRender<'a> {
                     underline_start = Some(offset_x);
                 }
             }
-
-            last_end = x.max(last_end) + token.width;
         }
 
         Ok(())

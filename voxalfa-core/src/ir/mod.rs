@@ -9,6 +9,7 @@ use solfa::SolfaLineIr;
 use crate::{
     ast::{
         params::{SectionParams, SubSectionParams},
+        solfa::PulseAccent,
         symbols::ScopeId,
     },
     data_types::Voice,
@@ -96,6 +97,7 @@ impl SubSectionIr {
 
 #[derive(Debug, Clone)]
 pub struct PulseView {
+    pub accent: PulseAccent,
     pub durations: Vec<u8>,
     pub factor: u8,
     pub aligned: bool,
@@ -104,6 +106,7 @@ pub struct PulseView {
 impl PulseView {
     pub fn new(pulse: &PulseIr) -> Self {
         Self {
+            accent: pulse.accent,
             durations: pulse.columns.iter().map(|c| c.duration).collect(),
             factor: pulse.factor,
             aligned: true,

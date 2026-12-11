@@ -7,6 +7,8 @@ use super::{
     constants::*,
     context::LayoutContext,
     dynamics::{has_voice_dynamic, place_voice_dynamics},
+    geometry::SystemGeometry,
+    lyrics::{self, PlacedLyric},
     markers::{MarkerLayout, layout_markers},
     spans::{PlacedSpan, SpanPlan, SpanPlanner, layout_spans},
     voltas::{PlacedVolta, layout_voltas, place_voltas},
@@ -18,13 +20,14 @@ pub fn layout_system(ctx: &LayoutContext) -> SystemLayout {
 
     place_voltas(ctx, &mut marker_layout, &mut voltas);
 
+    let geometry = SystemGeometry::new(*ctx);
     let lyric_rows = collect_lyric_rows(ctx.system);
     let span_plan = SpanPlanner::new(ctx, &marker_layout).plan();
     let span_offset = span_plan.global_height() + span_plan.top_height();
 
     marker_layout.shift(span_offset);
 
-    let (rows, column) = layout_rows(ctx, &marker_layout, &lyric_rows, &span_plan);
+    let (rows, column) = layout_rows(ctx, &marker_layout, &lyric_rows, &span_plan, &geometry);
 
     place_voice_dynamics(ctx, &mut marker_layout, &rows);
 
@@ -67,6 +70,7 @@ fn layout_rows(
     marker_layout: &MarkerLayout,
     lyric_rows: &[Vec<(usize, usize)>],
     span_plan: &SpanPlan,
+    geometry: &SystemGeometry,
 ) -> (Vec<SystemRow>, ColumnLayout) {
     let elements = &ctx.options.elements;
 
@@ -100,10 +104,10 @@ fn layout_rows(
                 gap_before: 0.0,
             });
 
-            kinds.push(SystemRowKind::Lyric {
-                group_index,
-                verse_index,
-            });
+            let tokens = &ctx.system.lyric_groups[group_index].verses[verse_index];
+            let segments = lyrics::place_lyrics(ctx, tokens, geometry);
+
+            kinds.push(SystemRowKind::Lyric { segments });
         }
     }
 
@@ -163,10 +167,7 @@ pub struct SystemRow {
 #[derive(Debug)]
 pub enum SystemRowKind {
     Voice(VoiceInstance),
-    Lyric {
-        group_index: usize,
-        verse_index: usize,
-    },
+    Lyric { segments: Vec<PlacedLyric> },
 }
 
 #[derive(Debug)]

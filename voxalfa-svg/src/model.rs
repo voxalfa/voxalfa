@@ -1,6 +1,7 @@
 use voxalfa_core::{
     ast::{
         directives::{ElementStyle, Row},
+        lyrics::LyricOperatorKind,
         solfa::PulseAccent,
         symbols::VoiceId,
     },
@@ -8,7 +9,7 @@ use voxalfa_core::{
     ir::solfa::PulseIr,
 };
 
-use crate::renderer::geometry::NoteMetrics;
+use crate::resolver::NoteMetrics;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct VoiceInstance {
@@ -105,7 +106,7 @@ pub struct LyricToken {
     pub end_unit: f32,
     pub text: String,
     pub width: f32,
-    pub right_align: bool,
+    pub operator: Option<LyricOperatorKind>,
     pub underlines: Vec<f32>,
 }
 
