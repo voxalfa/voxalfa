@@ -95,7 +95,8 @@ impl_header_styles! {
     "arranger-text" => (text.arranger, author),
     "composer-text" => (text.composer, composer),
     "header-text" => (text.header, header),
-    "header-row" => (text.header_row, header_row),
+    "title-row" => (text.title, title_row),
+    "author-row" => (text.author, author_row),
     "key-text" => (text.key, key),
     "time-text" => (text.time, time),
     "meter-text" => (text.meter, meter),
@@ -544,7 +545,7 @@ struct RowText {
 impl RowText {
     fn new(text: impl Into<String>, x: f32, anchor: TextAnchor, style: RowTextStyle<'_>) -> Self {
         let text = text.into();
-        let line_height = style.font.line_height();
+        let line_height = style.font.line_gap(&style.element);
         let baseline = style.element.top() + line_height;
 
         Self {

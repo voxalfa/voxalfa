@@ -69,7 +69,6 @@ fn emit_font_rules(svg: &mut String, fonts: &Fonts, options: &RenderOptions) -> 
         (".composer-text", &text.composer, serif, &styles.composer),
         (".arranger-text", &text.arranger, serif, &styles.arranger),
         (".header-text", &text.header, serif, &styles.header),
-        (".header-row", &text.header_row, serif, &styles.header_row),
         (".key-text", &text.key, symbols, &styles.key),
         (".time-text", &text.time, serif, &styles.time),
         (".meter-text", &text.meter, serif, &styles.meter),

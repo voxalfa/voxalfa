@@ -223,6 +223,7 @@ pub struct ElementStyle {
     pub underline_gap: Option<f32>,
     pub margin: EdgeValues,
     pub padding: EdgeValues,
+    pub line_gap: Option<f32>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -462,6 +463,7 @@ pub fn parse_style(parser: &mut Parser, data: &AssignmentData) -> Option<(String
             "color" => style.color = ctx.parse(),
             "underline-stroke" => style.underline_stroke = ctx.parse_number(),
             "underline-gap" => style.underline_gap = ctx.parse_number(),
+            "line-gap" => style.line_gap = ctx.parse_number(),
             "font-family" => style.font_family = ctx.parse(),
             "font-size" => style.font_size = ctx.parse_number(),
 

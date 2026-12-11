@@ -321,10 +321,22 @@ pub const STYLE_PARAMS: &[ParamSpec] = &[
         doc: "Text color.",
     },
     ParamSpec {
-        name: "underline",
+        name: "underline-stroke",
         type_str: "number",
-        snippet: "underline={${1:2}}",
-        doc: "Underline thickness. Must be positive.",
+        snippet: "underline-stroke={${1:2}}",
+        doc: "Underline thickness.",
+    },
+    ParamSpec {
+        name: "underline-gap",
+        type_str: "number",
+        snippet: "underline-gap={${1:4}}",
+        doc: "Underline spacing.",
+    },
+    ParamSpec {
+        name: "line-gap",
+        type_str: "number",
+        snippet: "line-gap={${1:4}}",
+        doc: "Line spacing.",
     },
     ParamSpec {
         name: "margin",

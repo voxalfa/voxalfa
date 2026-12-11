@@ -72,7 +72,9 @@ fn default_system_layout() -> SystemLayout {
 fn default_element_styles() -> ElementStyles {
     let mut styles = ElementStyles::default();
 
-    styles.header_row.margin.bottom = HEADER_ROW_MARGIN_BOTTOM;
+    styles.title_row.margin.bottom = TITLE_ROW_MARGIN_BOTTOM;
+    styles.author_row.margin.bottom = AUTHOR_ROW_MARGIN_BOTTOM;
+    styles.header.margin.bottom = HEADER_BOTTOM_MARGIN;
     styles.key.margin.right = HEADER_KEY_RIGHT_MARGIN;
     styles.time.margin.right = HEADER_TIME_RIGHT_MARGIN;
     styles.note.margin.top = NOTE_ROW_MARGIN;
@@ -89,7 +91,6 @@ fn default_element_styles() -> ElementStyles {
     styles.composer.font_size = Some(DEFAULT_NAME_FONT_SIZE);
     styles.arranger.font_size = Some(DEFAULT_NAME_FONT_SIZE);
     styles.header.font_size = Some(DEFAULT_META_FONT_SIZE);
-    styles.header_row.font_size = Some(DEFAULT_META_FONT_SIZE);
     styles.meter.font_size = Some(DEFAULT_META_FONT_SIZE);
     styles.footer.font_size = Some(DEFAULT_FOOTER_FONT_SIZE);
     styles.key.font_size = Some(DEFAULT_MARKER_FONT_SIZE);
@@ -225,7 +226,8 @@ define_element_styles! {
     "composer-text" => composer,
     "arranger-text" => arranger,
     "header-text" => header,
-    "header-row" => header_row,
+    "title-row" => title_row,
+    "author-row" => author_row,
     "key-text" => key,
     "time-text" => time,
     "meter-text" => meter,

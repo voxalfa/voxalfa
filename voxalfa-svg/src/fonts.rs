@@ -13,7 +13,7 @@ use crate::{
     error::Result,
     model::TextUnderline,
     options::RenderOptions,
-    renderer::constants::{DEFAULT_ELEMENT_FONT_SIZE, DEFAULT_UNDERLINE_GAP},
+    renderer::constants::{DEFAULT_ELEMENT_FONT_SIZE, DEFAULT_LINE_GAP, DEFAULT_UNDERLINE_GAP},
 };
 
 pub const TEXT_FONT: &[u8] = include_bytes!("../fonts/LibreCaslonText-Regular.ttf");
@@ -354,6 +354,10 @@ impl FontMetrics {
             offset: self.descent() + style.underline_gap(DEFAULT_UNDERLINE_GAP),
         })
     }
+
+    pub fn line_gap(&self, style: &ElementStyle) -> f32 {
+        self.line_height() * style.line_gap.unwrap_or(DEFAULT_LINE_GAP)
+    }
 }
 
 impl StringMetric for &FontMetrics {
@@ -380,7 +384,6 @@ pub struct TextFonts {
     pub arranger: FontMetrics,
     pub composer: FontMetrics,
     pub header: FontMetrics,
-    pub header_row: FontMetrics,
     pub key: FontMetrics,
     pub time: FontMetrics,
     pub meter: FontMetrics,
@@ -443,7 +446,6 @@ impl TextFonts {
             composer: builder.metric(FaceRole::TEXT, &styles.composer)?,
             arranger: builder.metric(FaceRole::TEXT, &styles.arranger)?,
             header: builder.metric(FaceRole::TEXT, &styles.header)?,
-            header_row: builder.metric(FaceRole::TEXT, &styles.header_row)?,
             key: builder.metric(FaceRole::TEXT_B, &styles.key)?,
             time: builder.metric(FaceRole::TEXT, &styles.time)?,
             meter: builder.metric(FaceRole::SERIF, &styles.meter)?,

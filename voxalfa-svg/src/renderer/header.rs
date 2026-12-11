@@ -47,7 +47,7 @@ fn default_rows(header: &HeaderView) -> Vec<Row> {
     vec![
         Row {
             center: Some(cell_parts(&[(field(TemplateField::Title), "title-text")])),
-            style: Some("header-row".to_string()),
+            style: Some("title-row".to_string()),
             ..Default::default()
         },
         Row {
@@ -57,14 +57,14 @@ fn default_rows(header: &HeaderView) -> Vec<Row> {
                 field(TemplateField::Composer),
                 "composer-text",
             )])),
-            style: Some("header-row".to_string()),
+            style: Some("author-row".to_string()),
         },
         Row {
             right: Some(cell_parts(&[(
                 field(TemplateField::Arranger),
                 "arranger-text",
             )])),
-            style: Some("header-row".to_string()),
+            style: Some("author-row".to_string()),
             ..Default::default()
         },
         Row {
