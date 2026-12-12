@@ -17,7 +17,7 @@ impl Voice {
         match self {
             Voice::S => 12,
             Voice::A => 0,
-            Voice::T => 0,
+            Voice::T => -12,
             Voice::B => -12,
         }
     }

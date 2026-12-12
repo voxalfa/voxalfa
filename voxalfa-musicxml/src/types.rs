@@ -146,6 +146,7 @@ pub struct Time {
     pub beat_type: u8,
 }
 
+#[allow(unused)]
 #[derive(Debug, Serialize)]
 pub enum ClefSign {
     G,
@@ -154,9 +155,11 @@ pub enum ClefSign {
 }
 
 #[derive(Debug, Serialize)]
+#[serde(rename_all = "kebab-case")]
 pub struct Clef {
     pub sign: ClefSign,
     pub line: u8,
+    pub clef_octave_change: i8,
 }
 
 impl Clef {
@@ -165,18 +168,22 @@ impl Clef {
             Voice::S => Self {
                 sign: ClefSign::G,
                 line: 2,
+                clef_octave_change: 0,
             },
             Voice::A => Self {
-                sign: ClefSign::C,
-                line: 3,
+                sign: ClefSign::G,
+                line: 2,
+                clef_octave_change: 0,
             },
             Voice::T => Self {
-                sign: ClefSign::C,
-                line: 4,
+                sign: ClefSign::G,
+                line: 2,
+                clef_octave_change: -1,
             },
             Voice::B => Self {
                 sign: ClefSign::F,
                 line: 4,
+                clef_octave_change: 0,
             },
         }
     }
