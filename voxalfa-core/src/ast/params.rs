@@ -78,7 +78,7 @@ impl FieldAssign for SectionParams {
             "touches" => context.assign_field(data, &mut self.touches),
             "barline" => context.assign_field(data, &mut self.barline),
             "repeat" => context.assign_field(data, &mut self.repeat),
-            "dynamics" => {}
+            "bridge" | "dynamics" => {}
             _ => {
                 context.reporter.error(
                     data.full_range,
@@ -91,34 +91,36 @@ impl FieldAssign for SectionParams {
 
 #[derive(Debug, Default)]
 pub struct SubSectionParams {
+    pub bridge: Field<TimedList<Key>>,
     pub dynamics: Field<TimedList<Dynamic>>,
 }
 
 impl FieldAssign for SubSectionParams {
     fn assign_field(&mut self, data: AssignmentData, context: &mut Parser) {
-        if data.key_name.as_str() == "dynamics" {
-            context.assign_field(data, &mut self.dynamics);
-            return;
-        }
+        match data.key_name.as_str() {
+            "bridge" => context.assign_field(data, &mut self.bridge),
+            "dynamics" => context.assign_field(data, &mut self.dynamics),
+            _ => {
+                let sub_sid = context
+                    .tree
+                    .get_scope(data.scope_id)
+                    .parent
+                    .and_then(|sid| context.tree.get_scope(sid).parent);
 
-        let sub_sid = context
-            .tree
-            .get_scope(data.scope_id)
-            .parent
-            .and_then(|sid| context.tree.get_scope(sid).parent);
+                let Some(sub_sid) = sub_sid else { return };
+                let sub_section_scope = context.tree.get_scope(sub_sid);
 
-        let Some(sub_sid) = sub_sid else { return };
-        let sub_section_scope = context.tree.get_scope(sub_sid);
+                if sub_section_scope.local_id > 0
+                    && let Some(parent_sid) = sub_section_scope.parent
+                {
+                    let context_range = context.tree.get_scope_range(parent_sid).start();
 
-        if sub_section_scope.local_id > 0
-            && let Some(parent_sid) = sub_section_scope.parent
-        {
-            let context_range = context.tree.get_scope_range(parent_sid).start();
-
-            context.reporter.error(
-                data.full_range,
-                DiagnosticKind::NonTopLevelSectionParams(context_range),
-            );
+                    context.reporter.error(
+                        data.full_range,
+                        DiagnosticKind::NonTopLevelSectionParams(context_range),
+                    );
+                }
+            }
         }
     }
 }

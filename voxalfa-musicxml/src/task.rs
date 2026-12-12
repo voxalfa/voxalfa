@@ -207,6 +207,10 @@ impl<'a> MeasureTask<'a> {
     }
 
     fn handle_key_change(&mut self, key: KeySignature) {
+        if self.key == key {
+            return;
+        }
+
         self.items.push(MeasureItem::Attributes(Attributes {
             key: Some(Key {
                 fifths: resolve_fifths(key),

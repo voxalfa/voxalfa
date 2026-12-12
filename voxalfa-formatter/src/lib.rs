@@ -214,11 +214,10 @@ impl<'a> Formatter<'a> {
     }
 
     fn process_local_params(&mut self, params: &SubSectionParams) {
-        self.add_assignment(
-            Assignment::SectionParams,
-            "dynamics",
-            params.dynamics.as_ref(),
-        );
+        let kind = Assignment::SectionParams;
+
+        self.add_assignment(kind, "bridge", params.bridge.as_ref());
+        self.add_assignment(kind, "dynamics", params.dynamics.as_ref());
     }
 
     fn process_solfa(&mut self, solfa: &SolfaLineIr) {

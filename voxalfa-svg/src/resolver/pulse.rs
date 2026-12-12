@@ -36,6 +36,7 @@ pub struct PulseResolver<'a, 'd> {
     lyrics: Vec<LyricBlock>,
     pending_markers: Vec<(usize, FlatMarker)>,
     pending_barlines: Vec<(usize, f32)>,
+    pending_bridge_keys: Vec<(usize, Key)>,
     current_time: TimeSignature,
     verses: usize,
 }
@@ -84,6 +85,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             lyrics: Vec::new(),
             pending_markers: Vec::new(),
             pending_barlines: Vec::new(),
+            pending_bridge_keys: Vec::new(),
             current_time: default_time,
         }
     }
@@ -156,6 +158,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             self.build_pulse(&context, pulse_id, volta.as_ref());
         }
 
+        self.add_bridge_markers(&context);
         self.add_start_markers(&context);
         self.add_dynamic_markers(&context);
         self.add_tempo_spans(&context);
@@ -352,23 +355,16 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                 let index = if key.implicit { 0.0 } else { key.start };
 
                 if let Some(index) = context.resolve_index(index, false) {
-                    let (style, prefix) = match &self.data.header.directives.key {
-                        Some(key) => (key.label_style.clone(), key.prefix.trim().to_string()),
-                        None => (None, self.locale.key_prefix().to_string()),
-                    };
+                    let bridge = self.pending_bridge_keys.iter().position(|(pulse, value)| {
+                        *pulse + 1 == index.pulse && *value == key.value
+                    });
 
-                    let label = key_label(key.value);
-                    let text = format!("{prefix} {label}");
-
-                    self.pending_markers.push((
-                        index.pulse,
-                        FlatMarker {
-                            kind: MarkerKind::Key { style },
-                            glyph: MarkerGlyph::Text(text),
-                            unit: index.unit,
-                            voice: None,
-                        },
-                    ));
+                    if let Some(bridge) = bridge {
+                        self.pending_bridge_keys.remove(bridge);
+                    } else {
+                        self.pending_markers
+                            .push((index.pulse, self.key_marker(key.value, index.unit)));
+                    }
                 }
             }
         }
@@ -405,6 +401,52 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                     ));
                 }
             }
+        }
+    }
+
+    fn add_bridge_markers(&mut self, context: &SectionContext) {
+        let section_end = self.data.body.sections.len();
+
+        for (sub_id, sub_section) in context.section.items.iter().enumerate() {
+            let Some(bridges) = &sub_section.params.bridge else {
+                continue;
+            };
+
+            let views = self.iter_views(context.id, section_end, Some(sub_id));
+            let positions = make_indexed_notes(views);
+
+            for timed in &bridges.value {
+                let event = &timed.value;
+                let index = if event.implicit { 0.0 } else { event.start };
+
+                let Some(resolved) = resolve_index(&positions, index, false) else {
+                    continue;
+                };
+
+                let key = event.value;
+                let pulse = context.start + resolved.pulse;
+                let marker = self.key_marker(key, resolved.unit);
+
+                self.pending_bridge_keys.push((pulse, key));
+                self.pending_markers.push((pulse, marker));
+            }
+        }
+    }
+
+    fn key_marker(&self, key: Key, unit: f32) -> FlatMarker {
+        let (style, prefix) = match &self.data.header.directives.key {
+            Some(key) => (key.label_style.clone(), key.prefix.trim().to_string()),
+            None => (None, self.locale.key_prefix().to_string()),
+        };
+
+        let label = key_label(key);
+        let text = format!("{prefix} {label}");
+
+        FlatMarker {
+            kind: MarkerKind::Key { style },
+            glyph: MarkerGlyph::Text(text),
+            unit,
+            voice: None,
         }
     }
 

@@ -128,6 +128,12 @@ pub const SECTION_PARAMS: &[ParamSpec] = &[
         doc: "Changes key signature for this section.",
     },
     ParamSpec {
+        name: "bridge",
+        type_str: "key",
+        snippet: "bridge={${1:C}}",
+        doc: "Indicates notes that serves as a key change transition.",
+    },
+    ParamSpec {
         name: "jump",
         type_str: "jump",
         snippet: "jump={${1:DS}}",

@@ -26,6 +26,37 @@ fn test_marker_stack() {
 }
 
 #[test]
+fn test_bridge_key_marker() {
+    let (_, layouts) = build_layout(
+        r#"
+[$] key={C} | time={2,4} | tempo={100} | voices={S}
+
+---
+
+[$] bridge={G:1.5}
+
+[S] |d .r :m .f ||
+
+--
+
+[$] key={G}
+
+[S] |s :l ||
+"#,
+    );
+
+    let keys = layouts
+        .iter()
+        .flat_map(|layout| &layout.markers)
+        .filter(|marker| matches!(marker.kind, MarkerKind::Key { .. }))
+        .collect::<Vec<_>>();
+
+    assert_eq!(keys.len(), 1);
+    assert_eq!(keys[0].pulse, 1);
+    assert!((keys[0].unit - 0.5).abs() < 0.001);
+}
+
+#[test]
 fn test_pulse_end_marker() {
     let (fonts, layouts) = build_layout(
         r#"

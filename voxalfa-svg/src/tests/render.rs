@@ -480,6 +480,42 @@ fn test_accidentals() {
 }
 
 #[test]
+fn test_bridge_key_label() {
+    let output = analyze(
+        r#"
+
+[#] title="Bridge"
+
+[$] key={C} | time={2,4} | tempo={100} | voices={S,A}
+
+---
+
+[$] bridge={G:1.5}
+
+[S] |d .r :m .f ||
+
+++
+
+[A] |d :r ||
+
+--
+
+[$] key={G}
+
+[S] |s :l ||
+[A] |s :l ||
+"#,
+    );
+
+    let svg = render(&output).unwrap();
+
+    assert_eq!(
+        svg.matches(r#"class="key-label">Do is G</text>"#).count(),
+        1
+    );
+}
+
+#[test]
 fn test_touches() {
     let output = analyze(
         r#"

@@ -581,7 +581,7 @@ fn get_builtin_context(target: Node<'_>, source: &str) -> Option<Builtin> {
     let identifier = identifier.utf8_text(source).ok()?;
 
     match identifier {
-        "key" => Some(Builtin::Key),
+        "key" | "bridge" => Some(Builtin::Key),
         "voices" => Some(Builtin::Voice),
         "meter" => Some(Builtin::Meter),
         "tempo" => Some(Builtin::Tempo),

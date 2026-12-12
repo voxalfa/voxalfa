@@ -57,9 +57,11 @@ impl<'a> IrValidator<'a> {
             for (sub_id, sub_section) in section.items.iter().enumerate() {
                 buffer.init_sub_section();
 
-                let dynamics = sub_section.params.dynamics.as_ref();
                 let views = combine_views(&body.sections, section_id, sub_id);
+                let dynamics = sub_section.params.dynamics.as_ref();
+                let bridge = sub_section.params.bridge.as_ref();
 
+                self.process_events(bridge, sub_section, &views, &mut buffer);
                 self.process_events(dynamics, sub_section, &views, &mut buffer);
                 self.process_events(tempo, sub_section, &views, &mut buffer);
                 self.process_events(touches, sub_section, &views, &mut buffer);
