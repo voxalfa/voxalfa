@@ -50,7 +50,7 @@ pub fn emit_system(
         + system_offset;
 
     let mut render =
-        SystemRender::new(svg, fonts, placement, score.note_metrics, origin_x, options);
+        SystemEmitter::new(svg, fonts, placement, score.note_metrics, origin_x, options);
 
     render.emit()
 }
@@ -64,7 +64,7 @@ pub struct SystemPlacement<'a> {
     pub is_last_system: bool,
 }
 
-struct SystemRender<'a> {
+struct SystemEmitter<'a> {
     svg: &'a mut String,
     fonts: &'a Fonts,
     system: &'a System<'a>,
@@ -77,7 +77,7 @@ struct SystemRender<'a> {
     options: &'a RenderOptions,
 }
 
-impl<'a> SystemRender<'a> {
+impl<'a> SystemEmitter<'a> {
     fn new(
         svg: &'a mut String,
         fonts: &'a Fonts,
@@ -108,8 +108,36 @@ impl<'a> SystemRender<'a> {
     }
 
     fn emit(&mut self) -> Result<()> {
+        self.emit_markers()?;
+        self.emit_spans()?;
+        self.emit_rows()?;
+        self.emit_bars()?;
+        self.emit_voltas()
+    }
+
+    fn emit_bars(&mut self) -> Result<()> {
         let layout = self.layout;
-        let style = &self.fonts.text;
+        let y = self.y;
+
+        let first_voice = layout
+            .rows
+            .iter()
+            .find(|row| matches!(&row.kind, SystemRowKind::Voice(_)));
+
+        if let Some(voice) = first_voice {
+            let inset = self.fonts.text.note.size() * BARLINE_BLOCK_INSET;
+            let top = y + voice.y + inset;
+            let bottom = y + layout.height - inset;
+
+            self.emit_barlines(top, bottom)?;
+            self.emit_voice_braces(y + voice.y, y + layout.height, !self.is_last_system)?;
+        }
+
+        Ok(())
+    }
+
+    fn emit_markers(&mut self) -> Result<()> {
+        let layout = self.layout;
         let y = self.y;
 
         for marker in &layout.markers {
@@ -137,10 +165,16 @@ impl<'a> SystemRender<'a> {
             }
         }
 
+        Ok(())
+    }
+
+    fn emit_spans(&mut self) -> Result<()> {
+        let layout = self.layout;
+        let y = self.y;
+
         for span in &layout.spans {
             let start_x = self.origin_x + span.start_x;
             let end_x = self.origin_x + span.end_x;
-            let is_tempo = span.kind.is_tempo();
 
             if span.continuation {
                 emit_line(
@@ -152,7 +186,7 @@ impl<'a> SystemRender<'a> {
                     "span-dash",
                 )?;
             } else if let Some(label) = &span.label {
-                let (label_class, label_font, label_style) = if is_tempo {
+                let (class, font, style) = if span.kind.is_tempo() {
                     (
                         "tempo-label",
                         &self.fonts.label.tempo,
@@ -170,15 +204,15 @@ impl<'a> SystemRender<'a> {
                     x: start_x,
                     y: y + span.baseline,
                     text: label,
-                    class: label_class,
+                    class,
                     anchor: "start",
-                    underline: label_font.underline(label_style, label),
+                    underline: font.underline(style, label),
                     data_note: None,
                 };
 
                 emit_text(self.svg, &text)?;
 
-                let dash_start = start_x + span.label_width + label_font.size() * SPAN_DASH_GAP;
+                let dash_start = start_x + span.label_width + font.size() * SPAN_DASH_GAP;
 
                 if dash_start < end_x {
                     emit_line(
@@ -219,6 +253,14 @@ impl<'a> SystemRender<'a> {
             }
         }
 
+        Ok(())
+    }
+
+    fn emit_rows(&mut self) -> Result<()> {
+        let layout = self.layout;
+        let style = &self.fonts.text;
+        let y = self.y;
+
         for row in &layout.rows {
             match &row.kind {
                 SystemRowKind::Voice(voice) => {
@@ -234,18 +276,12 @@ impl<'a> SystemRender<'a> {
             }
         }
 
-        if let Some(first_voice) = layout
-            .rows
-            .iter()
-            .find(|row| matches!(&row.kind, SystemRowKind::Voice(_)))
-        {
-            let inset = self.fonts.text.note.size() * BARLINE_BLOCK_INSET;
-            let top = y + first_voice.y + inset;
-            let bottom = y + layout.height - inset;
+        Ok(())
+    }
 
-            self.emit_barlines(top, bottom)?;
-            self.emit_voice_braces(y + first_voice.y, y + layout.height, !self.is_last_system)?;
-        }
+    fn emit_voltas(&mut self) -> Result<()> {
+        let layout = self.layout;
+        let y = self.y;
 
         for volta in &layout.voltas {
             let start_x = self.origin_x + volta.start_x;
@@ -261,15 +297,10 @@ impl<'a> SystemRender<'a> {
                     class: "volta-label",
                     anchor: "start",
                     data_note: None,
-                    underline: self
-                        .fonts
-                        .label
-                        .volta
-                        .underline(&self.options.elements.volta, &volta.label),
+                    underline: None,
                 };
 
                 emit_text(self.svg, &text)?;
-
                 emit_line(self.svg, start_x, line_y, start_x, line_y + tick, "volta")?;
             }
 
@@ -354,8 +385,8 @@ impl<'a> SystemRender<'a> {
     fn emit_voice_row(&mut self, voice: VoiceInstance, baseline: f32) -> Result<()> {
         let mut underline_start: Option<f32> = None;
         let mut last_note_end = self.origin_x;
-        let note_offset = self.options.elements.note.left();
 
+        let note_offset = self.options.elements.note.left();
         let note_style = &self.options.elements.note;
         let underline_width = note_style.underline(DEFAULT_UNDERLINE_STROKE);
 
@@ -368,8 +399,10 @@ impl<'a> SystemRender<'a> {
             - self.fonts.text.octave.size() * BOTTOM_OCTAVE_UNDERLINE_GAP;
 
         for (pulse_id, pulse) in self.system.pulses.iter().enumerate() {
+            let offset = self.system.pulse_offsets[pulse_id];
+
             let Some(voice_pulse) = find_voice(pulse, voice) else {
-                let cell_x = self.origin_x + self.system.pulse_offsets[pulse_id];
+                let cell_x = self.origin_x + offset;
                 self.emit_pulse_accent(pulse, cell_x, baseline)?;
                 continue;
             };
@@ -382,8 +415,7 @@ impl<'a> SystemRender<'a> {
                 let duration = column.duration;
                 let start = column_unit(clock, voice_pulse.factor);
 
-                let cell_x =
-                    self.origin_x + self.system.pulse_offsets[pulse_id] + start * usable_width;
+                let cell_x = self.origin_x + offset + start * usable_width;
 
                 let lead = if step == 0 && pulse.accent == PulseAccent::Strong {
                     self.note_metrics.barline_inset()
@@ -419,61 +451,16 @@ impl<'a> SystemRender<'a> {
                 }
 
                 if !matches!(column.note, NoteKind::EmptyNote) {
-                    let (text, octave) = note_text(&column.note);
-                    let glyph_width = self.fonts.text.note.width(&text);
-
                     let note_leading = self.note_metrics.leading_width(lead, &column.note);
-
                     let glyph_start = cell_x + note_leading + note_offset;
-                    let glyph_center = glyph_start + glyph_width / 2.0;
+                    let note_id = format!("v{}:p{}:c{}", voice.id, voice_pulse.sid, step);
 
-                    note_start = glyph_start;
-                    note_end = glyph_start + glyph_width + self.options.elements.note.right();
+                    let note_bounds =
+                        self.emit_note(&column.note, glyph_start, baseline, octave_y, &note_id)?;
+
+                    note_start = note_bounds.0;
+                    note_end = note_bounds.1;
                     last_note_end = note_end;
-
-                    let data_note = format!("v{}:p{}:c{}", voice.id, voice_pulse.sid, step);
-
-                    let node = Text {
-                        x: glyph_center,
-                        y: baseline,
-                        text: &text,
-                        class: "note-text",
-                        anchor: "middle",
-                        data_note: Some(&data_note),
-                        ..Text::default()
-                    };
-
-                    emit_text(self.svg, &node)?;
-
-                    if let Some(octave) = octave {
-                        let style = &self.options.elements.octave;
-
-                        let octave_x = glyph_center
-                            + glyph_width / 2.0
-                            + self.fonts.text.note.size() * OCTAVE_GAP
-                            + (style.left() - style.right()) / 2.0;
-
-                        let octave_y = if octave > 0 {
-                            baseline - self.fonts.text.note.size() * TOP_OCTAVE_OFFSET_FACTOR
-                        } else {
-                            octave_y
-                        } + style.top()
-                            - style.bottom();
-
-                        let octave_text = octave.abs().to_string();
-
-                        let node = Text {
-                            x: octave_x,
-                            y: octave_y,
-                            text: &octave_text,
-                            class: "octave-text",
-                            anchor: "middle",
-                            data_note: Some(&data_note),
-                            ..Text::default()
-                        };
-
-                        emit_text(self.svg, &node)?;
-                    }
                 }
 
                 if column.underline.left {
@@ -509,6 +496,64 @@ impl<'a> SystemRender<'a> {
         }
 
         Ok(())
+    }
+
+    fn emit_note(
+        &mut self,
+        note: &NoteKind,
+        start: f32,
+        baseline: f32,
+        octave_y: f32,
+        note_id: &str,
+    ) -> Result<(f32, f32)> {
+        let (text, octave) = note_text(note);
+        let width = self.fonts.text.note.width(&text);
+        let center = start + width / 2.0;
+        let end = start + width + self.options.elements.note.right();
+
+        let node = Text {
+            x: center,
+            y: baseline,
+            text: &text,
+            class: "note-text",
+            anchor: "middle",
+            data_note: Some(note_id),
+            ..Text::default()
+        };
+
+        emit_text(self.svg, &node)?;
+
+        if let Some(octave) = octave {
+            let style = &self.options.elements.octave;
+
+            let x = center
+                + width / 2.0
+                + self.fonts.text.note.size() * OCTAVE_GAP
+                + (style.left() - style.right()) / 2.0;
+
+            let y = if octave > 0 {
+                baseline - self.fonts.text.note.size() * TOP_OCTAVE_OFFSET_FACTOR
+            } else {
+                octave_y
+            } + style.top()
+                - style.bottom();
+
+            let text = octave.abs().to_string();
+
+            let node = Text {
+                x,
+                y,
+                text: &text,
+                class: "octave-text",
+                anchor: "middle",
+                data_note: Some(note_id),
+                ..Text::default()
+            };
+
+            emit_text(self.svg, &node)?;
+        }
+
+        Ok((start, end))
     }
 
     fn emit_pulse_accent(&mut self, pulse: &SystemPulse, cell_x: f32, baseline: f32) -> Result<()> {
