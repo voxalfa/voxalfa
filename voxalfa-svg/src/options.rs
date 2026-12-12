@@ -84,8 +84,8 @@ fn default_element_styles() -> ElementStyles {
     styles.lyrics.margin.top = LYRIC_ROW_MARGIN;
     styles.lyrics.margin.bottom = LYRIC_ROW_MARGIN;
 
-    styles.note.font_size = Some(DEFAULT_SOLFA_FONT_SIZE);
-    styles.divider.font_size = Some(DEFAULT_SOLFA_FONT_SIZE);
+    styles.note.font_size = Some(DEFAULT_NOTE_FONT_SIZE);
+    styles.divider.font_size = Some(DEFAULT_NOTE_FONT_SIZE);
     styles.octave.font_size = Some(DEFAULT_OCTAVE_FONT_SIZE);
     styles.lyrics.font_size = Some(DEFAULT_LYRIC_FONT_SIZE);
     styles.title.font_size = Some(DEFAULT_TITLE_FONT_SIZE);

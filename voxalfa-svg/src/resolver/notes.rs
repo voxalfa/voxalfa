@@ -9,7 +9,7 @@ use voxalfa_core::{
 use crate::{
     fonts::Fonts,
     renderer::{
-        constants::{NOTE_EXTRA_RATIO, OCTAVE_GAP, STRONG_PULSE_INSET_RATIO},
+        constants::{LEAD_EXTRA, NOTE_EXTRA, OCTAVE_GAP, STRONG_PULSE_INSET_RATIO},
         text::note_text,
     },
 };
@@ -26,11 +26,7 @@ impl NoteMetrics {
         let note = &fonts.text.note;
 
         Self {
-            lead: note
-                .width(".,")
-                .max(note.width("!"))
-                .max(note.width(":"))
-                .max(4.0),
+            lead: note.width("!").max(note.width(":")) + LEAD_EXTRA,
             space: note.width(" "),
             dash: note.width("-"),
         }
@@ -49,7 +45,6 @@ impl NoteMetrics {
 
     pub fn resolve_pulse_width(&self, sections: &[SectionIr], fonts: &Fonts) -> f32 {
         let note = &fonts.text.note;
-        let extra = note.size() * NOTE_EXTRA_RATIO;
         let min_width = note.width("ma") + fonts.text.octave.width("2");
 
         sections
@@ -57,7 +52,7 @@ impl NoteMetrics {
             .flat_map(|s| &s.items)
             .flat_map(|s| &s.solfa)
             .flat_map(|s| &s.pulses)
-            .map(|p| self.compute_pulse_width(p, fonts, extra))
+            .map(|p| self.compute_pulse_width(p, fonts))
             .fold(min_width, f32::max)
     }
 
@@ -85,7 +80,7 @@ impl NoteMetrics {
         }
     }
 
-    fn compute_pulse_width(&self, pulse: &PulseIr, fonts: &Fonts, extra: f32) -> f32 {
+    fn compute_pulse_width(&self, pulse: &PulseIr, fonts: &Fonts) -> f32 {
         pulse
             .columns
             .iter()
@@ -96,7 +91,7 @@ impl NoteMetrics {
                     _ => self.lead,
                 };
 
-                self.extent_with(lead, &c.note, fonts) + extra
+                self.extent_with(lead, &c.note, fonts) + NOTE_EXTRA
             })
             .sum::<f32>()
     }

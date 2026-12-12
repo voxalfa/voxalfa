@@ -12,11 +12,11 @@ use crate::{
         TOUCH_SIZE_RATIO,
     },
     model::{MarkerGlyph, System, SystemPulse, VoiceInstance},
-    renderer::text::note_text,
+    renderer::{constants::NOTE_EXTRA, text::note_text},
     resolver::NoteMetrics,
 };
 
-use super::{constants::NOTE_EXTRA_RATIO, context::LayoutContext};
+use super::context::LayoutContext;
 
 pub fn system_width(system: &System) -> f32 {
     let pulses_width = system
@@ -202,8 +202,7 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
                     }
 
                     let extent = note_metrics.extent(&column.note, fonts);
-                    let extra = fonts.text.note.size() * NOTE_EXTRA_RATIO;
-                    let available = pulse.pulse_width - extent - note.x_space() - extra;
+                    let available = pulse.pulse_width - extent - note.x_space() - NOTE_EXTRA;
 
                     usable = usable.min(available / start);
                 }
