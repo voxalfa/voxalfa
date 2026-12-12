@@ -6,6 +6,32 @@ use crate::{
     ts_utils::{node_types, parsing::ParseNode, range::Range, types::AssignmentData},
 };
 
+pub const STYLE_ELEMENTS: &[&str] = &[
+    "title-text",
+    "author-text",
+    "composer-text",
+    "arranger-text",
+    "header-text",
+    "title-row",
+    "author-row",
+    "key-text",
+    "time-text",
+    "meter-text",
+    "note-text",
+    "octave-text",
+    "lyrics-text",
+    "divider-text",
+    "footer-text",
+    "key-label",
+    "time-label",
+    "tempo-label",
+    "bpm-label",
+    "jump-label",
+    "mark-label",
+    "dynamic-label",
+    "volta-label",
+];
+
 struct AssignmentContext<'a, 'b, 'c> {
     parser: &'a mut Parser<'b>,
     assignment: &'a StyleAssignment<'c>,

@@ -632,7 +632,7 @@ fn test_key_tempo_dynamics() {
     assert!(svg.contains(r#"class="tempo-label">allegro.</text>"#));
     assert!(svg.contains(r#"class="bpm-label">M. 120.</text>"#));
     assert!(svg.contains(
-        ".bpm-label {\n      font-family: 'Libre Caslon Text', serif;\n      font-size: 11.00px;\n      font-weight: 400;\n      font-style: normal;"
+        ".bpm-label {\n      font-family: 'Libre Caslon Text', serif;\n      font-size: 12.00px;\n      font-weight: 400;\n      font-style: normal;"
     ));
     assert!(svg.contains(r#"class="dynamic-label">p</text>"#));
     assert!(svg.contains(r#"class="dynamic-label">mf</text>"#));
@@ -922,7 +922,7 @@ fn test_element_colors() {
     assert!(svg.contains("      fill: black;"));
     assert!(svg.contains(".note-text {"));
     assert!(svg.contains(
-        ".note-text {\n      font-family: 'Libre Caslon Text', serif;\n      font-size: 12.00px;\n      font-weight: 700;\n      font-style: normal;\n      fill: black;"
+        ".note-text {\n      font-family: 'Libre Caslon Text', serif;\n      font-size: 13.00px;\n      font-weight: 700;\n      font-style: normal;\n      fill: black;"
     ));
 }
 
@@ -953,16 +953,16 @@ fn test_font_weight_style() {
         ".title-text {\n      font-family: 'Libre Caslon Text', serif;\n      font-size: 18.00px;\n      font-weight: 400;\n      font-style: normal;"
     ));
     assert!(svg.contains(
-        ".tempo-label {\n      font-family: 'Libre Caslon Text', serif;\n      font-size: 11.00px;\n      font-weight: 400;\n      font-style: normal;"
+        ".tempo-label {\n      font-family: 'Libre Caslon Text', serif;\n      font-size: 12.00px;\n      font-weight: 400;\n      font-style: normal;"
     ));
     assert!(svg.contains(
-        ".bpm-label {\n      font-family: 'Libre Caslon Text', serif;\n      font-size: 11.00px;\n      font-weight: 400;\n      font-style: italic;"
+        ".bpm-label {\n      font-family: 'Libre Caslon Text', serif;\n      font-size: 12.00px;\n      font-weight: 400;\n      font-style: italic;"
     ));
     assert!(svg.contains(
-        ".mark-label {\n      font-family: 'Libre Caslon Text', serif;\n      font-size: 11.00px;\n      font-weight: 400;\n      font-style: italic;"
+        ".mark-label {\n      font-family: 'Libre Caslon Text', serif;\n      font-size: 12.00px;\n      font-weight: 400;\n      font-style: italic;"
     ));
     assert!(svg.contains(
-        ".note-text {\n      font-family: 'Libre Caslon Text', serif;\n      font-size: 12.00px;\n      font-weight: 700;\n      font-style: normal;"
+        ".note-text {\n      font-family: 'Libre Caslon Text', serif;\n      font-size: 13.00px;\n      font-weight: 700;\n      font-style: normal;"
     ));
 }
 
@@ -994,7 +994,7 @@ fn test_face_set_fonts() {
 
     assert!(svg.contains("font-family: 'Custom Note', serif;"));
     assert!(svg.contains(
-        ".note-text {\n      font-family: 'Custom Note', serif;\n      font-size: 12.00px;\n      font-weight: 400;\n      font-style: italic;"
+        ".note-text {\n      font-family: 'Custom Note', serif;\n      font-size: 13.00px;\n      font-weight: 400;\n      font-style: italic;"
     ));
     assert!(svg.contains(
         "@font-face {\n      font-family: 'Custom Note';\n      src: url('data:font/ttf;base64,"

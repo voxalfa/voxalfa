@@ -255,12 +255,10 @@ define_element_styles! {
 #[cfg(test)]
 mod tests {
     use super::ElementStyles;
+    use voxalfa_core::ast::directives::STYLE_ELEMENTS;
 
     #[test]
     fn test_element_style_integrity() {
-        assert_eq!(
-            ElementStyles::NAMES,
-            voxalfa_core::ast::directives::STYLE_ELEMENTS
-        );
+        assert_eq!(ElementStyles::NAMES, STYLE_ELEMENTS);
     }
 }

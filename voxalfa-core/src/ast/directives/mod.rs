@@ -4,7 +4,8 @@ mod template;
 
 pub use row::{Row, RowCell, parse_row};
 pub use style::{
-    BlockStyle, EdgeValues, ElementStyle, FontStretch, PageStyle, Pickup, SystemStyle, TempoStyle,
+    BlockStyle, EdgeValues, ElementStyle, FontStretch, KeyStyle, PageStyle, Pickup, STYLE_ELEMENTS,
+    SystemStyle, TempoStyle,
 };
 pub use template::{Template, TemplateField, TemplatePart};
 
@@ -12,7 +13,7 @@ use std::collections::BTreeMap;
 
 use crate::{
     ast::{
-        directives::style::{KeyStyle, parse_key, parse_tempo},
+        directives::style::{parse_key, parse_tempo},
         parser::Parser,
         symbols::{Field, FieldAssign},
     },
@@ -21,32 +22,6 @@ use crate::{
 };
 
 use style::{parse_block_style, parse_page_style, parse_style, parse_system_style};
-
-pub const STYLE_ELEMENTS: &[&str] = &[
-    "title-text",
-    "author-text",
-    "composer-text",
-    "arranger-text",
-    "header-text",
-    "title-row",
-    "author-row",
-    "key-text",
-    "time-text",
-    "meter-text",
-    "note-text",
-    "octave-text",
-    "lyrics-text",
-    "divider-text",
-    "footer-text",
-    "key-label",
-    "time-label",
-    "tempo-label",
-    "bpm-label",
-    "jump-label",
-    "mark-label",
-    "dynamic-label",
-    "volta-label",
-];
 
 #[derive(Debug, Default)]
 pub struct HeaderDirective {
