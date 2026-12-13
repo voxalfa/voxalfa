@@ -1,0 +1,39 @@
+---
+source: voxalfa-formatter/src/tests/utils.rs
+expression: output
+---
+FILE: test_lyrics_alignment
+
+=== SOURCE ===
+
+[#] verses={1}
+[$] time={4,4} | voices={S}
+
+---
+
+[S] |d .,r :m !s :- ||
+[1] do reeeee mi so@2 @@
+
+--
+
+[S] |d .d :r !- :m . ||
+[1] do doooooooooo_re@2 miiiiiiiiiii
+
+
+
+=== FORMATTED ===
+[#] verses={1}
+
+[$] time={4,4} | voices={S}
+
+---
+
+[S] |d            .,r   :m                  !s                  :-                  ||
+
+[1] do           reeeee mi                  so@2                                    @@
+
+--
+
+[S] |d        .d        :r                  !-                  :m        .         ||
+
+[1] do      doooooooooo_re@2                                  miiiiiiiiiii

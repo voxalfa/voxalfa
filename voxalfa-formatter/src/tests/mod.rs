@@ -93,6 +93,27 @@ fn test_expr_reordering() {
 }
 
 #[test]
+fn test_lyrics_alignment() {
+    let input = r#"
+[#] verses={1}
+[$] time={4,4} | voices={S}
+
+---
+
+[S] |d .,r :m !s :- ||
+[1] do reeeee mi so@2 @@
+
+--
+
+[S] |d .d :r !- :m . ||
+[1] do doooooooooo_re@2 miiiiiiiiiii
+
+"#;
+
+    assert_formatted_snapshot("test_lyrics_alignment", input);
+}
+
+#[test]
 fn test_wildcard_lyrics_formatting() {
     let input = r#"
 [#] verses={2}

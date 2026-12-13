@@ -59,7 +59,7 @@ impl<'a> Formatter<'a> {
         let lyrics_map = lyrics::build(source);
 
         Self {
-            col_width: lyrics_map.col_width.max(MIN_COLUMN_WIDTH),
+            col_width: MIN_COLUMN_WIDTH,
             col_factor: max_factor as usize,
             partials: Vec::new(),
             mergable_lines: Vec::new(),
@@ -357,6 +357,9 @@ impl<'a> Formatter<'a> {
 
         let mut view_id = 0;
         let mut view_offset = 0;
+        let mut slot_start = 0;
+        let mut cursor = 0;
+        let mut needs_space = false;
 
         let scope = self.source.symbols.get_scope(line.sid);
         let line_id = scope.range.start_point.row;
@@ -392,18 +395,37 @@ impl<'a> Formatter<'a> {
                 _ => "",
             };
 
-            let padding = if is_last_section && lyric_id == last_lyric_id {
-                0
-            } else {
-                width.saturating_sub(lyric_width)
-            };
+            let slot_end = slot_start + width;
+            let content = lyric_width + filler.len();
+            let trailing = lyric_id < last_lyric_id && filler.is_empty();
+            let aligned_width = if trailing { content + 1 } else { content };
+            let min_start = if needs_space { cursor + 1 } else { cursor };
 
-            let padded_str = format!("{}{filler:<padding$}", lyric_entry.content);
+            let right_start = slot_end.saturating_sub(aligned_width);
+            let can_steal = aligned_width > width && right_start >= min_start;
+            let desired = if can_steal { right_start } else { slot_start };
+            let start = desired.max(min_start);
 
-            buffer.push_str(&padded_str);
+            buffer.push_str(&" ".repeat(start - cursor));
+            buffer.push_str(&lyric_entry.content);
+            buffer.push_str(filler);
 
-            if lyric_id == last_lyric_id && line.anchor {
-                buffer.push_str("@@");
+            cursor = start + content;
+            slot_start = slot_end;
+            needs_space = filler.is_empty();
+
+            if lyric_id == last_lyric_id {
+                if !is_last_section {
+                    buffer.push_str(&" ".repeat(slot_end.saturating_sub(cursor)));
+                }
+
+                if line.anchor {
+                    if needs_space && !buffer.ends_with(' ') {
+                        buffer.push(' ');
+                    }
+
+                    buffer.push_str("@@");
+                }
             }
         }
 

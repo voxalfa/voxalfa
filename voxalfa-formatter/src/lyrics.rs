@@ -4,7 +4,7 @@ use voxalfa_core::{
     ast::lyrics::{LyricOperatorKind, LyricSpecialChar},
     output::{
         FinalOutput, PulseMetrics,
-        lyrics::{LyricColumnMetrics, LyricEvent, LyricVisitor, LyricsBuilder},
+        lyrics::{LyricEvent, LyricVisitor, LyricsBuilder},
         metrics::StringMetric,
     },
 };
@@ -27,7 +27,6 @@ pub struct FormatterLyric {
 
 pub struct FormatterLyricsOutput {
     pub map: HashMap<usize, FormatterLyric>,
-    pub col_width: usize,
 }
 
 pub fn build(source: &FinalOutput) -> FormatterLyricsOutput {
@@ -35,7 +34,6 @@ pub fn build(source: &FinalOutput) -> FormatterLyricsOutput {
     let builder = LyricsBuilder::new(measurer);
     let PulseMetrics { max_factor, .. } = source.resolve_pulse_metrics();
     let output = builder.build_map::<FormatterVisitor>(source, max_factor);
-    let column_width = column_width(&output.columns, max_factor);
 
     let widths = output
         .columns
@@ -52,28 +50,7 @@ pub fn build(source: &FinalOutput) -> FormatterLyricsOutput {
         })
         .collect();
 
-    FormatterLyricsOutput {
-        map: lyrics,
-        col_width: column_width,
-    }
-}
-
-fn normalized_width(column: &LyricColumnMetrics<usize>) -> usize {
-    (column.lyric_width as f32 / column.ratio).ceil() as usize
-}
-
-fn column_width(columns: &[LyricColumnMetrics<usize>], max_factor: u8) -> usize {
-    let width = columns
-        .iter()
-        .map(normalized_width)
-        .max()
-        .unwrap_or_default();
-
-    let exact = columns
-        .iter()
-        .any(|col| normalized_width(col) == width && col.span == 1 && col.factor == max_factor);
-
-    width + usize::from(exact)
+    FormatterLyricsOutput { map: lyrics }
 }
 
 #[derive(Default)]
