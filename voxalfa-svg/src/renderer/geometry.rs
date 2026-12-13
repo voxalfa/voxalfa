@@ -12,7 +12,10 @@ use crate::{
         TOUCH_SIZE_RATIO,
     },
     model::{MarkerGlyph, System, SystemPulse, VoiceInstance},
-    renderer::{constants::NOTE_EXTRA, text::note_text},
+    renderer::{
+        constants::NOTE_EXTRA,
+        text::{bridge_tone, note_text},
+    },
     resolver::NoteMetrics,
 };
 
@@ -61,11 +64,12 @@ pub fn column_unit(clock: u8, factor: u8) -> f32 {
 }
 
 fn find_voice<'a>(pulse: &SystemPulse<'a>, voice: VoiceInstance) -> Option<&'a PulseIr> {
-    pulse.groups.iter().find_map(|sub| {
-        sub.rows
+    pulse.groups.iter().find_map(|group| {
+        group
+            .rows
             .iter()
-            .find(|(current, _)| current.id == voice.id)
-            .map(|(_, voice_pulse)| *voice_pulse)
+            .find(|unit| unit.voice.id == voice.id)
+            .map(|unit| unit.pulse)
     })
 }
 
@@ -165,10 +169,13 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
                     };
 
                     let leading = self.note_metrics.leading_width(lead, &column.note);
+                    let bridge = bridge_tone(&pulse.bridge_tones, voice, step);
+                    let bridge_advance = self.note_metrics.bridge_advance(bridge, self.fonts);
 
                     let start_x = self.system.pulse_offsets[pulse_id]
                         + start_unit * usable_width
                         + leading
+                        + bridge_advance
                         + note.left();
 
                     return Some((start_x, start_x + glyph_width + note.right()));
@@ -188,12 +195,12 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
         let note = &options.elements.note;
         let mut usable = pulse.pulse_width;
 
-        for sub in &pulse.groups {
-            for (_, voice_pulse) in &sub.rows {
+        for group in &pulse.groups {
+            for unit in &group.rows {
                 let mut clock = 0;
 
-                for column in &voice_pulse.columns {
-                    let start = column_unit(clock, voice_pulse.factor);
+                for (step, column) in unit.pulse.columns.iter().enumerate() {
+                    let start = column_unit(clock, unit.pulse.factor);
 
                     clock += column.duration;
 
@@ -201,7 +208,9 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
                         continue;
                     }
 
-                    let extent = note_metrics.extent(&column.note, fonts);
+                    let bridge = bridge_tone(&pulse.bridge_tones, unit.voice, step);
+                    let extent =
+                        note_metrics.extent_with(note_metrics.lead, &column.note, bridge, fonts);
                     let available = pulse.pulse_width - extent - note.x_space() - NOTE_EXTRA;
 
                     usable = usable.min(available / start);

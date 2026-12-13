@@ -19,6 +19,8 @@ pub const STYLE_ELEMENTS: &[&str] = &[
     "meter-text",
     "note-text",
     "octave-text",
+    "bridge-text",
+    "bridge-octave-text",
     "lyrics-text",
     "divider-text",
     "footer-text",
@@ -336,6 +338,7 @@ pub struct SystemStyle {
     pub barline_stroke: Option<f32>,
     pub brace_stroke: Option<f32>,
     pub pickup: Option<Pickup>,
+    pub bridge_tone: Option<bool>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -435,6 +438,7 @@ pub fn parse_system_style(parser: &mut Parser, data: &AssignmentData) -> Option<
             "marker-gap" => style.marker_gap = ctx.parse::<f32>(),
             "barline-stroke" => style.barline_stroke = ctx.parse_number(),
             "brace-stroke" => style.brace_stroke = ctx.parse_number(),
+            "bridge-tone" => style.bridge_tone = ctx.parse::<bool>(),
             "pickup" => {
                 let value = ctx.parse::<String>()?;
 

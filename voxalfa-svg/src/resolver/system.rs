@@ -266,6 +266,7 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
                     section_break: pulse.section_break,
                     pulse_width,
                     groups: stack,
+                    bridge_tones: pulse.bridge_tones.clone(),
                 }
             })
             .collect()
@@ -375,9 +376,9 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
 
         for pulse_id in self.pulses() {
             for group in &self.pulses[pulse_id].groups {
-                for &(voice, _) in &group.rows {
-                    if !voices.iter().any(|item| item.id == voice.id) {
-                        voices.push(voice);
+                for unit in &group.rows {
+                    if !voices.iter().any(|item| item.id == unit.voice.id) {
+                        voices.push(unit.voice);
                     }
                 }
             }

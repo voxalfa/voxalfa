@@ -63,6 +63,13 @@ fn emit_font_rules(svg: &mut String, fonts: &Fonts, options: &RenderOptions) -> 
         (".note-text", &text.note, serif, &styles.note),
         (".divider-text", &text.divider, serif, &styles.divider),
         (".octave-text", &text.octave, serif, &styles.octave),
+        (".bridge-text", &text.bridge, serif, &styles.bridge),
+        (
+            ".bridge-octave-text",
+            &text.bridge_octave,
+            serif,
+            &styles.bridge_octave,
+        ),
         (".lyrics-text", &text.lyric, serif, &styles.lyrics),
         (".title-text", &text.title, serif, &styles.title),
         (".author-text", &text.author, serif, &styles.author),

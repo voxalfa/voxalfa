@@ -1,16 +1,14 @@
-use voxalfa_core::{
-    ast::solfa::PulseAccent,
-    ir::{
-        SectionIr,
-        solfa::{NoteKind, PulseIr},
-    },
-};
+use voxalfa_core::{ast::solfa::PulseAccent, ir::solfa::NoteKind};
 
 use crate::{
     fonts::Fonts,
+    model::{BridgeTone, PulseNoteUnit, PulseStack},
     renderer::{
-        constants::{LEAD_EXTRA, NOTE_EXTRA, OCTAVE_GAP, STRONG_PULSE_INSET_RATIO},
-        text::note_text,
+        constants::{
+            BRIDGE_GAP, BRIDGE_OCTAVE_GAP, LEAD_EXTRA, NOTE_EXTRA, OCTAVE_GAP,
+            STRONG_PULSE_INSET_RATIO,
+        },
+        text::{bridge_tone, note_text},
     },
 };
 
@@ -43,24 +41,62 @@ impl NoteMetrics {
         }
     }
 
-    pub fn resolve_pulse_width(&self, sections: &[SectionIr], fonts: &Fonts) -> f32 {
+    pub fn resolve_pulse_width(&self, pulses: &[PulseStack], fonts: &Fonts) -> f32 {
         let note = &fonts.text.note;
-        let min_width = note.width("ma") + fonts.text.octave.width("2");
+        let mut width = note.width("ma") + fonts.text.octave.width("2");
 
-        sections
+        for pulse in pulses {
+            for group in &pulse.groups {
+                for unit in &group.rows {
+                    width = width.max(self.compute_pulse_width(pulse, unit, fonts));
+                }
+            }
+        }
+
+        width
+    }
+
+    fn compute_pulse_width(&self, pulse: &PulseStack, unit: &PulseNoteUnit, fonts: &Fonts) -> f32 {
+        unit.pulse
+            .columns
             .iter()
-            .flat_map(|s| &s.items)
-            .flat_map(|s| &s.solfa)
-            .flat_map(|s| &s.pulses)
-            .map(|p| self.compute_pulse_width(p, fonts))
-            .fold(min_width, f32::max)
+            .enumerate()
+            .map(|(step, column)| {
+                let lead = match (step, pulse.accent) {
+                    (0, PulseAccent::Strong) => self.barline_inset(),
+                    _ => self.lead,
+                };
+
+                let bridge = bridge_tone(&pulse.bridge_tones, unit.voice, step);
+
+                self.extent_with(lead, &column.note, bridge, fonts) + NOTE_EXTRA
+            })
+            .sum::<f32>()
     }
 
-    pub fn extent(&self, note: &NoteKind, fonts: &Fonts) -> f32 {
-        self.extent_with(self.lead, note, fonts)
+    pub fn bridge_advance(&self, bridge: Option<&BridgeTone>, fonts: &Fonts) -> f32 {
+        let Some(bridge) = bridge else { return 0.0 };
+
+        let octave = if bridge.octave == 0 {
+            0.0
+        } else {
+            fonts
+                .text
+                .bridge_octave
+                .width(&bridge.octave.abs().to_string())
+                + fonts.text.note.size() * BRIDGE_OCTAVE_GAP
+        };
+
+        fonts.text.bridge.width(&bridge.text) + octave + fonts.text.note.size() * BRIDGE_GAP
     }
 
-    pub fn extent_with(&self, lead: f32, note: &NoteKind, fonts: &Fonts) -> f32 {
+    pub fn extent_with(
+        &self,
+        lead: f32,
+        note: &NoteKind,
+        bridge: Option<&BridgeTone>,
+        fonts: &Fonts,
+    ) -> f32 {
         match note {
             NoteKind::Note(_) => {
                 let (text, octave) = note_text(note);
@@ -73,26 +109,12 @@ impl NoteMetrics {
                     })
                     .unwrap_or(0.0);
 
-                lead + base + octave
+                let bridge = self.bridge_advance(bridge, fonts);
+
+                lead + bridge + base + octave
             }
             NoteKind::ProlongedNote => lead + self.space + self.dash,
             NoteKind::EmptyNote => lead,
         }
-    }
-
-    fn compute_pulse_width(&self, pulse: &PulseIr, fonts: &Fonts) -> f32 {
-        pulse
-            .columns
-            .iter()
-            .enumerate()
-            .map(|(index, c)| {
-                let lead = match (index, pulse.accent) {
-                    (0, PulseAccent::Strong) => self.barline_inset(),
-                    _ => self.lead,
-                };
-
-                self.extent_with(lead, &c.note, fonts) + NOTE_EXTRA
-            })
-            .sum::<f32>()
     }
 }

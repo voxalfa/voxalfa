@@ -11,7 +11,7 @@ use voxalfa_core::{
 
 use crate::resolver::NoteMetrics;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct VoiceInstance {
     pub id: VoiceId,
     pub role: Voice,
@@ -41,9 +41,18 @@ pub struct PulseStack<'a> {
     pub groups: Vec<PulseNoteGroup<'a>>,
     pub markers: Vec<FlatMarker>,
     pub volta: Option<FlatVolta>,
+    pub bridge_tones: Vec<BridgeTone>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
+pub struct BridgeTone {
+    pub voice: usize,
+    pub step: usize,
+    pub text: String,
+    pub octave: i8,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct FlatVolta {
     pub number: usize,
     pub label: Option<String>,
@@ -87,8 +96,14 @@ pub enum MarkerGlyph {
     Segno,
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct PulseNoteUnit<'a> {
+    pub voice: VoiceInstance,
+    pub pulse: &'a PulseIr,
+}
+
 pub struct PulseNoteGroup<'a> {
-    pub rows: Vec<(VoiceInstance, &'a PulseIr)>,
+    pub rows: Vec<PulseNoteUnit<'a>>,
 }
 
 #[derive(Debug)]
@@ -188,7 +203,7 @@ pub struct SystemSpan {
     pub continued: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct SystemVolta {
     pub start: usize, // fist pulse
     pub end: usize,   // last pulse + 1
@@ -226,10 +241,11 @@ pub struct SystemPulse<'a> {
     pub section_break: Option<f32>,
     pub pulse_width: f32,
     pub groups: Vec<SystemNoteGroup<'a>>,
+    pub bridge_tones: Vec<BridgeTone>,
 }
 
 pub struct SystemNoteGroup<'a> {
-    pub rows: Vec<(VoiceInstance, &'a PulseIr)>,
+    pub rows: Vec<PulseNoteUnit<'a>>,
 }
 
 pub struct SystemLyricGroup {

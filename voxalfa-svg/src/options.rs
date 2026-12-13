@@ -27,6 +27,7 @@ pub struct SystemLayout {
     pub barline_stroke: f32,
     pub brace_stroke: f32,
     pub pickup: Pickup,
+    pub bridge_tone: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -68,6 +69,7 @@ fn default_system_layout() -> SystemLayout {
         barline_stroke: DEFAULT_BARLINE_STROKE,
         brace_stroke: DEFAULT_BRACE_STROKE,
         pickup: Pickup::Stretch,
+        bridge_tone: true,
     }
 }
 
@@ -87,6 +89,8 @@ fn default_element_styles() -> ElementStyles {
     styles.note.font_size = Some(DEFAULT_NOTE_FONT_SIZE);
     styles.divider.font_size = Some(DEFAULT_NOTE_FONT_SIZE);
     styles.octave.font_size = Some(DEFAULT_OCTAVE_FONT_SIZE);
+    styles.bridge.font_size = Some(DEFAULT_BRIDGE_FONT_SIZE);
+    styles.bridge_octave.font_size = Some(DEFAULT_BRIDGE_OCTAVE_FONT_SIZE);
     styles.lyrics.font_size = Some(DEFAULT_LYRIC_FONT_SIZE);
     styles.title.font_size = Some(DEFAULT_TITLE_FONT_SIZE);
     styles.author.font_size = Some(DEFAULT_NAME_FONT_SIZE);
@@ -181,6 +185,10 @@ impl RenderOptions {
             if let Some(pickup) = value.pickup {
                 self.system_layout.pickup = pickup;
             }
+
+            if let Some(bridge_tone) = value.bridge_tone {
+                self.system_layout.bridge_tone = bridge_tone;
+            }
         }
 
         if let Some(footer) = &directives.footer {
@@ -239,6 +247,8 @@ define_element_styles! {
     "meter-text" => meter,
     "note-text" => note,
     "octave-text" => octave,
+    "bridge-text" => bridge,
+    "bridge-octave-text" => bridge_octave,
     "lyrics-text" => lyrics,
     "divider-text" => divider,
     "footer-text" => footer,
