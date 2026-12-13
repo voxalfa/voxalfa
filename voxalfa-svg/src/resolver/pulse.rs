@@ -24,7 +24,6 @@ pub struct PulseResolverOutput<'a> {
     pub pulses: Vec<PulseStack<'a>>,
     pub spans: Vec<FlatSpan>,
     pub lyrics: Vec<LyricBlock>,
-    pub verses: usize,
 }
 
 pub struct PulseResolver<'a, 'd> {
@@ -113,7 +112,6 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             pulses: self.pulses,
             spans: self.spans,
             lyrics: self.lyrics,
-            verses: self.verses,
         }
     }
 
@@ -216,13 +214,15 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
 
     fn build_section_lyrics(&mut self, context: &SectionContext) {
         for (sub_id, sub) in context.section.items.iter().enumerate() {
-            let mut verses = vec![Vec::new(); self.verses];
+            let mut verses = Vec::new();
 
-            if let Some(line) = sub.lyrics.first().filter(|line| line.wildcard) {
-                verses.fill(self.build_lyrics_line(&sub.views, line, context.start));
-            } else {
-                for (verse, line) in sub.lyrics.iter().take(self.verses).enumerate() {
-                    verses[verse] = self.build_lyrics_line(&sub.views, line, context.start);
+            for line in sub.lyrics.iter().take(self.verses) {
+                let lyrics = self.build_lyrics_line(&sub.views, line, context.start);
+
+                verses.push(lyrics);
+
+                if line.wildcard {
+                    break;
                 }
             }
 

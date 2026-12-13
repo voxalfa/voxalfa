@@ -296,3 +296,47 @@ fn test_volta_jump() {
     assert!((volta.label_baseline - jump.y).abs() < 0.1);
     assert!(volta.line_y < volta.label_baseline);
 }
+
+#[test]
+fn test_wildcard_mixed_verses() {
+    let (_, layouts) = build_layout(
+        r#"
+[#] verses={2}
+
+[$] key={C} | time={4,4} | tempo={100} | voices={S}
+
+---
+
+[S] |d :r !m :f ||
+
+[*] wild words here now @@
+
+--
+
+[S] |d :r !m :f ||
+
+[1] first line one
+[2] second line two
+"#,
+    );
+
+    let rows = layouts
+        .iter()
+        .flat_map(|layout| &layout.rows)
+        .filter_map(|row| match &row.kind {
+            SystemRowKind::Lyric { segments } => Some(
+                segments
+                    .iter()
+                    .map(|segment| segment.text.clone())
+                    .collect::<Vec<_>>(),
+            ),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+
+    assert_eq!(rows.len(), 2);
+    assert!(rows[0].iter().any(|text| text == "wild"));
+    assert!(rows[0].iter().any(|text| text == "first"));
+    assert!(!rows[1].iter().any(|text| text == "wild"));
+    assert!(rows[1].iter().any(|text| text == "second"));
+}

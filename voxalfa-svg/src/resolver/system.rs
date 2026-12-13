@@ -196,7 +196,6 @@ struct SystemLayout<'a, 'b> {
     pulses: &'b [PulseStack<'a>],
     lyrics: &'b [LyricBlock],
     measures: Vec<Measure>,
-    verses: usize,
     length: usize,
     start: usize,
     end: usize,
@@ -210,7 +209,6 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
         Self {
             pulses: &pulse_output.pulses,
             lyrics: &pulse_output.lyrics,
-            verses: pulse_output.verses,
             length: end - start,
             measures,
             start,
@@ -387,7 +385,7 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
     }
 
     fn collect_lyrics(&self, voices: &[VoiceInstance]) -> Vec<SystemVoiceLyrics> {
-        let mut voice_lyrics = vec![SystemVoiceLyrics::new(self.verses); voices.len()];
+        let mut voice_lyrics = vec![SystemVoiceLyrics::default(); voices.len()];
 
         for block in self.lyrics {
             let verses = self.get_system_verses(block);
@@ -397,8 +395,14 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
                     continue;
                 };
 
+                let target = &mut voice_lyrics[index].verses;
+
+                if target.len() < verses.len() {
+                    target.resize_with(verses.len(), Vec::new);
+                }
+
                 for (verse, tokens) in verses.iter().enumerate() {
-                    voice_lyrics[index].verses[verse].extend(tokens.iter().cloned());
+                    target[verse].extend(tokens.iter().cloned());
                 }
             }
         }
@@ -407,18 +411,20 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
     }
 
     fn get_system_verses(&self, block: &LyricBlock) -> Vec<Vec<LyricToken>> {
-        let mut verses = vec![Vec::new(); self.verses];
+        let mut verses = Vec::with_capacity(block.verses.len());
 
-        for (verse, tokens) in block.verses.iter().enumerate() {
+        for tokens in &block.verses {
+            let mut verse = Vec::new();
+
             for token in tokens {
                 if token.text.is_empty() || !(self.start..self.end).contains(&token.start_pulse) {
                     continue;
                 }
 
-                let token = self.make_system_lyric_token(token);
-
-                verses[verse].push(token);
+                verse.push(self.make_system_lyric_token(token));
             }
+
+            verses.push(verse);
         }
 
         verses

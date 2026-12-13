@@ -237,18 +237,12 @@ pub struct SystemLyricGroup {
     pub verses: Vec<Vec<LyricToken>>,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct SystemVoiceLyrics {
     pub verses: Vec<Vec<LyricToken>>,
 }
 
 impl SystemVoiceLyrics {
-    pub fn new(verse_count: usize) -> Self {
-        Self {
-            verses: vec![Vec::new(); verse_count],
-        }
-    }
-
     pub fn is_empty(&self) -> bool {
         self.verses.iter().all(Vec::is_empty)
     }
