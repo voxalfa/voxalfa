@@ -2,11 +2,7 @@ use voxalfa_core::ir::solfa::NoteKind;
 
 use crate::model::{BridgeTone, VoiceInstance};
 
-pub fn bridge_tone<'a>(
-    tones: &'a [BridgeTone],
-    voice: VoiceInstance,
-    step: usize,
-) -> Option<&'a BridgeTone> {
+pub fn bridge_tone(tones: &[BridgeTone], voice: VoiceInstance, step: usize) -> Option<&BridgeTone> {
     tones
         .iter()
         .find(|tone| tone.voice == voice.id && tone.step == step)
