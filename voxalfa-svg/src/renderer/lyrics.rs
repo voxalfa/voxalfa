@@ -68,7 +68,7 @@ pub fn place_lyrics(
         .iter()
         .map(|token| {
             base + ctx.system.pulse_offsets[token.end_pulse]
-                + token.end_unit * geometry.usable_width(token.end_pulse)
+                + token.end_unit * ctx.system.pulses[token.end_pulse].pulse_width
         })
         .collect::<Vec<_>>();
 
@@ -79,18 +79,8 @@ pub fn place_lyrics(
     for (index, token) in tokens.iter().enumerate() {
         let mut x = positions[index];
 
-        let mut end = ends[index];
-
-        if token.end_unit == 0.0 || token.end_unit == 1.0 {
-            let next = token.end_pulse + 1;
-
-            if let Some(pulse) = ctx.system.pulses.get(next) {
-                end = ctx.system.pulse_offsets[next] + pulse.pulse_width;
-            }
-        }
-
-        if !starts[index] && x + token.width > end {
-            x = end - token.width;
+        if !starts[index] && x + token.width > ends[index] {
+            x = ends[index] - token.width;
         }
 
         if let Some(prev) = prev_token {
