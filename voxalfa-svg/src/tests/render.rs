@@ -68,13 +68,20 @@ fn test_wildcard_lyrics() {
 
 [S] |d :r !m :f ||
 
-[*] do re mi fa
+[1] do re mi fa @@
+[2] do2 re2 mi2 fa2 @@
+
+--
+
+[S] |s :l !t :d+1 ||
+
+[*] so la ti do
 "#,
     );
 
     let svg = render(&output).unwrap();
 
-    assert_eq!(svg.matches(r#"class="lyrics-text">do</text>"#).count(), 2);
+    assert_eq!(svg.matches(r#"class="lyrics-text">so</text>"#).count(), 1);
 }
 
 #[test]
@@ -101,8 +108,8 @@ fn test_per_voice_wildcard_lyrics() {
 
     let svg = render(&output).unwrap();
 
-    assert_eq!(svg.matches(r#"class="lyrics-text">sun</text>"#).count(), 2);
-    assert_eq!(svg.matches(r#"class="lyrics-text">red</text>"#).count(), 2);
+    assert_eq!(svg.matches(r#"class="lyrics-text">sun</text>"#).count(), 1);
+    assert_eq!(svg.matches(r#"class="lyrics-text">red</text>"#).count(), 1);
 }
 
 #[test]
