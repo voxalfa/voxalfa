@@ -399,6 +399,7 @@ impl<'a> SystemEmitter<'a> {
 
         for (pulse_id, pulse) in self.system.pulses.iter().enumerate() {
             let offset = self.system.pulse_offsets[pulse_id];
+            let bridge_tones = &self.system.pulses[pulse_id].bridge_tones;
 
             let Some(voice_pulse) = find_voice(pulse, voice) else {
                 let cell_x = self.origin_x + offset;
@@ -411,9 +412,7 @@ impl<'a> SystemEmitter<'a> {
             let mut clock = 0;
 
             for (step, column) in voice_pulse.columns.iter().enumerate() {
-                let duration = column.duration;
                 let start = column_unit(clock, voice_pulse.factor);
-
                 let cell_x = self.origin_x + offset + start * usable_width;
 
                 let lead = if step == 0 && pulse.accent == PulseAccent::Strong {
@@ -451,8 +450,7 @@ impl<'a> SystemEmitter<'a> {
 
                 if !matches!(column.note, NoteKind::EmptyNote) {
                     let note_leading = self.note_metrics.leading_width(lead, &column.note);
-                    let bridge =
-                        bridge_tone(&self.system.pulses[pulse_id].bridge_tones, voice, step);
+                    let bridge = bridge_tone(bridge_tones, voice, step);
                     let bridge_advance = self.note_metrics.bridge_advance(bridge, self.fonts);
                     let glyph_start = cell_x + note_leading + note_offset + bridge_advance;
                     let note_id = format!("v{}:p{}:c{}", voice.id, voice_pulse.sid, step);
@@ -482,7 +480,7 @@ impl<'a> SystemEmitter<'a> {
                     )?;
                 }
 
-                clock += duration;
+                clock += column.duration;
             }
         }
 
@@ -535,20 +533,22 @@ impl<'a> SystemEmitter<'a> {
             if bridge.octave != 0 {
                 let style = &self.options.elements.bridge_octave;
                 let size = self.fonts.text.bridge_octave.size();
+
                 let x = x
                     + self.fonts.text.bridge.width(&bridge.text)
                     + self.fonts.text.note.size() * BRIDGE_OCTAVE_GAP;
+
                 let y = if bridge.octave > 0 {
                     y - size * BRIDGE_OCTAVE_UP_FACTOR
                 } else {
                     y + size * BRIDGE_OCTAVE_DOWN_FACTOR
-                } + style.top()
-                    - style.bottom();
+                };
+
                 let text = bridge.octave.abs().to_string();
 
                 let node = Text {
                     x,
-                    y,
+                    y: y + style.top() - style.bottom(),
                     text: &text,
                     class: "bridge-octave-text",
                     anchor: "start",
@@ -584,14 +584,13 @@ impl<'a> SystemEmitter<'a> {
                 baseline - self.fonts.text.note.size() * OCTAVE_UP_FACTOR
             } else {
                 baseline + self.fonts.text.note.size() * OCTAVE_DOWN_FACTOR
-            } + style.top()
-                - style.bottom();
+            };
 
             let text = octave.abs().to_string();
 
             let node = Text {
                 x,
-                y,
+                y: y + style.top() - style.bottom(),
                 text: &text,
                 class: "octave-text",
                 anchor: "middle",
