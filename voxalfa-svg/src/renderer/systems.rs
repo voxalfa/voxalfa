@@ -1,4 +1,5 @@
 use crate::{
+    fonts::Fonts,
     model::{System, VoiceInstance},
     renderer::markers::PlacedMarker,
 };
@@ -41,6 +42,38 @@ pub fn layout_system(ctx: &LayoutContext) -> SystemLayout {
         voltas,
         height,
     }
+}
+
+pub fn solfa_segments(rows: &[SystemRow], fonts: &Fonts, y: f32) -> Vec<(f32, f32)> {
+    let note = &fonts.text.note;
+    let mut segments = Vec::new();
+    let mut current: Option<(f32, f32)> = None;
+
+    for row in rows {
+        match &row.kind {
+            SystemRowKind::Voice(_) => {
+                let baseline = note.centered_baseline(y + row.y, row.height);
+                let top = baseline - note.ascent();
+                let bottom = baseline + note.descent();
+
+                current = match current {
+                    Some((start, _)) => Some((start, bottom)),
+                    None => Some((top, bottom)),
+                };
+            }
+            SystemRowKind::Lyric { .. } => {
+                if let Some(segment) = current.take() {
+                    segments.push(segment);
+                }
+            }
+        }
+    }
+
+    if let Some(segment) = current {
+        segments.push(segment);
+    }
+
+    segments
 }
 
 fn collect_lyric_rows(system: &System) -> Vec<Vec<(usize, usize)>> {

@@ -1,7 +1,7 @@
 use super::{build_layout, marker};
 use crate::{
     model::{MarkerGlyph, MarkerKind, TextAnchor},
-    renderer::systems::SystemRowKind,
+    renderer::systems::{SystemRowKind, solfa_segments},
 };
 use voxalfa_core::data_types::Voice;
 
@@ -339,4 +339,61 @@ fn test_wildcard_mixed_verses() {
     assert!(rows[0].iter().any(|text| text == "first"));
     assert!(!rows[1].iter().any(|text| text == "wild"));
     assert!(rows[1].iter().any(|text| text == "second"));
+}
+
+#[test]
+fn test_solfa_segments() {
+    let (fonts, layouts) = build_layout(
+        r#"
+[#] verses={1}
+
+[$] key={C} | time={4,4} | tempo={100} | voices={S,A,T,B}
+
+---
+
+[S] |d :r !m :f ||
+[A] |m :f !s :l ||
+
+[1] mi fa so la
+
+++
+
+[T] |m :f !s :l ||
+[B] |d :r !m :f ||
+
+[1] do re mi fa
+"#,
+    );
+
+    let rows = &layouts[0].rows;
+    let note = &fonts.text.note;
+
+    let bounds = |role| {
+        let row = rows
+            .iter()
+            .find(|row| matches!(&row.kind, SystemRowKind::Voice(voice) if voice.role == role))
+            .unwrap();
+        let baseline = note.centered_baseline(row.y, row.height);
+
+        (baseline - note.ascent(), baseline + note.descent())
+    };
+
+    let segments = solfa_segments(rows, &fonts, 0.0);
+    let soprano = bounds(Voice::S);
+    let alto = bounds(Voice::A);
+    let tenor = bounds(Voice::T);
+    let bass = bounds(Voice::B);
+
+    let lyric = rows
+        .iter()
+        .find(|row| matches!(&row.kind, SystemRowKind::Lyric { .. }))
+        .unwrap();
+
+    assert_eq!(segments.len(), 2);
+    assert!((segments[0].0 - soprano.0).abs() < 0.001);
+    assert!((segments[0].1 - alto.1).abs() < 0.001);
+    assert!(segments[0].1 < lyric.y);
+    assert!((segments[1].0 - tenor.0).abs() < 0.001);
+    assert!((segments[1].1 - bass.1).abs() < 0.001);
+    assert!(segments[1].0 > lyric.y + lyric.height);
 }

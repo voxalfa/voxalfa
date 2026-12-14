@@ -1,5 +1,5 @@
 use voxalfa_core::{
-    ast::solfa::PulseAccent,
+    ast::{directives::SystemLayoutStyle, solfa::PulseAccent},
     ir::solfa::{NoteKind, PulseIr},
 };
 
@@ -16,7 +16,7 @@ use crate::{
         context::LayoutContext,
         geometry::{SystemGeometry, column_unit},
         lyrics::PlacedLyric,
-        systems::{SystemLayout, SystemRowKind},
+        systems::{SystemLayout, SystemRowKind, solfa_segments},
         text::{bridge_tone, division_symbol, note_text},
     },
     resolver::NoteMetrics,
@@ -119,21 +119,38 @@ impl<'a> SystemEmitter<'a> {
     }
 
     fn emit_bars(&mut self) -> Result<()> {
-        let layout = self.layout;
         let y = self.y;
+        let layout = self.layout;
+        let segments = solfa_segments(&layout.rows, self.fonts, y);
+
+        if segments.is_empty() {
+            return Ok(());
+        }
 
         let first_voice = layout
             .rows
             .iter()
             .find(|row| matches!(&row.kind, SystemRowKind::Voice(_)));
 
-        if let Some(voice) = first_voice {
-            let inset = self.fonts.text.note.size() * BARLINE_BLOCK_INSET;
-            let top = y + voice.y + inset;
-            let bottom = y + layout.height - inset;
+        let last_voice = layout
+            .rows
+            .iter()
+            .rev()
+            .find(|row| matches!(&row.kind, SystemRowKind::Voice(_)));
 
-            self.emit_barlines(top, bottom)?;
-            self.emit_voice_braces(y + voice.y, y + layout.height, !self.is_last_system)?;
+        if let Some((first_voice, last_voice)) = first_voice.zip(last_voice) {
+            let inset = self.fonts.text.note.size() * BARLINE_BLOCK_INSET;
+            let top = y + first_voice.y + inset;
+            let bottom = y + layout.height - inset;
+            let layout_style = self.options.system_layout.layout;
+
+            let brace_bottom = match layout_style {
+                SystemLayoutStyle::Classic => y + layout.height,
+                _ => y + last_voice.y + last_voice.height,
+            };
+
+            self.emit_barlines(top, bottom, &segments)?;
+            self.emit_voice_braces(y + first_voice.y, brace_bottom, !self.is_last_system)?;
         }
 
         Ok(())
@@ -362,24 +379,53 @@ impl<'a> SystemEmitter<'a> {
         Ok(())
     }
 
-    fn emit_barlines(&mut self, top: f32, bottom: f32) -> Result<()> {
+    fn emit_barlines(&mut self, top: f32, bottom: f32, segments: &[(f32, f32)]) -> Result<()> {
         let system = self.system;
         let origin_x = self.origin_x;
+        let classic = self.options.system_layout.layout == SystemLayoutStyle::Classic;
+        let mut first_barline = true;
 
         for (pulse_id, pulse) in system.pulses.iter().enumerate() {
             let x = origin_x + self.system.pulse_offsets[pulse_id];
 
             if pulse.measure_start {
-                emit_line(self.svg, x, top, x, bottom, "barline")?;
+                self.emit_barline(x, top, bottom, segments, classic, first_barline)?;
+                first_barline = false;
             }
 
             if let Some(unit) = pulse.section_break {
                 let end_x = x + pulse.pulse_width * unit;
                 let gap = self.fonts.text.note.size() * DOUBLE_BARLINE_GAP;
 
-                emit_line(self.svg, end_x - gap, top, end_x - gap, bottom, "barline")?;
-                emit_line(self.svg, end_x, top, end_x, bottom, "barline")?;
+                self.emit_barline(end_x - gap, top, bottom, segments, classic, true)?;
+                self.emit_barline(end_x, top, bottom, segments, classic, true)?;
+
+                first_barline = false;
             }
+        }
+
+        Ok(())
+    }
+
+    fn emit_barline(
+        &mut self,
+        x: f32,
+        top: f32,
+        bottom: f32,
+        segments: &[(f32, f32)],
+        classic: bool,
+        continuous: bool,
+    ) -> Result<()> {
+        if classic {
+            return emit_line(self.svg, x, top, x, bottom, "barline");
+        }
+
+        if continuous && let Some((first, last)) = segments.first().zip(segments.last()) {
+            return emit_line(self.svg, x, first.0, x, last.1, "barline");
+        }
+
+        for &(start, end) in segments {
+            emit_line(self.svg, x, start, x, end, "barline")?;
         }
 
         Ok(())

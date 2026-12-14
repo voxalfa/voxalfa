@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use voxalfa_core::ast::directives::{
-    BlockStyle, EdgeValues, ElementStyle, HeaderDirective, Pickup,
+    BlockStyle, EdgeValues, ElementStyle, HeaderDirective, Pickup, SystemLayoutStyle,
 };
 
 use crate::renderer::constants::*;
@@ -27,6 +27,7 @@ pub struct SystemLayout {
     pub barline_stroke: f32,
     pub brace_stroke: f32,
     pub pickup: Pickup,
+    pub layout: SystemLayoutStyle,
 }
 
 #[derive(Debug, Clone)]
@@ -67,6 +68,7 @@ fn default_system_layout() -> SystemLayout {
         barline_stroke: DEFAULT_BARLINE_STROKE,
         brace_stroke: DEFAULT_BRACE_STROKE,
         pickup: Pickup::Stretch,
+        layout: SystemLayoutStyle::Classic,
     }
 }
 
@@ -180,6 +182,10 @@ impl RenderOptions {
 
             if let Some(pickup) = value.pickup {
                 self.system_layout.pickup = pickup;
+            }
+
+            if let Some(layout) = value.layout {
+                self.system_layout.layout = layout;
             }
         }
 

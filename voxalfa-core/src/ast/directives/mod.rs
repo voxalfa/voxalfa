@@ -5,7 +5,9 @@ mod style;
 mod template;
 mod utils;
 
-pub use header::{HeaderDirective, KeyStyle, PageStyle, Pickup, SystemStyle, TempoStyle};
+pub use header::{
+    HeaderDirective, KeyStyle, PageStyle, Pickup, SystemLayoutStyle, SystemStyle, TempoStyle,
+};
 pub use row::{Row, RowCell, parse_row};
 pub use section::{Label, LabelAlign, SectionDirective, parse_label};
 pub use style::{BlockStyle, EdgeValues, ElementStyle, FontStretch, STYLE_ELEMENTS};

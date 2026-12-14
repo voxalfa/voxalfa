@@ -90,6 +90,23 @@ pub struct SystemStyle {
     pub barline_stroke: Option<f32>,
     pub brace_stroke: Option<f32>,
     pub pickup: Option<Pickup>,
+    pub layout: Option<SystemLayoutStyle>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub enum SystemLayoutStyle {
+    #[default]
+    Classic,
+    Simplified,
+}
+
+impl SystemLayoutStyle {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Classic => "classic",
+            Self::Simplified => "simplified",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -191,6 +208,15 @@ pub fn parse_system_style(parser: &mut Parser, data: &AssignmentData) -> Option<
                     "offset" => style.pickup = Some(Pickup::Offset),
                     "stretch" => style.pickup = Some(Pickup::Stretch),
                     _ => ctx.invalid_value("invalid pickup value"),
+                }
+            }
+            "layout" => {
+                let value = ctx.parse::<String>()?;
+
+                match value.as_str() {
+                    "classic" => style.layout = Some(SystemLayoutStyle::Classic),
+                    "simplified" => style.layout = Some(SystemLayoutStyle::Simplified),
+                    _ => ctx.invalid_value("invalid system layout"),
                 }
             }
             _ => ctx.apply_box_modifier(&mut style.block.margin, &mut style.block.padding)?,

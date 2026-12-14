@@ -293,6 +293,12 @@ pub const SYSTEM_PARAMS: &[ParamSpec] = &[
         snippet: "pickup={${1:\"offset\"}}",
         doc: "Pickup handling mode.",
     },
+    ParamSpec {
+        name: "layout",
+        type_str: "\"classic\" | \"simplified\"",
+        snippet: "layout=${1:\"classic\"}",
+        doc: "Barline layout. Classic spans lyrics, simplified skips lyric lanes.",
+    },
 ];
 
 pub const STYLE_PARAMS: &[ParamSpec] = &[
