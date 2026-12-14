@@ -1,6 +1,6 @@
 use crate::{
     ast::symbols::{ScopeId, SymbolRef},
-    data_types::Voice,
+    data_types::{Key, Voice},
 };
 
 #[derive(Debug)]
@@ -203,5 +203,33 @@ impl Note {
 
     pub fn offset(&self) -> i8 {
         self.base.offset() + self.variation.offset() + 12 * self.octave
+    }
+
+    pub fn transpose(&self, old_key: Key, new_key: Key) -> Note {
+        const NOTES: [(BaseNote, NoteVariation); 12] = [
+            (BaseNote::D, NoteVariation::Base),
+            (BaseNote::D, NoteVariation::Raised),
+            (BaseNote::R, NoteVariation::Base),
+            (BaseNote::R, NoteVariation::Raised),
+            (BaseNote::M, NoteVariation::Base),
+            (BaseNote::F, NoteVariation::Base),
+            (BaseNote::F, NoteVariation::Raised),
+            (BaseNote::S, NoteVariation::Base),
+            (BaseNote::S, NoteVariation::Raised),
+            (BaseNote::L, NoteVariation::Base),
+            (BaseNote::T, NoteVariation::Lowered),
+            (BaseNote::T, NoteVariation::Base),
+        ];
+
+        let relative = new_key.offset() as i16 + self.offset() as i16 - old_key.offset() as i16;
+        let semitone = relative.rem_euclid(12) as usize;
+        let octave = relative.div_euclid(12) as i8;
+        let (base, variation) = NOTES[semitone];
+
+        Note {
+            base,
+            variation,
+            octave,
+        }
     }
 }

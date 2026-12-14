@@ -68,7 +68,7 @@ pub fn place_lyrics(
         .iter()
         .map(|token| {
             base + ctx.system.pulse_offsets[token.end_pulse]
-                + token.end_unit * geometry.usable_width(token.end_pulse)
+                + token.end_unit * ctx.system.pulses[token.end_pulse].pulse_width
         })
         .collect::<Vec<_>>();
 

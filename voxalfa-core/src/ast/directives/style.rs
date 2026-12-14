@@ -19,6 +19,8 @@ pub const STYLE_ELEMENTS: &[&str] = &[
     "meter-text",
     "note-text",
     "octave-text",
+    "bridge-text",
+    "bridge-octave-text",
     "lyrics-text",
     "divider-text",
     "footer-text",
@@ -363,8 +365,9 @@ pub struct TempoStyle {
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct KeyStyle {
-    pub prefix: String,
+    pub prefix: Option<String>,
     pub label_style: Option<String>,
+    pub bridge_tone: Option<bool>,
 }
 
 struct StyleAssignment<'a> {
@@ -623,8 +626,9 @@ pub fn parse_key(parser: &mut Parser, data: &AssignmentData) -> Option<KeyStyle>
         let key = ctx.assignment.key.clone();
 
         match key.as_str() {
-            "prefix" => key_style.prefix = ctx.parse()?,
+            "prefix" => key_style.prefix = ctx.parse(),
             "label-style" => key_style.label_style = ctx.parse(),
+            "bridge-tone" => key_style.bridge_tone = ctx.parse(),
             _ => ctx.invalid_key(),
         }
     }

@@ -102,6 +102,8 @@ impl_header_styles! {
     "meter-text" => (text.meter, meter),
     "note-text" => (text.note, note),
     "octave-text" => (text.octave, octave),
+    "bridge-text" => (text.bridge, bridge),
+    "bridge-octave-text" => (text.bridge_octave, bridge_octave),
     "lyrics-text" => (text.lyric, lyrics),
     "divider-text" => (text.divider, divider),
     "footer-text" => (text.footer, footer),

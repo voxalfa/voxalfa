@@ -6,7 +6,10 @@ use voxalfa_core::{
 use crate::{
     error::Result,
     fonts::Fonts,
-    model::{MarkerGlyph, MarkerKind, ResolvedScore, SpanKind, System, SystemPulse, VoiceInstance},
+    model::{
+        BridgeTone, MarkerGlyph, MarkerKind, ResolvedScore, SpanKind, System, SystemPulse,
+        VoiceInstance,
+    },
     options::RenderOptions,
     renderer::{
         constants::*,
@@ -14,7 +17,7 @@ use crate::{
         geometry::{SystemGeometry, column_unit},
         lyrics::PlacedLyric,
         systems::{SystemLayout, SystemRowKind},
-        text::{division_symbol, note_text},
+        text::{bridge_tone, division_symbol, note_text},
     },
     resolver::NoteMetrics,
 };
@@ -394,12 +397,9 @@ impl<'a> SystemEmitter<'a> {
             + self.fonts.text.note.descent()
             + note_style.underline_gap(DEFAULT_UNDERLINE_GAP);
 
-        let octave_y = underline_y
-            - self.fonts.text.octave.descent()
-            - self.fonts.text.octave.size() * BOTTOM_OCTAVE_UNDERLINE_GAP;
-
         for (pulse_id, pulse) in self.system.pulses.iter().enumerate() {
             let offset = self.system.pulse_offsets[pulse_id];
+            let bridge_tones = &self.system.pulses[pulse_id].bridge_tones;
 
             let Some(voice_pulse) = find_voice(pulse, voice) else {
                 let cell_x = self.origin_x + offset;
@@ -412,9 +412,7 @@ impl<'a> SystemEmitter<'a> {
             let mut clock = 0;
 
             for (step, column) in voice_pulse.columns.iter().enumerate() {
-                let duration = column.duration;
                 let start = column_unit(clock, voice_pulse.factor);
-
                 let cell_x = self.origin_x + offset + start * usable_width;
 
                 let lead = if step == 0 && pulse.accent == PulseAccent::Strong {
@@ -452,11 +450,13 @@ impl<'a> SystemEmitter<'a> {
 
                 if !matches!(column.note, NoteKind::EmptyNote) {
                     let note_leading = self.note_metrics.leading_width(lead, &column.note);
-                    let glyph_start = cell_x + note_leading + note_offset;
+                    let bridge = bridge_tone(bridge_tones, voice, step);
+                    let bridge_advance = self.note_metrics.bridge_advance(bridge, self.fonts);
+                    let glyph_start = cell_x + note_leading + note_offset + bridge_advance;
                     let note_id = format!("v{}:p{}:c{}", voice.id, voice_pulse.sid, step);
 
                     let note_bounds =
-                        self.emit_note(&column.note, glyph_start, baseline, octave_y, &note_id)?;
+                        self.emit_note(&column.note, glyph_start, baseline, &note_id, bridge)?;
 
                     note_start = note_bounds.0;
                     note_end = note_bounds.1;
@@ -480,7 +480,7 @@ impl<'a> SystemEmitter<'a> {
                     )?;
                 }
 
-                clock += duration;
+                clock += column.duration;
             }
         }
 
@@ -503,13 +503,62 @@ impl<'a> SystemEmitter<'a> {
         note: &NoteKind,
         start: f32,
         baseline: f32,
-        octave_y: f32,
         note_id: &str,
+        bridge: Option<&BridgeTone>,
     ) -> Result<(f32, f32)> {
         let (text, octave) = note_text(note);
         let width = self.fonts.text.note.width(&text);
         let center = start + width / 2.0;
         let end = start + width + self.options.elements.note.right();
+
+        if let Some(bridge) = bridge {
+            let style = &self.options.elements.bridge;
+            let advance = self.note_metrics.bridge_advance(Some(bridge), self.fonts);
+            let x = start - advance;
+            let y = baseline - self.fonts.text.note.size() * BRIDGE_OFFSET_FACTOR + style.top()
+                - style.bottom();
+
+            let node = Text {
+                x,
+                y,
+                text: &bridge.text,
+                class: "bridge-text",
+                anchor: "start",
+                data_note: Some(note_id),
+                ..Text::default()
+            };
+
+            emit_text(self.svg, &node)?;
+
+            if bridge.octave != 0 {
+                let style = &self.options.elements.bridge_octave;
+                let size = self.fonts.text.bridge_octave.size();
+
+                let x = x
+                    + self.fonts.text.bridge.width(&bridge.text)
+                    + self.fonts.text.note.size() * BRIDGE_OCTAVE_GAP;
+
+                let y = if bridge.octave > 0 {
+                    y - size * BRIDGE_OCTAVE_UP_FACTOR
+                } else {
+                    y + size * BRIDGE_OCTAVE_DOWN_FACTOR
+                };
+
+                let text = bridge.octave.abs().to_string();
+
+                let node = Text {
+                    x,
+                    y: y + style.top() - style.bottom(),
+                    text: &text,
+                    class: "bridge-octave-text",
+                    anchor: "start",
+                    data_note: Some(note_id),
+                    ..Text::default()
+                };
+
+                emit_text(self.svg, &node)?;
+            }
+        }
 
         let node = Text {
             x: center,
@@ -532,17 +581,16 @@ impl<'a> SystemEmitter<'a> {
                 + (style.left() - style.right()) / 2.0;
 
             let y = if octave > 0 {
-                baseline - self.fonts.text.note.size() * TOP_OCTAVE_OFFSET_FACTOR
+                baseline - self.fonts.text.note.size() * OCTAVE_UP_FACTOR
             } else {
-                octave_y
-            } + style.top()
-                - style.bottom();
+                baseline + self.fonts.text.note.size() * OCTAVE_DOWN_FACTOR
+            };
 
             let text = octave.abs().to_string();
 
             let node = Text {
                 x,
-                y,
+                y: y + style.top() - style.bottom(),
                 text: &text,
                 class: "octave-text",
                 anchor: "middle",
@@ -639,11 +687,12 @@ impl<'a> SystemEmitter<'a> {
 }
 
 fn find_voice<'a>(pulse: &SystemPulse<'a>, voice: VoiceInstance) -> Option<&'a PulseIr> {
-    pulse.groups.iter().find_map(|sub| {
-        sub.rows
+    pulse.groups.iter().find_map(|group| {
+        group
+            .rows
             .iter()
-            .find(|(current, _)| current.id == voice.id)
-            .map(|(_, voice_pulse)| *voice_pulse)
+            .find(|unit| unit.voice.id == voice.id)
+            .map(|unit| unit.pulse)
     })
 }
 

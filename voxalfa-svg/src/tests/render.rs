@@ -523,6 +523,111 @@ fn test_bridge_key_label() {
 }
 
 #[test]
+fn test_bridge_tone() {
+    let output = analyze(
+        r#"
+
+[#] title="Bridge tone"
+
+[$] key={C} | time={2,4} | tempo={100} | voices={S}
+
+---
+
+[$] key={G}
+
+[S] |d+2 :r+2 ||
+"#,
+    );
+
+    let svg = render(&output).unwrap();
+    let bridge = svg
+        .lines()
+        .find(|line| line.contains(r#"class="bridge-text""#))
+        .expect("bridge tone should be rendered");
+
+    assert!(bridge.contains(">s</text>"));
+    assert_eq!(svg.matches(r#"class="bridge-text""#).count(), 1);
+    assert_eq!(
+        svg.lines()
+            .filter(
+                |line| line.contains(r#"class="bridge-octave-text""#) && line.contains(">1</text>")
+            )
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn test_bridge_tone_uses_bridge_param() {
+    let output = analyze(
+        r#"
+
+[#] title="Bridge tone"
+
+[$] key={C} | time={2,4} | tempo={100} | voices={S,A}
+
+---
+
+[$] bridge={G:1.5}
+
+[S] |d .r :m .f ||
+
+++
+
+[A] |d :r ||
+
+--
+
+[$] key={G}
+
+[S] |s :l ||
+
+++
+
+[A] |s :l ||
+"#,
+    );
+
+    let svg = render(&output).unwrap();
+    let bridges = svg
+        .lines()
+        .filter(|line| line.contains(r#"class="bridge-text""#))
+        .collect::<Vec<_>>();
+
+    assert_eq!(bridges.len(), 2);
+    assert!(bridges.iter().any(|line| line.contains(">d</text>")));
+    assert!(bridges.iter().any(|line| line.contains(">r</text>")));
+    assert_eq!(
+        svg.matches(r#"class="key-label">Do is G</text>"#).count(),
+        1
+    );
+}
+
+#[test]
+fn test_bridge_tone_disabled() {
+    let output = analyze(
+        r#"
+
+;; @key bridge-tone={false}
+
+[#] title="Bridge tone"
+
+[$] key={C} | time={4,4} | tempo={100} | voices={S}
+
+---
+
+[$] key={G}
+
+[S] |s :l !t :d+1 ||
+"#,
+    );
+
+    let svg = render(&output).unwrap();
+
+    assert!(!svg.contains(r#"class="bridge-text""#));
+}
+
+#[test]
 fn test_touches() {
     let output = analyze(
         r#"

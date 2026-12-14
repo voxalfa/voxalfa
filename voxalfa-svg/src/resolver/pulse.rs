@@ -3,15 +3,20 @@ use std::collections::HashMap;
 use voxalfa_core::{
     ast::solfa::PulseAccent,
     data_types::*,
-    ir::{PulseView, SectionIr, SubSectionIr, lyrics::LyricLineIr},
+    ir::{
+        PulseView, SectionIr, SubSectionIr,
+        lyrics::LyricLineIr,
+        solfa::{NoteKind, PulseIr},
+    },
     output::FinalOutput,
+    validation::event::FLOAT_ERROR,
 };
 
 use crate::{
     locale::Locale,
     model::{
-        FlatMarker, FlatSpan, FlatVolta, LyricBlock, LyricToken, MarkerGlyph, MarkerKind,
-        PulseNoteGroup, PulseStack, SpanKind, VoiceInstance,
+        BridgeTone, FlatMarker, FlatSpan, FlatVolta, LyricBlock, LyricToken, MarkerGlyph,
+        MarkerKind, PulseNoteGroup, PulseNoteUnit, PulseStack, SpanKind, VoiceInstance,
     },
     resolver::{
         index::{IndexedNote, RelativeIndex, make_indexed_notes, resolve_index},
@@ -36,8 +41,20 @@ pub struct PulseResolver<'a, 'd> {
     pending_markers: Vec<(usize, FlatMarker)>,
     pending_barlines: Vec<(usize, f32)>,
     pending_bridge_keys: Vec<(usize, Key)>,
+    pending_bridge_tones: Vec<PendingBridgeTone>,
+    subsection_keys: Vec<Option<Key>>,
+    default_key: Option<Key>,
     current_time: TimeSignature,
+    bridge_tone: bool,
     verses: usize,
+}
+
+struct PendingBridgeTone {
+    pulse: usize,
+    unit: f32,
+    old_key: Key,
+    new_key: Key,
+    voices: Vec<VoiceInstance>,
 }
 
 struct SectionContext<'a> {
@@ -74,6 +91,10 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             .copied()
             .unwrap_or_default();
 
+        let default_key = data.header.get_params(|p| &p.key).copied();
+        let key_directive = data.header.directives.key.as_ref();
+        let bridge_tone = key_directive.and_then(|k| k.bridge_tone).unwrap_or(true);
+
         Self {
             data,
             verses,
@@ -85,6 +106,10 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             pending_markers: Vec::new(),
             pending_barlines: Vec::new(),
             pending_bridge_keys: Vec::new(),
+            pending_bridge_tones: Vec::new(),
+            subsection_keys: Vec::new(),
+            default_key,
+            bridge_tone,
             current_time: default_time,
         }
     }
@@ -106,6 +131,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             }
         }
 
+        self.apply_bridge_tones();
         self.set_measure_boundary();
 
         PulseResolverOutput {
@@ -140,6 +166,9 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             return;
         }
 
+        self.subsection_keys
+            .resize(section.items.len(), self.default_key);
+
         let context = SectionContext {
             id: section_id,
             time: self.current_time,
@@ -157,7 +186,9 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
         }
 
         self.add_bridge_markers(&context);
-        self.add_start_markers(&context);
+        self.add_time_marker(&context);
+        self.add_key_markers(&context);
+        self.add_tempo_markers(&context);
         self.add_dynamic_markers(&context);
         self.add_tempo_spans(&context);
         self.add_touch_markers(&context);
@@ -334,72 +365,117 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
         }
     }
 
-    fn add_start_markers(&mut self, context: &SectionContext) {
+    fn add_time_marker(&mut self, context: &SectionContext) {
         let section = context.section;
-        let start = context.start;
 
         if context.time_changed
             && let Some(time) = section.params.time.as_ref().map(|time| time.value)
         {
-            self.pulses[start].markers.push(FlatMarker {
+            self.pulses[context.start].markers.push(FlatMarker {
                 kind: MarkerKind::TimeSignature,
                 glyph: MarkerGlyph::Text(format!("{}/{}", time.top, time.bottom)),
                 unit: 0.0,
                 voice: None,
             });
         }
+    }
 
-        if let Some(keys) = &section.params.key {
-            for key in &keys.value {
-                let key = &key.value;
-                let index = if key.implicit { 0.0 } else { key.start };
+    fn add_key_markers(&mut self, context: &SectionContext) {
+        let Some(keys) = &context.section.params.key else {
+            return;
+        };
 
-                if let Some(index) = context.resolve_index(index, false) {
-                    let bridge = self.pending_bridge_keys.iter().position(|(pulse, value)| {
-                        *pulse + 1 == index.pulse && *value == key.value
-                    });
+        let section_end = self.data.body.sections.len();
+        let mut subsection_notes = Vec::new();
 
-                    if let Some(bridge) = bridge {
-                        self.pending_bridge_keys.remove(bridge);
-                    } else {
-                        self.pending_markers
-                            .push((index.pulse, self.key_marker(key.value, index.unit)));
-                    }
-                }
+        if self.bridge_tone {
+            for sub_id in 0..context.section.items.len() {
+                let views = self.iter_views(context.id, section_end, Some(sub_id));
+                subsection_notes.push(make_indexed_notes(views));
             }
         }
 
-        if let Some(tempos) = &section.params.tempo {
-            for tempo in &tempos.value {
-                let timed = &tempo.value;
-                let tempo = &timed.value;
-                let index = if timed.implicit { 0.0 } else { timed.start };
+        for key in &keys.value {
+            let key = &key.value;
+            let index = if key.implicit { 0.0 } else { key.start };
+            let new_key = key.value;
 
-                if let Some(index) = context.resolve_index(index, false) {
-                    let tempo_styles = &self.data.header.directives.tempo;
+            if let Some(index) = context.resolve_index(index, false) {
+                let bridge = self
+                    .pending_bridge_keys
+                    .iter()
+                    .position(|(pulse, value)| *pulse + 1 == index.pulse && *value == new_key);
 
-                    let (kind, label) = match tempo {
-                        ExtendedTempo::Progressive(_) => continue,
-                        ExtendedTempo::Static(bpm) => {
-                            if let Some(alias) = tempo_styles.iter().find(|t| t.value == *bpm) {
-                                let style = alias.style.clone();
-                                (MarkerKind::Tempo { style }, alias.display.clone())
-                            } else {
-                                (MarkerKind::Bpm, format!("M. {bpm}."))
-                            }
-                        }
+                if let Some(bridge) = bridge {
+                    self.pending_bridge_keys.remove(bridge);
+                } else {
+                    self.pending_markers
+                        .push((index.pulse, self.key_marker(new_key, index.unit)));
+                }
+            }
+
+            if self.bridge_tone {
+                for (sub_id, positions) in subsection_notes.iter().enumerate() {
+                    let Some(resolved) = resolve_index(positions, index, false) else {
+                        continue;
                     };
 
-                    self.pending_markers.push((
-                        index.pulse,
-                        FlatMarker {
-                            kind,
-                            glyph: MarkerGlyph::Text(label),
-                            unit: index.unit,
-                            voice: None,
-                        },
-                    ));
+                    let old_key = self.subsection_keys[sub_id].or(self.default_key);
+
+                    if let Some(old_key) = old_key
+                        && old_key != new_key
+                    {
+                        self.pending_bridge_tones.push(PendingBridgeTone {
+                            pulse: context.start + resolved.pulse,
+                            unit: resolved.unit,
+                            old_key,
+                            new_key,
+                            voices: context.voices[sub_id].clone(),
+                        });
+                    }
+
+                    self.subsection_keys[sub_id] = Some(new_key);
                 }
+            }
+
+            self.default_key = Some(new_key);
+        }
+    }
+
+    fn add_tempo_markers(&mut self, context: &SectionContext) {
+        let Some(tempos) = &context.section.params.tempo else {
+            return;
+        };
+
+        for tempo in &tempos.value {
+            let timed = &tempo.value;
+            let tempo = &timed.value;
+            let index = if timed.implicit { 0.0 } else { timed.start };
+
+            if let Some(index) = context.resolve_index(index, false) {
+                let tempo_styles = &self.data.header.directives.tempo;
+
+                let (kind, label) = match tempo {
+                    ExtendedTempo::Progressive(_) => continue,
+                    ExtendedTempo::Static(bpm) => {
+                        if let Some(alias) = tempo_styles.iter().find(|t| t.value == *bpm) {
+                            let style = alias.style.clone();
+                            (MarkerKind::Tempo { style }, alias.display.clone())
+                        } else {
+                            (MarkerKind::Bpm, format!("M. {bpm}."))
+                        }
+                    }
+                };
+
+                self.pending_markers.push((
+                    index.pulse,
+                    FlatMarker {
+                        kind,
+                        glyph: MarkerGlyph::Text(label),
+                        unit: index.unit,
+                        voice: None,
+                    },
+                ));
             }
         }
     }
@@ -425,20 +501,46 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
 
                 let key = event.value;
                 let pulse = context.start + resolved.pulse;
-                let marker = self.key_marker(key, resolved.unit);
+
+                if self.bridge_tone {
+                    let old_key = self.subsection_keys[sub_id].or(self.default_key);
+
+                    if let Some(old_key) = old_key
+                        && old_key != key
+                    {
+                        self.pending_bridge_tones.push(PendingBridgeTone {
+                            pulse,
+                            unit: resolved.unit,
+                            old_key,
+                            new_key: key,
+                            voices: context.voices[sub_id].clone(),
+                        });
+                    }
+
+                    self.subsection_keys[sub_id] = Some(key);
+                }
 
                 self.pending_bridge_keys.push((pulse, key));
-                self.pending_markers.push((pulse, marker));
+                self.pending_markers
+                    .push((pulse, self.key_marker(key, resolved.unit)));
             }
         }
     }
 
     fn key_marker(&self, key: Key, unit: f32) -> FlatMarker {
-        let (style, prefix) = match &self.data.header.directives.key {
-            Some(key) => (key.label_style.clone(), key.prefix.trim().to_string()),
-            None => (None, self.locale.key_prefix().to_string()),
+        let key_style = self.data.header.directives.key.as_ref();
+        let default_prefix = self.locale.key_prefix();
+
+        let custom_prefix = key_style
+            .and_then(|key| key.prefix.as_deref())
+            .map(str::trim);
+
+        let prefix = match custom_prefix {
+            Some(prefix) if !prefix.is_empty() => prefix,
+            _ => default_prefix,
         };
 
+        let style = key_style.and_then(|key| key.label_style.clone());
         let label = key_label(key);
         let text = format!("{prefix} {label}");
 
@@ -678,11 +780,16 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                 .solfa
                 .iter()
                 .zip(&context.voices[sub_id])
-                .filter_map(|(line, voice)| line.pulses.get(pulse_id).map(|pulse| (*voice, pulse)))
+                .filter_map(|(line, voice)| {
+                    line.pulses.get(pulse_id).map(|pulse| PulseNoteUnit {
+                        voice: *voice,
+                        pulse,
+                    })
+                })
                 .collect::<Vec<_>>();
 
-            if let Some((_, first)) = group.first() {
-                accent = first.accent;
+            if let Some(unit) = group.first() {
+                accent = unit.pulse.accent;
             }
 
             stack.push(PulseNoteGroup { rows: group });
@@ -696,10 +803,68 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             volta: volta.cloned(),
             accent,
             groups: stack,
+            bridge_tones: Vec::new(),
         };
 
         self.pulses.push(pulse);
     }
+
+    fn apply_bridge_tones(&mut self) {
+        for event in std::mem::take(&mut self.pending_bridge_tones) {
+            let Some(pulse) = self.pulses.get(event.pulse) else {
+                continue;
+            };
+
+            let mut tones = Vec::new();
+
+            for group in &pulse.groups {
+                for unit in &group.rows {
+                    if !event
+                        .voices
+                        .iter()
+                        .any(|current| current.id == unit.voice.id)
+                    {
+                        continue;
+                    }
+
+                    let Some(step) = column_at_unit(unit.pulse, event.unit) else {
+                        continue;
+                    };
+
+                    let NoteKind::Note(note) = &unit.pulse.columns[step].note else {
+                        continue;
+                    };
+
+                    let transposed = note.transpose(event.old_key, event.new_key);
+
+                    tones.push(BridgeTone {
+                        voice: unit.voice.id,
+                        step,
+                        text: transposed.text(),
+                        octave: transposed.octave,
+                    });
+                }
+            }
+
+            self.pulses[event.pulse].bridge_tones.extend(tones);
+        }
+    }
+}
+
+fn column_at_unit(pulse: &PulseIr, unit: f32) -> Option<usize> {
+    let mut clock = 0u32;
+
+    for (step, column) in pulse.columns.iter().enumerate() {
+        let start = clock as f32 / pulse.factor as f32;
+
+        if (start - unit).abs() < FLOAT_ERROR {
+            return Some(step);
+        }
+
+        clock += column.duration as u32;
+    }
+
+    None
 }
 
 fn build_volta(section: &SectionIr) -> Option<FlatVolta> {
