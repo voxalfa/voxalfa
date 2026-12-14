@@ -1,4 +1,5 @@
 use crate::ast::{
+    directives::SectionDirective,
     lyrics::LyricLine,
     params::{SectionParams, SubSectionParams},
     solfa::SolfaLine,
@@ -25,6 +26,7 @@ pub struct Section {
     pub sid: ScopeId,
     pub items: Vec<SubSection>,
     pub params: SectionParams,
+    pub directives: SectionDirective,
 }
 
 impl Section {

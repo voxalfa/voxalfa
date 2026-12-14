@@ -170,11 +170,25 @@ impl<'a> Parser<'a> {
                 }
                 node_types::SOLFA_LINE => self.handle_solfa_node(child, sid, &mut result),
                 node_types::LYRIC_LINE => self.handle_lyric_node(child, sid, &mut result),
+                node_types::LANGUAGE_DIRECTIVE => {
+                    self.handle_section_directive(child, sid, section)
+                }
                 _ => {}
             }
         }
 
         section.items.push(result);
+    }
+
+    fn handle_section_directive(
+        &mut self,
+        node: Node<'_>,
+        parent_sid: ScopeId,
+        section: &mut Section,
+    ) {
+        if let Some(data) = self.resolve_assignment_data(node, parent_sid) {
+            section.directives.assign_field(data, self);
+        }
     }
 
     fn handle_global_params_node(

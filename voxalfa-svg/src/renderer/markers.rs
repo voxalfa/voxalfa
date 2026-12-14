@@ -1,4 +1,4 @@
-use voxalfa_core::ast::directives::ElementStyle;
+use voxalfa_core::ast::directives::{ElementStyle, LabelAlign};
 
 use crate::{
     fonts::{FontMetrics, Fonts},
@@ -55,6 +55,10 @@ fn marker_font<'a>(kind: &MarkerKind, fonts: &'a Fonts) -> &'a FontMetrics {
             .as_ref()
             .and_then(|s| fonts.custom.get(s.as_str()))
             .unwrap_or(&fonts.label.key),
+        MarkerKind::Label { style, .. } => style
+            .as_ref()
+            .and_then(|s| fonts.custom.get(s.as_str()))
+            .unwrap_or(&fonts.label.mark),
         MarkerKind::Tempo { style } => style
             .as_ref()
             .and_then(|s| fonts.custom.get(s.as_str()))
@@ -80,6 +84,10 @@ fn marker_style<'a>(kind: &MarkerKind, options: &'a RenderOptions) -> Option<&'a
     match kind {
         MarkerKind::Key { style: Some(style) } => options.elements.custom.get(style.as_str()),
         MarkerKind::Key { .. } => Some(&options.elements.key_label),
+        MarkerKind::Label {
+            style: Some(style), ..
+        } => options.elements.custom.get(style.as_str()),
+        MarkerKind::Label { .. } => Some(&options.elements.mark),
         MarkerKind::Jump => Some(&options.elements.jump),
         MarkerKind::Mark => Some(&options.elements.mark),
         MarkerKind::Dynamic => Some(&options.elements.dynamic),
@@ -124,6 +132,17 @@ fn place_marker(
         MarkerKind::Mark if matches!(&marker.glyph, MarkerGlyph::Segno) => geometry
             .note_center(marker.pulse, marker.unit, None)
             .unwrap_or(fallback_x),
+        MarkerKind::Label { align, .. } => {
+            let (start, end) = geometry
+                .note_bounds(marker.pulse, marker.unit, None)
+                .unwrap_or((fallback_x, fallback_x));
+
+            match align {
+                LabelAlign::Start => start,
+                LabelAlign::Center => (start + end) / 2.0,
+                LabelAlign::End => end,
+            }
+        }
         _ => fallback_x,
     };
 
@@ -134,6 +153,7 @@ fn place_marker(
         MarkerKind::Jump => TextAnchor::End,
         MarkerKind::Mark if marker.unit >= 0.5 => TextAnchor::End,
         MarkerKind::Mark => TextAnchor::Middle,
+        MarkerKind::Label { align, .. } => align.into(),
     };
 
     let x = marker_style(&marker.kind, ctx.options)

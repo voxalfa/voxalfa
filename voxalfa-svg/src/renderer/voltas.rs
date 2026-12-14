@@ -19,10 +19,7 @@ pub fn layout_voltas(ctx: &LayoutContext) -> Vec<PlacedVolta> {
         let text = if volta.open_start {
             String::new()
         } else {
-            match &volta.label {
-                Some(label) => format!("{}. {label}", volta.number),
-                None => format!("{}.", volta.number),
-            }
+            format!("{}.", volta.number)
         };
 
         let text_width = ctx.fonts.label.volta.width(&text);

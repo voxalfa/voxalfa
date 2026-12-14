@@ -78,6 +78,21 @@
     "fields": {}
   },
   {
+    "type": "kv_assignments",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "parameter_assignment",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "language_directive",
     "named": true,
     "fields": {
@@ -100,7 +115,7 @@
             "named": true
           },
           {
-            "type": "style_assignments",
+            "type": "kv_assignments",
             "named": true
           }
         ]
@@ -601,21 +616,6 @@
     "fields": {}
   },
   {
-    "type": "style_assignments",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "parameter_assignment",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
     "type": "sub_section",
     "named": true,
     "fields": {},
@@ -816,6 +816,10 @@
     "named": false
   },
   {
+    "type": "flag",
+    "named": false
+  },
+  {
     "type": "footer",
     "named": false
   },
@@ -845,6 +849,10 @@
   },
   {
     "type": "key",
+    "named": false
+  },
+  {
+    "type": "label",
     "named": false
   },
   {
@@ -922,6 +930,10 @@
   {
     "type": "underline_marker",
     "named": true
+  },
+  {
+    "type": "verse",
+    "named": false
   },
   {
     "type": "verse_wildcard",

@@ -1,6 +1,6 @@
 use voxalfa_core::{
     ast::{
-        directives::{ElementStyle, Row},
+        directives::{ElementStyle, LabelAlign, Row},
         lyrics::LyricOperatorKind,
         solfa::PulseAccent,
         symbols::VoiceId,
@@ -55,7 +55,6 @@ pub struct BridgeTone {
 #[derive(Debug, Clone, PartialEq)]
 pub struct FlatVolta {
     pub number: usize,
-    pub label: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -69,13 +68,21 @@ pub struct FlatMarker {
 #[derive(Debug, Clone, PartialEq)]
 pub enum MarkerKind {
     TimeSignature,
-    Key { style: Option<String> },
-    Tempo { style: Option<String> },
+    Key {
+        style: Option<String>,
+    },
+    Tempo {
+        style: Option<String>,
+    },
     Bpm,
     Dynamic,
     Touch,
     Jump,
     Mark,
+    Label {
+        style: Option<String>,
+        align: LabelAlign,
+    },
 }
 
 impl MarkerKind {
@@ -83,7 +90,7 @@ impl MarkerKind {
         match self {
             Self::Touch => 0,
             Self::Dynamic => 1,
-            Self::Mark | Self::Jump => 2,
+            Self::Mark | Self::Jump | Self::Label { .. } => 2,
             Self::TimeSignature | Self::Key { .. } | Self::Tempo { .. } | Self::Bpm => 3,
         }
     }
@@ -208,7 +215,6 @@ pub struct SystemVolta {
     pub start: usize, // fist pulse
     pub end: usize,   // last pulse + 1
     pub number: usize,
-    pub label: Option<String>,
     pub open_start: bool,
     pub open_end: bool,
 }
@@ -219,7 +225,6 @@ impl SystemVolta {
             start,
             end,
             number: volta.number,
-            label: volta.label,
             open_start,
             open_end: false,
         }
@@ -275,6 +280,16 @@ pub enum TextAnchor {
     Start,
     Middle,
     End,
+}
+
+impl From<LabelAlign> for TextAnchor {
+    fn from(align: LabelAlign) -> Self {
+        match align {
+            LabelAlign::Start => Self::Start,
+            LabelAlign::Center => Self::Middle,
+            LabelAlign::End => Self::End,
+        }
+    }
 }
 
 impl TextAnchor {

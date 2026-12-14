@@ -628,6 +628,35 @@ fn test_bridge_tone_disabled() {
 }
 
 #[test]
+fn test_labels() {
+    let output = analyze(
+        r#"
+
+[#] title="Labels"
+
+[$] key={C} | time={4,4} | tempo={100} | voices={S}
+
+---
+
+;; @label text="Intro" | index={0}
+
+[S] |d :r !m :f ||
+
+--
+
+;; @label text="Chorus" | index={2} | align="center"
+
+[S] |s :l !t :d+1 ||
+"#,
+    );
+
+    let svg = render(&output).unwrap();
+
+    assert!(svg.contains(r#"class="mark-label">Intro</text>"#));
+    assert!(svg.contains(r#"class="mark-label">Chorus</text>"#));
+}
+
+#[test]
 fn test_touches() {
     let output = analyze(
         r#"
@@ -802,7 +831,7 @@ fn test_volta_endings() {
 
 --
 
-[$] ending={1} | label="First" | jump={DS}
+[$] ending={1} | jump={DS}
 
 [S] |d :r !m :f ||
 
@@ -817,7 +846,7 @@ fn test_volta_endings() {
     let svg = render(&output).unwrap();
 
     assert!(svg.contains(r#"class="volta""#));
-    assert!(svg.contains(r#"class="volta-label">1. First</text>"#));
+    assert!(svg.contains(r#"class="volta-label">1.</text>"#));
     assert!(svg.contains(r#"class="volta-label">2.</text>"#));
 }
 

@@ -8,6 +8,7 @@ use solfa::SolfaLineIr;
 
 use crate::{
     ast::{
+        directives::SectionDirective,
         params::{SectionParams, SubSectionParams},
         solfa::PulseAccent,
         symbols::ScopeId,
@@ -27,6 +28,7 @@ pub struct SectionIr {
     pub sid: ScopeId,
     pub items: Vec<SubSectionIr>,
     pub params: SectionParams,
+    pub directives: SectionDirective,
 }
 
 impl SectionIr {

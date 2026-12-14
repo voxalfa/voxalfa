@@ -223,14 +223,14 @@ export default grammar({
       seq(
         ";;",
         "@",
-        choice($._style_directive, $._single_value_directive),
+        choice($._kv_directive, $._single_value_directive),
       ),
 
-    _style_directive: ($) =>
+    _kv_directive: ($) =>
       seq(
-        field("name", alias($._style_directive_name, $.identifier)),
+        field("name", alias($._kv_directive_name, $.identifier)),
         $._space,
-        field("value", $.style_assignments),
+        field("value", $.kv_assignments),
       ),
 
     _single_value_directive: ($) =>
@@ -240,20 +240,23 @@ export default grammar({
         field("value", $.inline_string),
       ),
 
-    _style_directive_name: () =>
+    _kv_directive_name: () =>
       choice(
+        "style",
         "page",
         "header",
+        "header-row",
         "system",
         "footer",
+        "footer-row",
         "key",
         "tempo",
-        "style",
-        "header-row",
-        "footer-row"
+        "verse",
+        "label",
+        "flag",
       ),
 
-    style_assignments: ($) =>
+    kv_assignments: ($) =>
       prec.right(sep1($._kv_separator, $.parameter_assignment)),
 
     inline_comment: (_) => seq(";", /[^\n]*/),

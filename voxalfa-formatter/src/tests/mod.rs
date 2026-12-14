@@ -4,6 +4,23 @@ use voxalfa_core::validation::Validator;
 mod utils;
 
 #[test]
+fn test_label_formatting() {
+    let input = r#"
+[#] title="Labels"
+[$]   key={C}   | time={4,4} | voices={S}
+
+---
+
+[$]   tempo={120}   |   key={G}
+;;   @label   text="Intro"|index={0}|align="end"
+
+[S] |d :r !m :f ||
+"#;
+
+    assert_formatted_snapshot("test_label_formatting", input);
+}
+
+#[test]
 fn test_space_formatting() {
     let input = r#"
   [#] title=  "foo"

@@ -186,6 +186,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
         }
 
         self.add_bridge_markers(&context);
+        self.add_label_markers(&context);
         self.add_time_marker(&context);
         self.add_key_markers(&context);
         self.add_tempo_markers(&context);
@@ -524,6 +525,27 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                 self.pending_markers
                     .push((pulse, self.key_marker(key, resolved.unit)));
             }
+        }
+    }
+
+    fn add_label_markers(&mut self, context: &SectionContext) {
+        for label in &context.section.directives.labels {
+            let Some(index) = context.resolve_index(label.index, false) else {
+                continue;
+            };
+
+            self.pending_markers.push((
+                index.pulse,
+                FlatMarker {
+                    kind: MarkerKind::Label {
+                        style: label.style.clone(),
+                        align: label.align,
+                    },
+                    glyph: MarkerGlyph::Text(label.text.clone()),
+                    unit: index.unit,
+                    voice: None,
+                },
+            ));
         }
     }
 
@@ -870,11 +892,6 @@ fn column_at_unit(pulse: &PulseIr, unit: f32) -> Option<usize> {
 fn build_volta(section: &SectionIr) -> Option<FlatVolta> {
     section.params.ending.as_ref().map(|ending| FlatVolta {
         number: ending.value,
-        label: section
-            .params
-            .label
-            .as_ref()
-            .map(|label| label.value.clone()),
     })
 }
 

@@ -35,7 +35,7 @@ pub fn parse_row(context: &mut Parser, data: &AssignmentData, directive: &str) -
     let node = data.value_node;
     let scope_id = data.scope_id;
 
-    if node.kind_id() != node_types::STYLE_ASSIGNMENTS {
+    if node.kind_id() != node_types::KV_ASSIGNMENTS {
         context.reporter.error(
             node.range(),
             DiagnosticKind::InvalidDirective(

@@ -704,9 +704,8 @@ fn marker_class(marker: &MarkerKind) -> &str {
         MarkerKind::TimeSignature => "time-label",
         MarkerKind::Touch => "marker",
         MarkerKind::Bpm => "bpm-label",
-        MarkerKind::Key { style: Some(style) } => style,
-        MarkerKind::Key { .. } => "key-label",
-        MarkerKind::Tempo { style: Some(style) } => style,
-        MarkerKind::Tempo { .. } => "tempo-label",
+        MarkerKind::Key { style } => style.as_deref().unwrap_or("key-label"),
+        MarkerKind::Tempo { style } => style.as_deref().unwrap_or("tempo-label"),
+        MarkerKind::Label { style, .. } => style.as_deref().unwrap_or("mark-label"),
     }
 }

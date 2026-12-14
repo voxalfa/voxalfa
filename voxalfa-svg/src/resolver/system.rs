@@ -349,7 +349,7 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
                 .pulses
                 .get(self.end)
                 .and_then(|pulse| pulse.volta.as_ref())
-                .is_some_and(|volta| volta.number == last.number && volta.label == last.label);
+                .is_some_and(|volta| volta.number == last.number);
 
             let last_of_piece = self.pulses[self.end..]
                 .iter()

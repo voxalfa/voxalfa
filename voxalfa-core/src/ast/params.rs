@@ -44,7 +44,6 @@ impl FieldAssign for InitialParams {
 pub struct SectionParams {
     pub time: Field<TimeSignature>,
     pub tempo: Field<TimedList<ExtendedTempo>>,
-    pub label: Field<String>,
     pub ending: Field<usize>,
     pub key: Field<TimedList<Key>>,
     pub jump: Field<TimedList<Jump>>,
@@ -68,7 +67,6 @@ impl SectionParams {
 impl FieldAssign for SectionParams {
     fn assign_field(&mut self, data: AssignmentData, context: &mut Parser) {
         match data.key_name.as_str() {
-            "label" => context.assign_field(data, &mut self.label),
             "key" => context.assign_field(data, &mut self.key),
             "time" => context.assign_field(data, &mut self.time),
             "tempo" => context.assign_field(data, &mut self.tempo),

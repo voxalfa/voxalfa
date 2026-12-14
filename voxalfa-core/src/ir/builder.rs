@@ -67,6 +67,7 @@ impl<'a> IrBuilder<'a> {
             sid: section.sid,
             items: blocks,
             params: section.params,
+            directives: section.directives,
         }
     }
 

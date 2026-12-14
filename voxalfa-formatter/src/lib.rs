@@ -193,7 +193,6 @@ impl<'a> Formatter<'a> {
         let kind = Assignment::SectionParams;
 
         self.add_assignment(kind, "ending", params.ending.as_ref());
-        self.add_assignment(kind, "label", params.label.as_ref());
         self.add_assignment(kind, "mark", params.mark.as_ref());
         self.add_assignment(kind, "key", params.key.as_ref());
         self.add_assignment(kind, "time", params.time.as_ref());

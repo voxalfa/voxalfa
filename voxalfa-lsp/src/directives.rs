@@ -1,4 +1,7 @@
-use crate::{builtin::BuiltinValueSpec, parameters::ParamSpec};
+use crate::{
+    builtin::BuiltinValueSpec,
+    parameters::{LABEL_PARAMS, ParamSpec},
+};
 
 #[derive(Debug, Clone, Copy)]
 pub struct DirectiveSpec {
@@ -18,6 +21,7 @@ pub enum DirectiveKind {
     Key,
     Tempo,
     Row,
+    Label,
 }
 
 impl DirectiveKind {
@@ -31,6 +35,7 @@ impl DirectiveKind {
             "header-row" | "footer-row" => Some(Self::Row),
             "key" => Some(Self::Key),
             "tempo" => Some(Self::Tempo),
+            "label" => Some(Self::Label),
             _ => None,
         }
     }
@@ -45,6 +50,7 @@ impl DirectiveKind {
             Self::Row => ROW_PARAMS,
             Self::Key => KEY_PARAMS,
             Self::Tempo => TEMPO_PARAMS,
+            Self::Label => LABEL_PARAMS,
         }
     }
 }
@@ -103,6 +109,12 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         detail: "styling directive",
         snippet: "footer-row ",
         doc: "Replaces the default footer layout with a custom row.",
+    },
+    DirectiveSpec {
+        name: "label",
+        detail: "section directive",
+        snippet: "label text=\"${1:Label}\" | index={${2:0}}",
+        doc: "Attaches an arbitrary label to a note in the section.",
     },
 ];
 

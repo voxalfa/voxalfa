@@ -1,0 +1,31 @@
+---
+source: voxalfa-formatter/src/tests/utils.rs
+expression: output
+---
+FILE: test_label_formatting
+
+=== SOURCE ===
+
+[#] title="Labels"
+[$]   key={C}   | time={4,4} | voices={S}
+
+---
+
+[$]   tempo={120}   |   key={G}
+;;   @label   text="Intro"|index={0}|align="end"
+
+[S] |d :r !m :f ||
+
+
+=== FORMATTED ===
+[#] title="Labels"
+
+[$] key={C} | time={4,4} | voices={S}
+
+---
+
+;; @label text="Intro" | index={0} | align="end"
+
+[$] key={G} | tempo={120}
+
+[S] |d   :r   !m   :f   ||

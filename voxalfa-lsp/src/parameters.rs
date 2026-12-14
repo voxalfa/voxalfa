@@ -110,12 +110,6 @@ pub const SECTION_PARAMS: &[ParamSpec] = &[
         doc: "Changes section-level playback tempo.",
     },
     ParamSpec {
-        name: "label",
-        type_str: "string",
-        snippet: "label=\"${1:Section}\"",
-        doc: "Assigns a custom label or name to a section.",
-    },
-    ParamSpec {
         name: "ending",
         type_str: "integer",
         snippet: "ending={${1:1}}",
@@ -168,5 +162,32 @@ pub const SECTION_PARAMS: &[ParamSpec] = &[
         type_str: "integer",
         snippet: "repeat={${1:2}}",
         doc: "Defines how many times the section repeats.",
+    },
+];
+
+pub const LABEL_PARAMS: &[ParamSpec] = &[
+    ParamSpec {
+        name: "text",
+        type_str: "string",
+        snippet: "text=\"${1:Label}\"",
+        doc: "Label text.",
+    },
+    ParamSpec {
+        name: "style",
+        type_str: "style",
+        snippet: "style=\"${1:mark-label}\"",
+        doc: "Optional style name for the label.",
+    },
+    ParamSpec {
+        name: "index",
+        type_str: "number",
+        snippet: "index={${1:0}}",
+        doc: "Note index where the label is attached.",
+    },
+    ParamSpec {
+        name: "align",
+        type_str: "string",
+        snippet: "align=\"${1:center}\"",
+        doc: "Alignment relative to the note: start, center, or end.",
     },
 ];
