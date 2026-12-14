@@ -635,7 +635,7 @@ fn test_bridge_tone_disabled() {
     let output = analyze(
         r#"
 
-;; @system bridge-tone={false}
+;; @key bridge-tone={false}
 
 [#] title="Bridge tone"
 

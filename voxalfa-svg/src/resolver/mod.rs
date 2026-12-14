@@ -44,7 +44,7 @@ pub fn resolve<'a>(
 
     let lyrics = lyrics::build(&fonts.text.lyric, data, max_factor);
 
-    let pulse_resolver = PulseResolver::new(data, &locale, options, lyrics, default_time);
+    let pulse_resolver = PulseResolver::new(data, &locale, lyrics, default_time);
     let pulse_output = pulse_resolver.resolve();
     let pulse_content = note_metrics.resolve_pulse_width(&pulse_output.pulses, fonts);
     let pulse_width = pulse_content + system.pulse_padding;

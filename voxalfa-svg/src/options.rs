@@ -27,7 +27,6 @@ pub struct SystemLayout {
     pub barline_stroke: f32,
     pub brace_stroke: f32,
     pub pickup: Pickup,
-    pub bridge_tone: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -69,7 +68,6 @@ fn default_system_layout() -> SystemLayout {
         barline_stroke: DEFAULT_BARLINE_STROKE,
         brace_stroke: DEFAULT_BRACE_STROKE,
         pickup: Pickup::Stretch,
-        bridge_tone: true,
     }
 }
 
@@ -184,10 +182,6 @@ impl RenderOptions {
 
             if let Some(pickup) = value.pickup {
                 self.system_layout.pickup = pickup;
-            }
-
-            if let Some(bridge_tone) = value.bridge_tone {
-                self.system_layout.bridge_tone = bridge_tone;
             }
         }
 

@@ -18,7 +18,6 @@ use crate::{
         BridgeTone, FlatMarker, FlatSpan, FlatVolta, LyricBlock, LyricToken, MarkerGlyph,
         MarkerKind, PulseNoteGroup, PulseNoteUnit, PulseStack, SpanKind, VoiceInstance,
     },
-    options::RenderOptions,
     resolver::{
         index::{IndexedNote, RelativeIndex, make_indexed_notes, resolve_index},
         label::{jump_label, key_label},
@@ -35,7 +34,6 @@ pub struct PulseResolverOutput<'a> {
 pub struct PulseResolver<'a, 'd> {
     data: &'a FinalOutput,
     locale: &'d Locale,
-    options: &'d RenderOptions,
     lyrics_map: HashMap<usize, SvgLyric>,
     pulses: Vec<PulseStack<'a>>,
     spans: Vec<FlatSpan>,
@@ -83,7 +81,6 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
     pub fn new(
         data: &'a FinalOutput,
         locale: &'b Locale,
-        options: &'b RenderOptions,
         lyrics: SvgLyricsOutput,
         default_time: TimeSignature,
     ) -> Self {
@@ -98,7 +95,6 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             data,
             verses,
             locale,
-            options,
             lyrics_map: lyrics.lyrics_map,
             pulses: Vec::new(),
             spans: Vec::new(),
@@ -365,6 +361,11 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
     fn add_start_markers(&mut self, context: &SectionContext) {
         let section = context.section;
         let start = context.start;
+        let directives = &self.data.header.directives;
+        let key_directive = directives.key.as_ref();
+        let show_bridge_tones = key_directive
+            .and_then(|key| key.bridge_tone)
+            .unwrap_or(true);
 
         if context.time_changed
             && let Some(time) = section.params.time.as_ref().map(|time| time.value)
@@ -410,7 +411,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                     let old_key = self.subsection_keys[sub_id].or(self.default_key);
 
                     if let Some(old_key) = old_key
-                        && self.options.system_layout.bridge_tone
+                        && show_bridge_tones
                         && old_key != new_key
                     {
                         self.pending_bridge_tones.push(PendingBridgeTone {
@@ -466,6 +467,11 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
 
     fn add_bridge_markers(&mut self, context: &SectionContext) {
         let section_end = self.data.body.sections.len();
+        let key_directive = self.data.header.directives.key.as_ref();
+
+        let show_bridge_tones = key_directive
+            .and_then(|key| key.bridge_tone)
+            .unwrap_or(true);
 
         for (sub_id, sub_section) in context.section.items.iter().enumerate() {
             let Some(bridges) = &sub_section.params.bridge else {
@@ -488,7 +494,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                 let old_key = self.subsection_keys[sub_id].or(self.default_key);
 
                 if let Some(old_key) = old_key
-                    && self.options.system_layout.bridge_tone
+                    && show_bridge_tones
                     && old_key != key
                 {
                     self.pending_bridge_tones.push(PendingBridgeTone {
@@ -509,11 +515,19 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
     }
 
     fn key_marker(&self, key: Key, unit: f32) -> FlatMarker {
-        let (style, prefix) = match &self.data.header.directives.key {
-            Some(key) => (key.label_style.clone(), key.prefix.trim().to_string()),
-            None => (None, self.locale.key_prefix().to_string()),
+        let key_style = self.data.header.directives.key.as_ref();
+        let default_prefix = self.locale.key_prefix();
+
+        let custom_prefix = key_style
+            .and_then(|key| key.prefix.as_deref())
+            .map(str::trim);
+
+        let prefix = match custom_prefix {
+            Some(prefix) if !prefix.is_empty() => prefix,
+            _ => default_prefix,
         };
 
+        let style = key_style.and_then(|key| key.label_style.clone());
         let label = key_label(key);
         let text = format!("{prefix} {label}");
 

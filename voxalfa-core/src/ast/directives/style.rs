@@ -338,7 +338,6 @@ pub struct SystemStyle {
     pub barline_stroke: Option<f32>,
     pub brace_stroke: Option<f32>,
     pub pickup: Option<Pickup>,
-    pub bridge_tone: Option<bool>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -366,8 +365,9 @@ pub struct TempoStyle {
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct KeyStyle {
-    pub prefix: String,
+    pub prefix: Option<String>,
     pub label_style: Option<String>,
+    pub bridge_tone: Option<bool>,
 }
 
 struct StyleAssignment<'a> {
@@ -438,7 +438,6 @@ pub fn parse_system_style(parser: &mut Parser, data: &AssignmentData) -> Option<
             "marker-gap" => style.marker_gap = ctx.parse::<f32>(),
             "barline-stroke" => style.barline_stroke = ctx.parse_number(),
             "brace-stroke" => style.brace_stroke = ctx.parse_number(),
-            "bridge-tone" => style.bridge_tone = ctx.parse::<bool>(),
             "pickup" => {
                 let value = ctx.parse::<String>()?;
 
@@ -627,8 +626,9 @@ pub fn parse_key(parser: &mut Parser, data: &AssignmentData) -> Option<KeyStyle>
         let key = ctx.assignment.key.clone();
 
         match key.as_str() {
-            "prefix" => key_style.prefix = ctx.parse()?,
+            "prefix" => key_style.prefix = ctx.parse(),
             "label-style" => key_style.label_style = ctx.parse(),
+            "bridge-tone" => key_style.bridge_tone = ctx.parse(),
             _ => ctx.invalid_key(),
         }
     }
