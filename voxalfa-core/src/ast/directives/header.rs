@@ -111,7 +111,7 @@ impl Pickup {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct TempoStyle {
     pub value: f32,
-    pub display: String,
+    pub text: String,
     pub style: Option<String>,
 }
 
@@ -210,7 +210,7 @@ pub fn parse_tempo(parser: &mut Parser, data: &AssignmentData) -> Option<TempoSt
 
     let mut tempo = TempoStyle::default();
     let mut value = None;
-    let mut display = None;
+    let mut text = None;
 
     for assignment in node.named_children(&mut node.walk()) {
         if assignment.kind_id() != node_types::PARAMETER_ASSIGNMENT {
@@ -223,20 +223,20 @@ pub fn parse_tempo(parser: &mut Parser, data: &AssignmentData) -> Option<TempoSt
 
         match key.as_str() {
             "value" => value = ctx.parse_number(),
-            "display" => display = ctx.parse(),
+            "text" => text = ctx.parse(),
             "style" => tempo.style = ctx.parse(),
             _ => ctx.invalid_key(),
         }
     }
 
     if let Some(value) = value {
-        if let Some(display) = display {
+        if let Some(text) = text {
             tempo.value = value;
-            tempo.display = display;
+            tempo.text = text;
 
             return Some(tempo);
         } else {
-            invalid_directive(parser, data.value_range, "tempo", "missing 'display' field");
+            invalid_directive(parser, data.value_range, "tempo", "missing 'text' field");
         }
     } else {
         invalid_directive(parser, data.value_range, "tempo", "missing 'value' field");

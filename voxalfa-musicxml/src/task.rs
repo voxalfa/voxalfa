@@ -79,7 +79,7 @@ impl<'a> MeasureTask<'a> {
             if note_id == 0 {
                 self.implicit = !bounds.start;
                 self.set_initial_attributes();
-                self.handle_tempo_event(self.initial_tempo);
+                self.handle_tempo_event(self.initial_tempo, false);
             }
 
             if bounds.start && note_id > 0 {
@@ -195,7 +195,7 @@ impl<'a> MeasureTask<'a> {
                 EventKind::Jump(jump) => self.handle_jump_event(jump),
                 EventKind::Mark(mark) => self.handle_mark(mark, bounds),
                 EventKind::Dynamic(dynamic) => self.handle_dynamics_event(dynamic),
-                EventKind::Tempo(tempo) => self.handle_tempo_event(tempo),
+                EventKind::Tempo(tempo) => self.handle_tempo_event(tempo, true),
                 EventKind::Touch(touch) => self.handle_touch(touch),
                 EventKind::Ending(ending) => self.handle_ending(ending, event.role),
                 EventKind::ProgressiveTempo(_) if event.role == EventRole::End => {}
@@ -388,13 +388,15 @@ impl<'a> MeasureTask<'a> {
         }
     }
 
-    fn handle_tempo_event(&mut self, tempo: f32) {
-        let alias = self.tempo_styles.iter().find(|t| t.value == tempo);
+    fn handle_tempo_event(&mut self, tempo: f32, use_alias: bool) {
+        let alias = use_alias
+            .then(|| self.tempo_styles.iter().find(|t| t.value == tempo))
+            .flatten();
 
         let direction_type = match alias {
             Some(value) => DirectionType {
                 words: Some(Words {
-                    content: value.display.clone(),
+                    content: value.text.clone(),
                     font_style: Some(FontStyle::Italic),
                 }),
                 ..Default::default()

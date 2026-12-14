@@ -95,8 +95,8 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
     DirectiveSpec {
         name: "tempo",
         detail: "styling directive",
-        snippet: "tempo value={${1:100}} | display=\"${2:Moderato.}\"",
-        doc: "Sets the display label for a BPM value.",
+        snippet: "tempo value={${1:100}} | text=\"${2:Moderato.}\"",
+        doc: "Sets the text label for a BPM value.",
     },
     DirectiveSpec {
         name: "header-row",
@@ -495,9 +495,9 @@ pub const TEMPO_PARAMS: &[ParamSpec] = &[
         doc: "BPM value to label. Required.",
     },
     ParamSpec {
-        name: "display",
+        name: "text",
         type_str: "string",
-        snippet: "display=\"${1:Moderato.}\"",
+        snippet: "text=\"${1:Moderato.}\"",
         doc: "Text shown for this BPM. Required.",
     },
     ParamSpec {

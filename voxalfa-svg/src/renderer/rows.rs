@@ -32,7 +32,6 @@ pub trait RowContext {
             TemplateField::Arranger => render_list(&header.arrangers, index),
             TemplateField::Key => header.key.clone().unwrap_or_default(),
             TemplateField::Time => header.time.clone().unwrap_or_default(),
-            TemplateField::Bpm => header.bpm.map(|t| t.to_string()).unwrap_or_default(),
             TemplateField::Tempo => header.tempo.clone().unwrap_or_default(),
             TemplateField::Meter => header.meter.clone().unwrap_or_default(),
             TemplateField::Language => header.language.clone().unwrap_or_default(),

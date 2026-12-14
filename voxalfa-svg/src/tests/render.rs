@@ -176,7 +176,7 @@ fn test_custom_header_rows() {
 ;; @header-row left={"Author: ", "{{author}}"} | left-style={"header-text", "author-text"} | right={"Music: ", "{{composer}}"} | right-style={"header-text", "composer-text"}
 ;; @header-row left={"Do: {{key}}", "{{time}}", "{{tempo}}"} | left-style={"key-text", "time-text", "tempo-label"}
 
-;; @tempo value={130} | display="allegro."
+;; @tempo value={130} | text="allegro."
 
 [#] title="Custom header"
 [#] author={"Alice"}
@@ -203,7 +203,7 @@ fn test_custom_header_rows() {
     assert!(svg.contains(r#"class="composer-text">Bob</text>"#));
     assert!(svg.contains(r#"class="key-text">Do: C</text>"#));
     assert!(svg.contains(r#"class="time-text">4/4</text>"#));
-    assert!(svg.contains(r#"class="tempo-label">allegro.</text>"#));
+    assert!(svg.contains(r#"class="tempo-label">130</text>"#));
     assert!(!svg.contains(r#"class="meter-text""#));
 }
 
@@ -782,7 +782,7 @@ fn test_key_tempo_dynamics() {
 
 [$] key={C} | time={4,4} | tempo={100} | voices={S}
 
-;; @tempo value={130} | display="allegro."
+;; @tempo value={130} | text="allegro."
 
 ---
 

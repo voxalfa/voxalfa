@@ -27,7 +27,6 @@ pub struct HeaderView {
     pub description: Option<String>,
     pub key: Option<String>,
     pub time: Option<String>,
-    pub bpm: Option<f32>,
     pub tempo: Option<String>,
     pub meter: Option<String>,
     pub rows: Vec<Row>,

@@ -26,7 +26,7 @@ pub fn resolve<'a>(
     options: &RenderOptions,
     content_width: f32,
 ) -> Result<ResolvedScore<'a>> {
-    let header = build_header(data, options);
+    let header = build_header(data);
     let system = &options.system_layout;
 
     let default_time = data
@@ -41,7 +41,6 @@ pub fn resolve<'a>(
     let max_factor = metrics.max_factor;
 
     let note_metrics = NoteMetrics::new(fonts);
-
     let lyrics = lyrics::build(&fonts.text.lyric, data, max_factor);
 
     let pulse_resolver = PulseResolver::new(data, &locale, lyrics, default_time);
@@ -58,7 +57,7 @@ pub fn resolve<'a>(
     })
 }
 
-fn build_header(data: &FinalOutput, options: &RenderOptions) -> HeaderView {
+fn build_header(data: &FinalOutput) -> HeaderView {
     let title = data.header.get_metadata(|m| &m.title).cloned();
     let description = data.header.get_metadata(|m| &m.description).cloned();
     let language = data.header.get_metadata(|m| &m.language).cloned();
@@ -82,12 +81,10 @@ fn build_header(data: &FinalOutput, options: &RenderOptions) -> HeaderView {
         .get_metadata(|m| &m.meter)
         .map(|meter| meter.to_string());
 
-    let bpm = data.header.get_params(|p| &p.tempo).copied();
-
-    let tempo = bpm
-        .and_then(|b| options.tempo_aliases.iter().find(|t| t.value == b))
-        .map(|t| t.display.clone())
-        .or(bpm.map(|b| b.to_string()));
+    let tempo = data
+        .header
+        .get_params(|p| &p.tempo)
+        .map(|bpm| bpm.to_string());
 
     HeaderView {
         title,
@@ -98,7 +95,6 @@ fn build_header(data: &FinalOutput, options: &RenderOptions) -> HeaderView {
         description,
         key,
         time,
-        bpm,
         tempo,
         meter,
         rows: data.header.directives.rows.clone(),

@@ -40,7 +40,7 @@ fn default_rows(header: &HeaderView) -> Vec<Row> {
 
     let tempo_template = Template::new(vec![
         TemplatePart::Text("M. ".to_string()),
-        TemplatePart::field(TemplateField::Bpm),
+        TemplatePart::field(TemplateField::Tempo),
         TemplatePart::Text(".".to_string()),
     ]);
 

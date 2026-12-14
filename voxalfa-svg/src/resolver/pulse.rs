@@ -461,7 +461,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                     ExtendedTempo::Static(bpm) => {
                         if let Some(alias) = tempo_styles.iter().find(|t| t.value == *bpm) {
                             let style = alias.style.clone();
-                            (MarkerKind::Tempo { style }, alias.display.clone())
+                            (MarkerKind::Tempo { style }, alias.text.clone())
                         } else {
                             (MarkerKind::Bpm, format!("M. {bpm}."))
                         }
