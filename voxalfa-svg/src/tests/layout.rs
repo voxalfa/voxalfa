@@ -315,8 +315,8 @@ fn test_wildcard_mixed_verses() {
 
 [S] |d :r !m :f ||
 
-[1] first line one
-[2] second line two
+[1] first line number one
+[2] second line number two
 "#,
     );
 

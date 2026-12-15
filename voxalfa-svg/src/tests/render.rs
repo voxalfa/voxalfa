@@ -898,7 +898,7 @@ fn test_virtual_columns() {
 [S] |d.r :m ||
 [A] | :m ||
 
-[1] do re
+[1] do re mi
 "#,
     );
 

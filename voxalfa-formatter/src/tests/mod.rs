@@ -123,7 +123,7 @@ fn test_lyrics_alignment() {
 --
 
 [S] |d .d :r !- :m . ||
-[1] do doooooooooo_re@2 miiiiiiiiiii
+[1] do doooooooooo_re@2 miiiiiiiiiii ~
 
 "#;
 
