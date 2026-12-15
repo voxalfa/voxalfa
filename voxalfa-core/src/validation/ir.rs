@@ -166,6 +166,13 @@ impl<'a> IrValidator<'a> {
                         .error(range, DiagnosticKind::TrailingLyric(context_ranges));
                 }
             }
+
+            if span_counter != 0 {
+                let range = self.tree.get_scope_range(lyric_line.sid);
+
+                self.reporter
+                    .error(range, DiagnosticKind::ExpectedMoreLyric);
+            }
         }
     }
 

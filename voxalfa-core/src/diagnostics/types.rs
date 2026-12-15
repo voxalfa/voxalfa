@@ -79,6 +79,8 @@ pub enum DiagnosticKind {
     ExpectedLyricJoin(Range),
     #[error("lyrics join is unused (must be followed by a section)")]
     UnusedLyricJoin(Range),
+    #[error("expected more lyrics (consider using placeholders)")]
+    ExpectedMoreLyric,
     #[error("timestamp is unmatched")]
     UnmatchedTimestamp,
     #[error("unknown compiler directive '@{0}'")]
@@ -123,6 +125,7 @@ impl DiagnosticKind {
             DiagnosticKind::NonTopLevelSectionParams(_) => "E028",
             DiagnosticKind::ExpectedLyricJoin(_) => "E029",
             DiagnosticKind::UnusedLyricJoin(_) => "E030",
+            DiagnosticKind::ExpectedMoreLyric => "E031",
             DiagnosticKind::UnmatchedTimestamp => "E032",
             DiagnosticKind::UnknownDirective(_) => "E033",
             DiagnosticKind::InvalidDirective(_, _) => "E034",

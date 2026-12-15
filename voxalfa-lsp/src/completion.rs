@@ -163,7 +163,7 @@ impl CompletionContext {
             "[T] |${20:d} :${21:d} !${22:d} :${23:d} ||",
             "[B] |${24:d} :${25:d} !${26:d} :${27:d} ||",
             "",
-            "[1] ${28:Lyric}",
+            "[1] ${28:~} ~ ~ ~",
             "${0}",
         ]
         .join("\n");
@@ -472,8 +472,18 @@ impl SectionContext {
                 snippet.push('\n');
 
                 for verse in 0..self.verses {
-                    snippet.push_str(&format!("[{}] ${{{tab_stop}:~}}\n", verse + 1));
-                    tab_stop += 1;
+                    snippet.push_str(&format!("[{}] ", verse + 1));
+
+                    for column in 0..self.time.top {
+                        snippet.push_str(&format!("${{{tab_stop}:~}}"));
+                        tab_stop += 1;
+
+                        if column != self.time.top - 1 {
+                            snippet.push(' ');
+                        }
+                    }
+
+                    snippet.push('\n');
                 }
             }
 
