@@ -8,8 +8,8 @@ use crate::{
         directives::HeaderDirective,
         header::Header,
         lyrics::{
-            LyricChunk, LyricChunkKind, LyricColumn, LyricLine, LyricOperator, LyricOperatorKind,
-            LyricSpecialChar, LyricString, LyricStringKind, LyricToken,
+            LyricChunk, LyricChunkKind, LyricColumn, LyricKind, LyricLine, LyricOperator,
+            LyricOperatorKind, LyricSpecialChar, LyricString, LyricStringKind, LyricToken,
         },
         solfa::{Pulse, PulseAccent, PulseToken, PulseTokenKind, SolfaLine},
         symbols::{
@@ -355,20 +355,26 @@ impl<'a> Parser<'a> {
         let content_node = node.child_by_field_name("content")?;
         let anchor_node = node.child_by_field_name("anchor");
 
-        let verse = if verse_node.kind_id() == node_types::VERSE_WILDCARD {
-            None
-        } else {
-            Some(self.parse_node(verse_node, scope_id)?)
+        let verse = match verse_node.kind_id() {
+            node_types::VERSE_WILDCARD => None,
+            _ => Some(self.parse_node::<usize>(verse_node, scope_id)?),
         };
 
+        let kind = match verse {
+            None => LyricKind::Refrain,
+            Some(0) => LyricKind::Shared,
+            Some(_) => LyricKind::Verse,
+        };
+
+        let verse = verse.filter(|verse| *verse > 0);
         let expected_verse = section.lyrics.len() + 1;
         let tokens = self.resolve_lyric_tokens(content_node, scope_id);
         let anchor = self.resolve_lyric_anchor(anchor_node, &tokens);
 
-        let has_wildcard = section.lyrics.iter().any(|line| line.verse.is_none());
+        let has_shared = section.lyrics.iter().any(|line| line.kind.is_shared());
 
         if let Some(verse) = verse
-            && !has_wildcard
+            && !has_shared
             && verse != expected_verse
         {
             self.reporter.warning(
@@ -380,6 +386,7 @@ impl<'a> Parser<'a> {
         Some(LyricLine {
             sid: scope_id,
             verse,
+            kind,
             anchor,
             tokens,
         })

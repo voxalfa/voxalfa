@@ -3,10 +3,29 @@ use crate::{
     ts_utils::range::Range,
 };
 
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum LyricKind {
+    #[default]
+    Verse,
+    Refrain,
+    Shared,
+}
+
+impl LyricKind {
+    pub fn is_shared(self) -> bool {
+        !matches!(self, Self::Verse)
+    }
+
+    pub fn is_refrain(self) -> bool {
+        matches!(self, Self::Refrain)
+    }
+}
+
 #[derive(Debug)]
 pub struct LyricLine {
     pub sid: ScopeId,
     pub verse: Option<usize>,
+    pub kind: LyricKind,
     pub tokens: Vec<LyricToken>,
     pub anchor: Option<Range>,
 }

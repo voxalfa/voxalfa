@@ -113,10 +113,10 @@ impl<'a> IrValidator<'a> {
     }
 
     fn validate_sub_section_ir(&mut self, sub_section: &SubSectionIr) {
+        let lyrics = &sub_section.lyrics;
+        let wildcard = lyrics.iter().find(|line| line.kind.is_shared());
+        let numbered = lyrics.iter().find(|line| !line.kind.is_shared());
         let range = self.tree.get_scope_range(sub_section.sid);
-
-        let wildcard = sub_section.lyrics.iter().find(|line| line.wildcard);
-        let numbered = sub_section.lyrics.iter().find(|line| !line.wildcard);
 
         if let Some((wildcard, numbered)) = wildcard.zip(numbered) {
             let range = self.tree.get_scope_range(wildcard.sid);
@@ -128,7 +128,7 @@ impl<'a> IrValidator<'a> {
 
         if let Some(verses) = &self.header.metadata.verses {
             let has_wildcard = wildcard.is_some();
-            let value = sub_section.lyrics.len();
+            let value = lyrics.len();
 
             if !sub_section.solfa.is_empty() && !has_wildcard && value != verses.value {
                 let context_range = self.tree.get_symbol_range(verses.sid);
@@ -138,7 +138,7 @@ impl<'a> IrValidator<'a> {
                     DiagnosticKind::VerseMismatch(verses.value, value, context_range),
                 );
             }
-        } else if !sub_section.lyrics.is_empty() {
+        } else if !lyrics.is_empty() {
             let context_range = self.tree.get_scope_range(self.header.sid);
 
             self.reporter.error(
@@ -147,7 +147,7 @@ impl<'a> IrValidator<'a> {
             );
         }
 
-        for lyric_line in &sub_section.lyrics {
+        for lyric_line in lyrics {
             let mut span_counter = sub_section.width();
 
             for lyric_col in &lyric_line.columns {

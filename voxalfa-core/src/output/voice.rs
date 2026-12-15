@@ -1,5 +1,8 @@
 use crate::{
-    ast::{lyrics::LyricOperatorKind, symbols::VoiceId},
+    ast::{
+        lyrics::{LyricOperatorKind, LyricKind},
+        symbols::VoiceId,
+    },
     ir::solfa::PulseColumn,
     output::event::{Event, EventAnchor, NoteTimeline, Timestamp, get_note_ticks},
 };
@@ -66,6 +69,7 @@ pub struct LyricContext {
     pub sid: usize,
     pub match_kind: LyricMatch,
     pub operator: Option<LyricOperatorKind>,
+    pub kind: LyricKind,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

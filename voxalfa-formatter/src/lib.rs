@@ -17,7 +17,7 @@ pub use injection::Injection;
 use voxalfa_core::{
     ast::{
         header::HeaderMetadata,
-        lyrics::LyricOperatorKind,
+        lyrics::{LyricOperatorKind, LyricKind},
         params::{InitialParams, SectionParams, SubSectionParams},
         symbols::{Comment, SymbolRef},
     },
@@ -348,10 +348,10 @@ impl<'a> Formatter<'a> {
         verse: usize,
         is_last_section: bool,
     ) {
-        let mut buffer = if line.wildcard {
-            "[*] ".to_string()
-        } else {
-            format!("[{verse}] ")
+        let mut buffer = match line.kind {
+            LyricKind::Refrain => "[*] ".to_string(),
+            LyricKind::Shared => "[0] ".to_string(),
+            LyricKind::Verse => format!("[{verse}] "),
         };
 
         let mut view_id = 0;

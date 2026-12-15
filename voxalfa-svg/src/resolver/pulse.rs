@@ -253,7 +253,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
 
                 verses.push(lyrics);
 
-                if line.wildcard {
+                if line.kind.is_shared() {
                     break;
                 }
             }

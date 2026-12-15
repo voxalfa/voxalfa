@@ -1,6 +1,6 @@
 use crate::{
     ast::{
-        lyrics::{LyricLine, LyricOperator, LyricOperatorKind, LyricSpecialChar},
+        lyrics::{LyricLine, LyricOperator, LyricOperatorKind, LyricSpecialChar, LyricKind},
         symbols::{LyricStringId, ScopeId},
     },
     ir::utils::{UnderlineMarker, UnderlineRange},
@@ -12,7 +12,7 @@ pub struct LyricLineIr {
     pub columns: Vec<LyricColumnIR>,
     pub operators: Vec<LyricOperator>,
     pub verse: Option<usize>,
-    pub wildcard: bool,
+    pub kind: LyricKind,
     pub anchor: bool,
 }
 
@@ -21,8 +21,8 @@ impl LyricLineIr {
         Self {
             sid: line.sid,
             verse: line.verse,
+            kind: line.kind,
             anchor: line.anchor.is_some(),
-            wildcard: line.verse.is_none(),
             ..Default::default()
         }
     }

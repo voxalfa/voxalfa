@@ -1,7 +1,7 @@
 use voxalfa_core::{
     ast::{
         directives::TempoStyle,
-        lyrics::LyricOperatorKind,
+        lyrics::{LyricKind, LyricOperatorKind},
         solfa::{BaseNote, Note as CoreNote},
     },
     data_types::{
@@ -498,6 +498,10 @@ impl<'a> MeasureTask<'a> {
         let mut result = Vec::new();
 
         for (verse_id, current) in note.lyrics.iter().enumerate() {
+            if current.kind.is_shared() && current.verse != 1 {
+                continue;
+            }
+
             let text = &self.lyrics_map[&current.sid];
 
             // TODO: Explicit extend
@@ -514,9 +518,15 @@ impl<'a> MeasureTask<'a> {
             });
 
             let syllabic = resolve_syllabic(current, prev);
+            let name = match current.kind {
+                LyricKind::Verse => None,
+                LyricKind::Shared => Some("shared".to_string()),
+                LyricKind::Refrain => Some("refrain".to_string()),
+            };
 
             result.push(Lyric {
                 number: current.verse,
+                name,
                 syllabic: Some(syllabic),
                 text: Some(text.clone()),
                 extend: None,

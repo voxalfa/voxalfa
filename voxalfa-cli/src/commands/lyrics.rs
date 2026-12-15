@@ -42,8 +42,16 @@ pub fn execute(params: LyricsParams) -> Result<ExitCode> {
         let evaluator = LyricsResolver::new(voice_id, builder_output.lyrics_map);
         let lyrics = evaluator.process::<CliVisitor>(&output);
 
-        for (index, verse) in lyrics.iter().enumerate() {
+        for (index, verse) in lyrics.verses.iter().enumerate() {
             println!("{}. {verse}\n", index + 1);
+        }
+
+        for (index, refrain) in lyrics.refrains.iter().enumerate() {
+            if lyrics.refrains.len() > 1 {
+                println!("Refrain {}: {refrain}\n", index + 1);
+            } else {
+                println!("Refrain: {refrain}\n");
+            }
         }
     }
 

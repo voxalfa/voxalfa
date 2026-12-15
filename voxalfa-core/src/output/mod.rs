@@ -168,7 +168,7 @@ fn resolve_note_lyrics(
 
             if let Some(match_kind) = match_kind {
                 let operator = line.operators.get(index).map(|op| op.value);
-                let end = if line.wildcard { verses } else { 1 };
+                let end = if line.kind.is_shared() { verses } else { 1 };
 
                 for i in 1..=end {
                     result.push(LyricContext {
@@ -176,6 +176,7 @@ fn resolve_note_lyrics(
                         sid: lyric.sid,
                         match_kind,
                         operator,
+                        kind: line.kind,
                     });
                 }
 

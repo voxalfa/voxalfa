@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use crate::{
     ast::{
-        lyrics::{LyricOperatorKind, LyricSpecialChar},
+        lyrics::{LyricKind, LyricOperatorKind, LyricSpecialChar},
         solfa::PulseAccent,
         symbols::{SymbolTree, VoiceId},
     },
@@ -240,6 +240,13 @@ pub struct LyricToken {
     pub end: Tick,
     pub text: String,
     pub operator: Option<LyricOperatorKind>,
+    pub kind: LyricKind,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ResolvedLyrics {
+    pub verses: Vec<String>,
+    pub refrains: Vec<String>,
 }
 
 pub struct LyricsResolver {
@@ -255,7 +262,7 @@ impl LyricsResolver {
         }
     }
 
-    pub fn process<V: LyricVisitor>(self, data: &FinalOutput) -> Vec<String> {
+    pub fn process<V: LyricVisitor>(self, data: &FinalOutput) -> ResolvedLyrics {
         let verse_count = data
             .header
             .get_metadata(|m| &m.verses)
@@ -263,17 +270,46 @@ impl LyricsResolver {
             .unwrap_or_default();
 
         if verse_count == 0 {
-            return Vec::new();
+            return ResolvedLyrics::default();
         }
 
         let voice_line = data.build_voice_line(self.voice_id);
-        let mut result = Vec::with_capacity(verse_count);
+
+        let mut result = ResolvedLyrics {
+            verses: Vec::with_capacity(verse_count),
+            refrains: Vec::new(),
+        };
 
         for verse in 1..=verse_count {
             let tokens = self.resolve_voice(verse, &voice_line);
+            let (verse_text, refrains) = Self::split_tokens::<V>(&tokens);
+
+            result.verses.push(verse_text);
+
+            if verse == 1 {
+                result.refrains = refrains;
+            }
+        }
+
+        result
+    }
+
+    fn split_tokens<V: LyricVisitor>(tokens: &[LyricToken]) -> (String, Vec<String>) {
+        let mut verse = String::new();
+        let mut refrains = Vec::new();
+        let mut start = 0;
+
+        while start < tokens.len() {
+            let is_refrain = tokens[start].kind.is_refrain();
+            let mut end = start + 1;
+
+            while end < tokens.len() && tokens[end].kind.is_refrain() == is_refrain {
+                end += 1;
+            }
+
             let mut buffer = String::new();
 
-            for token in tokens {
+            for token in &tokens[start..end] {
                 buffer.push_str(&token.text);
 
                 if let Some(ch) = token.operator.and_then(V::get_operator) {
@@ -281,10 +317,16 @@ impl LyricsResolver {
                 }
             }
 
-            result.push(buffer);
+            if is_refrain {
+                refrains.push(buffer.trim_end().to_string());
+            } else {
+                verse.push_str(&buffer);
+            }
+
+            start = end;
         }
 
-        result
+        (verse.trim_end().to_string(), refrains)
     }
 
     fn resolve_voice(&self, verse: usize, voice_line: &VoiceLine) -> Vec<LyricToken> {
@@ -327,6 +369,10 @@ impl LyricsResolver {
         tick: Tick,
         tokens: &mut Vec<LyricToken>,
     ) {
+        if ctx.column.is_empty() {
+            return;
+        }
+
         let Some(lyric) = ctx.lyrics.iter().find(|l| l.verse == verse) else {
             return;
         };
@@ -355,6 +401,7 @@ impl LyricsResolver {
                 end: tick + duration,
                 text: content.clone(),
                 operator: lyric.operator,
+                kind: lyric.kind,
             });
         }
     }
@@ -376,6 +423,7 @@ mod tests {
 
         LyricsResolver::new(voice, builder_output.lyrics_map)
             .process::<TextVisitor>(&output)
+            .verses
             .join("\n")
     }
 
