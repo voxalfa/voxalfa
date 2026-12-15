@@ -504,33 +504,58 @@ impl<'a> MeasureTask<'a> {
 
             let text = &self.lyrics_map[&current.sid];
 
-            // TODO: Explicit extend
-            if current.match_kind != LyricMatch::Exact || text.is_empty() {
+            if text.is_empty() {
                 continue;
             }
 
-            let prev = notes.get(..note_id).and_then(|slice| {
-                slice.iter().rev().find_map(|ctx| {
-                    ctx.lyrics
-                        .get(verse_id)
-                        .and_then(|l| (l.match_kind != LyricMatch::Extended).then_some(l))
-                })
-            });
-
-            let syllabic = resolve_syllabic(current, prev);
             let name = match current.kind {
                 LyricKind::Verse => None,
                 LyricKind::Shared => Some("shared".to_string()),
                 LyricKind::Refrain => Some("refrain".to_string()),
             };
 
-            result.push(Lyric {
-                number: current.verse,
-                name,
-                syllabic: Some(syllabic),
-                text: Some(text.clone()),
-                extend: None,
+            let continued = notes.get(note_id + 1).is_some_and(|next| {
+                next.lyrics.iter().any(|ctx| {
+                    matches!(ctx.match_kind, LyricMatch::Extended | LyricMatch::Implicit)
+                        && ctx.verse == current.verse
+                        && ctx.kind == current.kind
+                })
             });
+
+            let mut lyric = Lyric {
+                name,
+                number: current.verse,
+                ..Default::default()
+            };
+
+            if current.match_kind == LyricMatch::Exact {
+                let prev = notes.get(..note_id).and_then(|slice| {
+                    slice.iter().rev().find_map(|ctx| {
+                        ctx.lyrics.get(verse_id).and_then(|lyric| {
+                            (lyric.match_kind != LyricMatch::Extended).then_some(lyric)
+                        })
+                    })
+                });
+
+                lyric.syllabic = Some(resolve_syllabic(current, prev));
+                lyric.text = Some(text.clone());
+
+                if continued {
+                    lyric.extend = Some(Extend {
+                        r#type: Position::Start,
+                    });
+                }
+            } else {
+                lyric.extend = Some(Extend {
+                    r#type: if continued {
+                        Position::Continue
+                    } else {
+                        Position::Stop
+                    },
+                });
+            }
+
+            result.push(lyric);
         }
 
         result

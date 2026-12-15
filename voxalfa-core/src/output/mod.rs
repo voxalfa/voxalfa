@@ -102,7 +102,12 @@ impl FinalOutput {
 
                     for (col_id, note) in pulse.columns.iter().enumerate() {
                         let measure_start = pulse.accent == PulseAccent::Strong && col_id == 0;
-                        let lyrics = resolve_note_lyrics(col_id, lyric_id, lyrics, verses, view);
+
+                        let lyrics = if note.is_empty() {
+                            Vec::new()
+                        } else {
+                            resolve_note_lyrics(col_id, lyric_id, lyrics, verses, view)
+                        };
 
                         notes.push(NoteContext {
                             column: note,

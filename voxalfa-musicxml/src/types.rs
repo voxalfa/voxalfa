@@ -239,7 +239,7 @@ pub struct Tie {
     pub r#type: Position,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Default, Serialize)]
 pub struct Lyric {
     #[serde(rename = "@number")]
     pub number: usize,
