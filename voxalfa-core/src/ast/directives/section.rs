@@ -74,7 +74,7 @@ pub fn parse_label(parser: &mut Parser, data: &AssignmentData) -> Option<Label> 
 
     let mut text = None;
     let mut style = None;
-    let mut index = None;
+    let mut index = 0.0;
     let mut align = LabelAlign::default();
 
     for assignment in node.named_children(&mut node.walk()) {
@@ -88,7 +88,7 @@ pub fn parse_label(parser: &mut Parser, data: &AssignmentData) -> Option<Label> 
         match assignment.key.as_str() {
             "text" => text = ctx.parse(),
             "style" => style = ctx.parse(),
-            "index" => index = ctx.parse(),
+            "index" if let Some(value) = ctx.parse() => index = value,
             "align" => {
                 let Some(value) = ctx.parse::<String>() else {
                     continue;
@@ -105,11 +105,6 @@ pub fn parse_label(parser: &mut Parser, data: &AssignmentData) -> Option<Label> 
 
     let Some(text) = text else {
         invalid_directive(parser, data.full_range, "label", "missing 'text' field");
-        return None;
-    };
-
-    let Some(index) = index else {
-        invalid_directive(parser, data.full_range, "label", "missing 'index' field");
         return None;
     };
 

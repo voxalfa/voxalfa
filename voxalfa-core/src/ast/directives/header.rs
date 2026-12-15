@@ -163,7 +163,9 @@ pub fn parse_page_style(parser: &mut Parser, data: &AssignmentData) -> Option<Pa
         match assignment.key.as_str() {
             "width" => style.width = ctx.parse_number(),
             "height" => style.height = ctx.parse_number(),
-            _ => ctx.apply_margin_modifier(&mut style.margin)?,
+            _ => {
+                let _ = ctx.apply_margin_modifier(&mut style.margin);
+            }
         }
     }
 
@@ -194,32 +196,25 @@ pub fn parse_system_style(parser: &mut Parser, data: &AssignmentData) -> Option<
 
         let assignment = resolve_assignment(parser, assignment)?;
         let mut ctx = AssignmentContext::new(parser, &assignment, "system", data.scope_id);
-        let key = assignment.key.clone();
 
-        match key.as_str() {
+        match assignment.key.as_str() {
             "pulse-padding" => style.pulse_padding = ctx.parse::<f32>(),
             "marker-gap" => style.marker_gap = ctx.parse::<f32>(),
             "barline-stroke" => style.barline_stroke = ctx.parse_number(),
             "brace-stroke" => style.brace_stroke = ctx.parse_number(),
-            "pickup" => {
-                let value = ctx.parse::<String>()?;
-
-                match value.as_str() {
-                    "offset" => style.pickup = Some(Pickup::Offset),
-                    "stretch" => style.pickup = Some(Pickup::Stretch),
-                    _ => ctx.invalid_value("invalid pickup value"),
-                }
+            "pickup" if let Some(value) = ctx.parse::<String>() => match value.as_str() {
+                "offset" => style.pickup = Some(Pickup::Offset),
+                "stretch" => style.pickup = Some(Pickup::Stretch),
+                _ => ctx.invalid_value("invalid pickup value"),
+            },
+            "layout" if let Some(value) = ctx.parse::<String>() => match value.as_str() {
+                "classic" => style.layout = Some(SystemLayoutStyle::Classic),
+                "simplified" => style.layout = Some(SystemLayoutStyle::Simplified),
+                _ => ctx.invalid_value("invalid system layout"),
+            },
+            _ => {
+                let _ = ctx.apply_box_modifier(&mut style.block.margin, &mut style.block.padding);
             }
-            "layout" => {
-                let value = ctx.parse::<String>()?;
-
-                match value.as_str() {
-                    "classic" => style.layout = Some(SystemLayoutStyle::Classic),
-                    "simplified" => style.layout = Some(SystemLayoutStyle::Simplified),
-                    _ => ctx.invalid_value("invalid system layout"),
-                }
-            }
-            _ => ctx.apply_box_modifier(&mut style.block.margin, &mut style.block.padding)?,
         }
     }
 
@@ -245,9 +240,8 @@ pub fn parse_tempo(parser: &mut Parser, data: &AssignmentData) -> Option<TempoSt
 
         let assignment = resolve_assignment(parser, assignment)?;
         let mut ctx = AssignmentContext::new(parser, &assignment, "tempo", data.scope_id);
-        let key = assignment.key.clone();
 
-        match key.as_str() {
+        match assignment.key.as_str() {
             "value" => value = ctx.parse_number(),
             "text" => text = ctx.parse(),
             "style" => tempo.style = ctx.parse(),
@@ -288,9 +282,8 @@ pub fn parse_key(parser: &mut Parser, data: &AssignmentData) -> Option<KeyStyle>
 
         let assignment = resolve_assignment(parser, assignment)?;
         let mut ctx = AssignmentContext::new(parser, &assignment, "key", data.scope_id);
-        let key = assignment.key.clone();
 
-        match key.as_str() {
+        match assignment.key.as_str() {
             "prefix" => key_style.prefix = ctx.parse(),
             "label-style" => key_style.label_style = ctx.parse(),
             "bridge-tone" => key_style.bridge_tone = ctx.parse(),

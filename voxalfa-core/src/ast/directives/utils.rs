@@ -47,13 +47,11 @@ impl<'a, 'b, 'c> AssignmentContext<'a, 'b, 'c> {
     }
 
     pub fn invalid_key(&mut self) {
-        let message = self.assignment.key.clone();
-
         invalid_directive(
             self.parser,
             self.assignment.key_node.range(),
             self.name,
-            &message,
+            &self.assignment.key,
         );
     }
 
@@ -72,8 +70,7 @@ impl<'a, 'b, 'c> AssignmentContext<'a, 'b, 'c> {
         padding: &mut EdgeValues,
     ) -> Option<()> {
         let value = self.parse::<f32>()?;
-        let key = self.assignment.key.clone();
-        let (kind, side) = split_key(&key);
+        let (kind, side) = split_key(&self.assignment.key);
 
         let edges = match kind {
             "margin" => margin,
@@ -89,8 +86,7 @@ impl<'a, 'b, 'c> AssignmentContext<'a, 'b, 'c> {
 
     pub fn apply_margin_modifier(&mut self, margin: &mut EdgeValues) -> Option<()> {
         let value = self.parse::<f32>()?;
-        let key = self.assignment.key.clone();
-        let (kind, side) = split_key(&key);
+        let (kind, side) = split_key(&self.assignment.key);
 
         if kind != "margin" {
             self.invalid_key();

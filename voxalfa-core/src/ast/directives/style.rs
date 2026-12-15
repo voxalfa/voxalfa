@@ -221,9 +221,8 @@ pub fn parse_block_style(parser: &mut Parser, data: &AssignmentData) -> Option<B
 
         let assignment = resolve_assignment(parser, assignment)?;
         let mut ctx = AssignmentContext::new(parser, &assignment, name, data.scope_id);
-        let key = assignment.key.clone();
 
-        if key == "center" {
+        if assignment.key == "center" {
             style.center = ctx.parse::<bool>();
         } else {
             ctx.apply_box_modifier(&mut style.margin, &mut style.padding)?;
@@ -256,9 +255,8 @@ pub fn parse_style(parser: &mut Parser, data: &AssignmentData) -> Option<(String
 
         let assignment = resolve_assignment(parser, assignment)?;
         let mut ctx = AssignmentContext::new(parser, &assignment, "style", data.scope_id);
-        let key = assignment.key.clone();
 
-        match key.as_str() {
+        match assignment.key.as_str() {
             "name" => name = ctx.parse(),
             "color" => style.color = ctx.parse(),
             "underline-stroke" => style.underline_stroke = ctx.parse_number(),
