@@ -1,0 +1,15 @@
+---
+source: voxalfa-core/src/tests/utils.rs
+expression: "format!(\"=== INPUT ===\\n{}\\n\\n(No diagnostics reported)\", content.trim())"
+---
+=== INPUT ===
+;; @file toolchain="0.1.0-beta"
+
+[#] title="foo"
+[$] key={C} | time={4,4} | tempo={100} | voices={S}
+
+---
+
+[S] |d :r !m :f ||
+
+(No diagnostics reported)

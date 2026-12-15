@@ -51,7 +51,7 @@ impl<'a, 'b, 'c> AssignmentContext<'a, 'b, 'c> {
             self.parser,
             self.assignment.key_node.range(),
             self.name,
-            &self.assignment.key,
+            &format!("unknown field ({})", self.assignment.key),
         );
     }
 

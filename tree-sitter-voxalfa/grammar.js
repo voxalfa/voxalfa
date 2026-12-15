@@ -110,8 +110,6 @@ export default grammar({
 
     string_content: () => /[^"\n]*/,
 
-    inline_string: () => /[^\n=]+/,
-
     verse_wildcard: () => "*",
 
     boolean: () => choice("true", "false"),
@@ -223,37 +221,14 @@ export default grammar({
       seq(
         ";;",
         "@",
-        choice($._kv_directive, $._single_value_directive),
+        $._kv_directive,
       ),
 
     _kv_directive: ($) =>
       seq(
-        field("name", alias($._kv_directive_name, $.identifier)),
-        $._space,
-        field("value", $.kv_assignments),
-      ),
-
-    _single_value_directive: ($) =>
-      seq(
         field("name", $.identifier),
         $._space,
-        field("value", $.inline_string),
-      ),
-
-    _kv_directive_name: () =>
-      choice(
-        "style",
-        "page",
-        "header",
-        "header-row",
-        "system",
-        "footer",
-        "footer-row",
-        "key",
-        "tempo",
-        "verse",
-        "label",
-        "flag",
+        field("value", $.kv_assignments),
       ),
 
     kv_assignments: ($) =>

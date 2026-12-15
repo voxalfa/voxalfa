@@ -27,7 +27,7 @@ pub fn format_directive(input: &str) -> Option<String> {
         return Some(format!(";; @{name}"));
     }
 
-    if name == "version" || split_top_level(value, '=').len() < 2 {
+    if split_top_level(value, '=').len() < 2 {
         return Some(format!(";; @{name} {}", value));
     }
 

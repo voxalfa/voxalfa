@@ -6,7 +6,8 @@ mod template;
 mod utils;
 
 pub use header::{
-    HeaderDirective, KeyStyle, PageStyle, Pickup, SystemLayoutStyle, SystemStyle, TempoStyle,
+    FileDirective, HeaderDirective, KeyStyle, PageStyle, Pickup, SystemLayoutStyle, SystemStyle,
+    TempoStyle,
 };
 pub use row::{Row, RowCell, parse_row};
 pub use section::{Label, LabelAlign, SectionDirective, parse_label};

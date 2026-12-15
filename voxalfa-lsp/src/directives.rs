@@ -13,7 +13,7 @@ pub struct DirectiveSpec {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DirectiveKind {
-    Version,
+    File,
     Page,
     Block,
     System,
@@ -27,7 +27,7 @@ pub enum DirectiveKind {
 impl DirectiveKind {
     pub fn from_name(name: &str) -> Option<Self> {
         match name {
-            "version" => Some(Self::Version),
+            "file" => Some(Self::File),
             "page" => Some(Self::Page),
             "header" | "footer" => Some(Self::Block),
             "system" => Some(Self::System),
@@ -42,7 +42,7 @@ impl DirectiveKind {
 
     pub fn params(&self) -> &'static [ParamSpec] {
         match self {
-            Self::Version => &[],
+            Self::File => FILE_PARAMS,
             Self::Page => PAGE_PARAMS,
             Self::Block => BLOCK_PARAMS,
             Self::System => SYSTEM_PARAMS,
@@ -57,10 +57,10 @@ impl DirectiveKind {
 
 pub const DIRECTIVES: &[DirectiveSpec] = &[
     DirectiveSpec {
-        name: "version",
+        name: "file",
         detail: "directive",
-        snippet: "version ${1:0.1.0-beta}",
-        doc: "Declares the compiler version targeted by this file.",
+        snippet: "file toolchain=\"${1:0.1.0-beta}\"",
+        doc: "Declares file-level metadata.",
     },
     DirectiveSpec {
         name: "page",
@@ -117,6 +117,13 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         doc: "Attaches an arbitrary label to a note in the section.",
     },
 ];
+
+pub const FILE_PARAMS: &[ParamSpec] = &[ParamSpec {
+    name: "toolchain",
+    type_str: "string",
+    snippet: "toolchain=\"${1:0.1.0-beta}\"",
+    doc: "Compiler toolchain version targeted by this file.",
+}];
 
 pub const PAGE_PARAMS: &[ParamSpec] = &[
     ParamSpec {

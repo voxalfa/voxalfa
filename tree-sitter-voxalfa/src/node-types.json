@@ -67,11 +67,6 @@
     }
   },
   {
-    "type": "identifier",
-    "named": true,
-    "fields": {}
-  },
-  {
     "type": "inline_comment",
     "named": true,
     "extra": true,
@@ -110,10 +105,6 @@
         "multiple": false,
         "required": true,
         "types": [
-          {
-            "type": "inline_string",
-            "named": true
-          },
           {
             "type": "kv_assignments",
             "named": true
@@ -816,44 +807,16 @@
     "named": false
   },
   {
-    "type": "flag",
-    "named": false
-  },
-  {
-    "type": "footer",
-    "named": false
-  },
-  {
-    "type": "footer-row",
-    "named": false
-  },
-  {
-    "type": "header",
-    "named": false
-  },
-  {
-    "type": "header-row",
-    "named": false
-  },
-  {
     "type": "header_delimiter",
     "named": true
   },
   {
-    "type": "inline_string",
+    "type": "identifier",
     "named": true
   },
   {
     "type": "integer",
     "named": true
-  },
-  {
-    "type": "key",
-    "named": false
-  },
-  {
-    "type": "label",
-    "named": false
   },
   {
     "type": "lyric_anchor",
@@ -888,10 +851,6 @@
     "named": true
   },
   {
-    "type": "page",
-    "named": false
-  },
-  {
     "type": "prolonged_note",
     "named": true
   },
@@ -908,20 +867,8 @@
     "named": true
   },
   {
-    "type": "style",
-    "named": false
-  },
-  {
     "type": "sub_section_delimiter",
     "named": true
-  },
-  {
-    "type": "system",
-    "named": false
-  },
-  {
-    "type": "tempo",
-    "named": false
   },
   {
     "type": "true",
@@ -930,10 +877,6 @@
   {
     "type": "underline_marker",
     "named": true
-  },
-  {
-    "type": "verse",
-    "named": false
   },
   {
     "type": "verse_wildcard",

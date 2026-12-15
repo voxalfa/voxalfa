@@ -588,10 +588,6 @@
       "type": "PATTERN",
       "value": "[^\"\\n]*"
     },
-    "inline_string": {
-      "type": "PATTERN",
-      "value": "[^\\n=]+"
-    },
     "verse_wildcard": {
       "type": "STRING",
       "value": "*"
@@ -1078,51 +1074,12 @@
           "value": "@"
         },
         {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "SYMBOL",
-              "name": "_kv_directive"
-            },
-            {
-              "type": "SYMBOL",
-              "name": "_single_value_directive"
-            }
-          ]
+          "type": "SYMBOL",
+          "name": "_kv_directive"
         }
       ]
     },
     "_kv_directive": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "FIELD",
-          "name": "name",
-          "content": {
-            "type": "ALIAS",
-            "content": {
-              "type": "SYMBOL",
-              "name": "_kv_directive_name"
-            },
-            "named": true,
-            "value": "identifier"
-          }
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_space"
-        },
-        {
-          "type": "FIELD",
-          "name": "value",
-          "content": {
-            "type": "SYMBOL",
-            "name": "kv_assignments"
-          }
-        }
-      ]
-    },
-    "_single_value_directive": {
       "type": "SEQ",
       "members": [
         {
@@ -1142,61 +1099,8 @@
           "name": "value",
           "content": {
             "type": "SYMBOL",
-            "name": "inline_string"
+            "name": "kv_assignments"
           }
-        }
-      ]
-    },
-    "_kv_directive_name": {
-      "type": "CHOICE",
-      "members": [
-        {
-          "type": "STRING",
-          "value": "style"
-        },
-        {
-          "type": "STRING",
-          "value": "page"
-        },
-        {
-          "type": "STRING",
-          "value": "header"
-        },
-        {
-          "type": "STRING",
-          "value": "header-row"
-        },
-        {
-          "type": "STRING",
-          "value": "system"
-        },
-        {
-          "type": "STRING",
-          "value": "footer"
-        },
-        {
-          "type": "STRING",
-          "value": "footer-row"
-        },
-        {
-          "type": "STRING",
-          "value": "key"
-        },
-        {
-          "type": "STRING",
-          "value": "tempo"
-        },
-        {
-          "type": "STRING",
-          "value": "verse"
-        },
-        {
-          "type": "STRING",
-          "value": "label"
-        },
-        {
-          "type": "STRING",
-          "value": "flag"
         }
       ]
     },

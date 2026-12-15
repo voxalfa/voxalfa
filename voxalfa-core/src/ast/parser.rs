@@ -1,8 +1,6 @@
-use semver::{Version, VersionReq};
 use tree_sitter::{Node, QueryCursor, StreamingIterator, Tree};
 
 use crate::{
-    SUPPORTED_VERSION,
     ast::{
         body::{Body, Section, SubSection},
         directives::HeaderDirective,
@@ -55,6 +53,10 @@ impl<'a> Parser<'a> {
             reporter: DiagnosticReporter::new(ReportStage::Parsing),
             abort: false,
         }
+    }
+
+    pub(crate) fn abort(&mut self) {
+        self.abort = true;
     }
 
     pub fn parse(mut self, tree: &Tree, context: &mut TSContext) -> ParserOutput {
@@ -590,23 +592,6 @@ impl<'a> Parser<'a> {
 
         if let Some(data) = self.resolve_assignment_data(node, sid) {
             directives.assign_field(data, self);
-        }
-
-        if let Some(version) = &directives.version {
-            let required =
-                VersionReq::parse(SUPPORTED_VERSION).expect("invalid required version definition");
-            let parsed = Version::parse(version.value.trim());
-
-            if parsed.is_err() || parsed.is_ok_and(|v| !required.matches(&v)) {
-                let range = self.tree.get_symbol_range(version.sid);
-
-                self.reporter.error(
-                    range,
-                    DiagnosticKind::UnsupportedVersion(version.value.clone()),
-                );
-
-                self.abort = true;
-            }
         }
     }
 

@@ -144,7 +144,7 @@ impl CompletionContext {
 
     fn build_document_template_snippet(&self) -> CompletionItem {
         let snippet = [
-            ";; @version 0.1.0-beta",
+            ";; @file toolchain=\"0.1.0-beta\"",
             "",
             "[#] title=\"${1:Title}\"",
             "[#] author={\"${2:Author}\"}",

@@ -1,0 +1,20 @@
+---
+source: voxalfa-core/src/tests/utils.rs
+expression: output_str
+---
+=== INPUT ===
+;; @file toolchain="0.1.0-alpha"
+
+[#] title="foo"
+[$] key={C} | time={4,4} | tempo={100} | voices={S}
+
+---
+
+[S] |d :r !m :f ||
+
+=== DIAGNOSTICS ===
+error[E000]: unsupported version 0.1.0-alpha (=0.1.0-beta)
+  ┌─ unsupported_toolchain_error.vfa:2:20
+  │
+2 │ ;; @file toolchain="0.1.0-alpha"
+  │                    ^^^^^^^^^^^^^

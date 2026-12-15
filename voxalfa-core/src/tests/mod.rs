@@ -462,13 +462,45 @@ fn test_unmatched_mark_timestamp() {
 #[test]
 fn test_unknown_directive_error() {
     let source = r#"
-;; @invalid foo 
+;; @invalid foo="bar"
 [$] time={4,4} | voices={S}
 ---
 [S] |d :r !m :f ||
 "#;
 
     assert_diagnostic_snapshot("unknown_directive_error", source);
+}
+
+#[test]
+fn test_file_directive_toolchain() {
+    let source = r#"
+;; @file toolchain="0.1.0-beta"
+
+[#] title="foo"
+[$] key={C} | time={4,4} | tempo={100} | voices={S}
+
+---
+
+[S] |d :r !m :f ||
+"#;
+
+    assert_diagnostic_snapshot("file_directive_toolchain", source);
+}
+
+#[test]
+fn test_unsupported_toolchain_error() {
+    let source = r#"
+;; @file toolchain="0.1.0-alpha"
+
+[#] title="foo"
+[$] key={C} | time={4,4} | tempo={100} | voices={S}
+
+---
+
+[S] |d :r !m :f ||
+"#;
+
+    assert_diagnostic_snapshot("unsupported_toolchain_error", source);
 }
 
 #[test]
