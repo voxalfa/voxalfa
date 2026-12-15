@@ -93,6 +93,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
 
         let default_key = data.header.get_params(|p| &p.key).copied();
         let key_directive = data.header.directives.key.as_ref();
+
         let bridge_tone = key_directive.and_then(|k| k.bridge_tone).unwrap_or(true);
 
         Self {
@@ -555,7 +556,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
 
         let custom_prefix = key_style
             .and_then(|key| key.prefix.as_deref())
-            .map(str::trim);
+            .map(|prefix| prefix.trim());
 
         let prefix = match custom_prefix {
             Some(prefix) if !prefix.is_empty() => prefix,

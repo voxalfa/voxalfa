@@ -47,8 +47,7 @@ fn default_header_layout() -> BlockStyle {
             bottom: DEFAULT_HEADER_MARGIN_BOTTOM,
             ..EdgeValues::default()
         },
-        padding: EdgeValues::default(),
-        center: None,
+        ..BlockStyle::default()
     }
 }
 
@@ -60,8 +59,7 @@ fn default_system_layout() -> SystemLayout {
                 bottom: DEFAULT_SYSTEM_MARGIN_BOTTOM,
                 ..EdgeValues::default()
             },
-            padding: EdgeValues::default(),
-            center: None,
+            ..BlockStyle::default()
         },
         pulse_padding: DEFAULT_PULSE_PADDING,
         marker_gap: DEFAULT_MARKER_GAP,

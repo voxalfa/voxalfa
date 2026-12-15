@@ -1,15 +1,18 @@
-use tree_sitter::{Node, Range};
+use std::collections::BTreeMap;
 
 use crate::{
     ast::{
         parser::Parser,
-        symbols::{ScopeId, SymbolRef},
+        symbols::{ScopeId, SymbolId, SymbolRef},
     },
     diagnostics::types::DiagnosticKind,
     ts_utils::{node_types, types::AssignmentData},
 };
 
-use super::template::Template;
+use super::{
+    template::Template,
+    utils::{AssignmentContext, invalid_directive, resolve_assignment},
+};
 
 #[derive(Debug, Clone, Default)]
 pub struct RowCell {
@@ -19,10 +22,12 @@ pub struct RowCell {
 
 #[derive(Debug, Clone, Default)]
 pub struct Row {
+    pub sid: ScopeId,
     pub left: Option<RowCell>,
     pub center: Option<RowCell>,
     pub right: Option<RowCell>,
     pub style: Option<String>,
+    pub fields: BTreeMap<String, SymbolId>,
 }
 
 impl Row {
@@ -48,46 +53,63 @@ pub fn parse_row(context: &mut Parser, data: &AssignmentData, directive: &str) -
     }
 
     let mut raw = RawRow::default();
+    let mut fields = BTreeMap::new();
     let mut cursor = node.walk();
 
-    for assignment in node.named_children(&mut cursor) {
-        let Some((key, key_range, value_node)) = assignment_parts(context, assignment) else {
-            continue;
-        };
+    for assignment_node in node.named_children(&mut cursor) {
+        match assignment_node.kind_id() {
+            node_types::PARAMETER_ASSIGNMENT => {}
+            _ => continue,
+        }
+
+        let assignment = resolve_assignment(context, assignment_node)?;
+        let key = assignment.key.as_str();
+        let key_range = assignment.key_node.range();
+        let mut ctx = AssignmentContext::new(context, &assignment, directive, scope_id);
 
         if key == "style" {
-            raw.style = context.parse_node::<String>(value_node, scope_id);
+            ctx.assign(&mut fields, &mut raw.style);
             continue;
         }
 
-        let (name, styles) = match key.strip_suffix("-style") {
+        let (name, is_style) = match key.strip_suffix("-style") {
             Some(name) => (name, true),
-            None => (key.as_str(), false),
+            None => (key, false),
         };
 
-        let Some(cell) = raw.cell_mut(name) else {
-            context.reporter.error(
-                key_range,
-                DiagnosticKind::InvalidDirective(
-                    directive.to_string(),
-                    format!("unknown cell '{key}'"),
-                ),
-            );
-            continue;
+        let cell = match name {
+            "left" => &mut raw.left,
+            "center" => &mut raw.center,
+            "right" => &mut raw.right,
+            _ => {
+                invalid_directive(
+                    context,
+                    key_range,
+                    directive,
+                    &format!("unknown cell '{key}'"),
+                );
+                continue;
+            }
         };
 
-        if styles {
-            cell.styles = parse_styles(context, value_node, scope_id);
-        } else {
-            cell.templates = parse_templates(context, value_node, scope_id, directive);
+        if let Some(value) = ctx.parse::<Vec<_>>() {
+            ctx.record(&mut fields, &value);
+
+            if is_style {
+                cell.styles = value.value.into_iter().map(|v| v.value).collect();
+            } else {
+                cell.templates = parse_templates(context, value.value, directive);
+            }
         }
     }
 
     let row = Row {
+        sid: scope_id,
         left: raw.left.into_cell(),
         center: raw.center.into_cell(),
         right: raw.right.into_cell(),
         style: raw.style,
+        fields,
     };
 
     if row.is_empty() {
@@ -105,34 +127,17 @@ pub fn parse_row(context: &mut Parser, data: &AssignmentData, directive: &str) -
     Some(row)
 }
 
-fn assignment_parts<'a>(context: &mut Parser, node: Node<'a>) -> Option<(String, Range, Node<'a>)> {
-    if node.kind_id() != node_types::PARAMETER_ASSIGNMENT {
-        return None;
-    }
-
-    let key_node = node.child_by_field_name("name")?;
-    let value_node = node.child_by_field_name("value")?;
-    let key = context.resolve_node_string(key_node)?;
-
-    Some((key, key_node.range(), value_node))
-}
-
 fn parse_templates(
     context: &mut Parser,
-    node: Node<'_>,
-    scope_id: ScopeId,
+    values: Vec<SymbolRef<String>>,
     directive: &str,
 ) -> Vec<Template> {
-    let Some(values) = context.parse_node::<Vec<SymbolRef<String>>>(node, scope_id) else {
-        return Vec::new();
-    };
-
     values
         .into_iter()
-        .filter_map(|value| {
-            let range = context.tree.get_symbol_range(value.sid);
+        .filter_map(|v| {
+            let range = context.tree.get_symbol_range(v.sid);
 
-            Template::parse(&value.value)
+            Template::parse(&v.value)
                 .inspect_err(|error| {
                     context.reporter.error(
                         range,
@@ -144,32 +149,12 @@ fn parse_templates(
         .collect()
 }
 
-fn parse_styles(context: &mut Parser, node: Node<'_>, scope_id: ScopeId) -> Vec<String> {
-    context
-        .parse_node::<Vec<SymbolRef<String>>>(node, scope_id)
-        .unwrap_or_default()
-        .into_iter()
-        .map(|value| value.value)
-        .collect()
-}
-
 #[derive(Default)]
 struct RawRow {
     left: RawCell,
     center: RawCell,
     right: RawCell,
     style: Option<String>,
-}
-
-impl RawRow {
-    fn cell_mut(&mut self, name: &str) -> Option<&mut RawCell> {
-        match name {
-            "left" => Some(&mut self.left),
-            "center" => Some(&mut self.center),
-            "right" => Some(&mut self.right),
-            _ => None,
-        }
-    }
 }
 
 #[derive(Default)]

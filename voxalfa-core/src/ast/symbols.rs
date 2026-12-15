@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::ops::{Deref, DerefMut};
 
 use tree_sitter::Point;
 
@@ -20,10 +21,34 @@ pub type LyricStringId = usize;
 pub type Comment = SymbolRef<String>;
 pub type Field<T> = Option<SymbolRef<T>>;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct SymbolRef<T> {
     pub sid: SymbolId,
     pub value: T,
+}
+
+impl<T> Deref for SymbolRef<T> {
+    type Target = T;
+
+    fn deref(&self) -> &Self::Target {
+        &self.value
+    }
+}
+
+impl<T> DerefMut for SymbolRef<T> {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.value
+    }
+}
+
+impl<T> SymbolRef<T> {
+    pub fn new(sid: SymbolId, value: T) -> Self {
+        Self { sid, value }
+    }
+
+    pub fn map<U>(self, f: impl FnOnce(T) -> U) -> SymbolRef<U> {
+        SymbolRef::new(self.sid, f(self.value))
+    }
 }
 
 pub trait FieldAssign {

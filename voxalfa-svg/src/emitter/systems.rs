@@ -437,11 +437,13 @@ impl<'a> SystemEmitter<'a> {
 
         let note_offset = self.options.elements.note.left();
         let note_style = &self.options.elements.note;
-        let underline_width = note_style.underline(DEFAULT_UNDERLINE_STROKE);
 
-        let underline_y = baseline
-            + self.fonts.text.note.descent()
-            + note_style.underline_gap(DEFAULT_UNDERLINE_GAP);
+        let underline_width = note_style
+            .underline_stroke
+            .unwrap_or(DEFAULT_UNDERLINE_STROKE);
+
+        let underline_gap = note_style.underline_gap.unwrap_or(DEFAULT_UNDERLINE_GAP);
+        let underline_y = baseline + self.fonts.text.note.descent() + underline_gap;
 
         for (pulse_id, pulse) in self.system.pulses.iter().enumerate() {
             let offset = self.system.pulse_offsets[pulse_id];
@@ -692,8 +694,9 @@ impl<'a> SystemEmitter<'a> {
     fn emit_lyric_row(&mut self, segments: &[PlacedLyric], baseline: f32) -> Result<()> {
         let font = &self.fonts.text.lyric;
         let style = &self.options.elements.lyrics;
-        let underline_width = style.underline(DEFAULT_UNDERLINE_STROKE);
-        let underline_y = baseline + font.descent() + style.underline_gap(DEFAULT_UNDERLINE_GAP);
+        let underline_width = style.underline_stroke.unwrap_or(DEFAULT_UNDERLINE_STROKE);
+        let underline_y =
+            baseline + font.descent() + style.underline_gap.unwrap_or(DEFAULT_UNDERLINE_GAP);
         let mut underline_start = None;
 
         for segment in segments {

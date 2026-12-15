@@ -606,9 +606,9 @@ fn get_builtin_context(target: Node<'_>, source: &str) -> Option<Builtin> {
 
 fn get_section_context(document: &Document, line: usize) -> Option<SectionContext> {
     let header = &document.data.header;
-    let verses = header.metadata.verses.clone().map(|v| v.value);
+    let verses = header.metadata.verses.map(|v| v.value);
 
-    let mut time = header.params.time.clone()?.value;
+    let mut time = header.params.time?.value;
 
     for section in &document.data.body.sections {
         if let Some(new_time) = &section.params.time {

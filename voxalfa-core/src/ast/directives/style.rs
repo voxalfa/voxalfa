@@ -1,6 +1,11 @@
+use std::collections::BTreeMap;
+
 use super::utils::{AssignmentContext, invalid_directive, resolve_assignment};
 use crate::{
-    ast::parser::Parser,
+    ast::{
+        parser::Parser,
+        symbols::{ScopeId, SymbolId},
+    },
     ts_utils::{node_types, types::AssignmentData},
 };
 
@@ -115,8 +120,10 @@ impl FontStretch {
     }
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Default, Clone, PartialEq)]
 pub struct ElementStyle {
+    pub sid: ScopeId,
+    pub name: String,
     pub font_family: Option<String>,
     pub font_size: Option<f32>,
     pub font_weight: Option<u16>,
@@ -128,16 +135,29 @@ pub struct ElementStyle {
     pub margin: EdgeValues,
     pub padding: EdgeValues,
     pub line_gap: Option<f32>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct BlockStyle {
-    pub margin: EdgeValues,
-    pub padding: EdgeValues,
-    pub center: Option<bool>,
+    pub fields: BTreeMap<String, SymbolId>,
 }
 
 impl ElementStyle {
+    pub fn merge(&mut self, patch: &Self) {
+        merge_option(&mut self.font_family, &patch.font_family);
+        merge_option(&mut self.font_size, &patch.font_size);
+        merge_option(&mut self.font_weight, &patch.font_weight);
+        merge_option(&mut self.font_stretch, &patch.font_stretch);
+        merge_option(&mut self.italic, &patch.italic);
+        merge_option(&mut self.color, &patch.color);
+        merge_option(&mut self.underline_stroke, &patch.underline_stroke);
+        merge_option(&mut self.underline_gap, &patch.underline_gap);
+        merge_option(&mut self.line_gap, &patch.line_gap);
+
+        self.margin.merge(&patch.margin);
+        self.padding.merge(&patch.padding);
+
+        for (name, sid) in &patch.fields {
+            self.fields.insert(name.clone(), *sid);
+        }
+    }
+
     pub fn top(&self) -> f32 {
         self.margin.top + self.padding.top
     }
@@ -165,37 +185,33 @@ impl ElementStyle {
     pub fn gap_to(&self, next: &Self) -> f32 {
         self.right() + next.left()
     }
-
-    pub fn size(&self, default: f32) -> f32 {
-        self.font_size.unwrap_or(default)
-    }
-
-    pub fn underline(&self, default: f32) -> f32 {
-        self.underline_stroke.unwrap_or(default)
-    }
-
-    pub fn underline_gap(&self, default: f32) -> f32 {
-        self.underline_gap.unwrap_or(default)
-    }
-
-    pub fn merge(&mut self, patch: &Self) {
-        merge_option(&mut self.font_family, &patch.font_family);
-        merge_option(&mut self.font_size, &patch.font_size);
-        merge_option(&mut self.font_weight, &patch.font_weight);
-        merge_option(&mut self.font_stretch, &patch.font_stretch);
-        merge_option(&mut self.italic, &patch.italic);
-        merge_option(&mut self.color, &patch.color);
-        merge_option(&mut self.underline_stroke, &patch.underline_stroke);
-        merge_option(&mut self.underline_gap, &patch.underline_gap);
-
-        self.margin.merge(&patch.margin);
-        self.padding.merge(&patch.padding);
-    }
 }
 
 fn merge_option<T: Clone>(target: &mut Option<T>, patch: &Option<T>) {
-    if patch.is_some() {
-        *target = patch.clone();
+    if let Some(value) = patch {
+        *target = Some(value.clone());
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct BlockStyle {
+    pub sid: ScopeId,
+    pub margin: EdgeValues,
+    pub padding: EdgeValues,
+    pub center: Option<bool>,
+    pub fields: BTreeMap<String, SymbolId>,
+}
+
+impl BlockStyle {
+    pub fn merge(&mut self, patch: &Self) {
+        self.margin.merge(&patch.margin);
+        self.padding.merge(&patch.padding);
+
+        merge_option(&mut self.center, &patch.center);
+
+        for (name, sid) in &patch.fields {
+            self.fields.insert(name.clone(), *sid);
+        }
     }
 }
 
@@ -209,9 +225,10 @@ pub fn parse_block_style(parser: &mut Parser, data: &AssignmentData) -> Option<B
     }
 
     let mut style = BlockStyle {
+        sid: data.scope_id,
         margin: EdgeValues::unset(),
         padding: EdgeValues::unset(),
-        center: None,
+        ..BlockStyle::default()
     };
 
     for assignment in node.named_children(&mut node.walk()) {
@@ -223,9 +240,9 @@ pub fn parse_block_style(parser: &mut Parser, data: &AssignmentData) -> Option<B
         let mut ctx = AssignmentContext::new(parser, &assignment, name, data.scope_id);
 
         if assignment.key == "center" {
-            style.center = ctx.parse::<bool>();
+            ctx.assign(&mut style.fields, &mut style.center);
         } else {
-            ctx.apply_box_modifier(&mut style.margin, &mut style.padding)?;
+            ctx.apply_box_modifier(&mut style.fields, &mut style.margin, &mut style.padding);
         }
     }
 
@@ -241,12 +258,11 @@ pub fn parse_style(parser: &mut Parser, data: &AssignmentData) -> Option<(String
     }
 
     let mut style = ElementStyle {
+        sid: data.scope_id,
         margin: EdgeValues::unset(),
         padding: EdgeValues::unset(),
         ..ElementStyle::default()
     };
-
-    let mut name = None;
 
     for assignment in node.named_children(&mut node.walk()) {
         if assignment.kind_id() != node_types::PARAMETER_ASSIGNMENT {
@@ -254,54 +270,62 @@ pub fn parse_style(parser: &mut Parser, data: &AssignmentData) -> Option<(String
         }
 
         let assignment = resolve_assignment(parser, assignment)?;
+        let fields = &mut style.fields;
         let mut ctx = AssignmentContext::new(parser, &assignment, "style", data.scope_id);
 
         match assignment.key.as_str() {
-            "name" => name = ctx.parse(),
-            "color" => style.color = ctx.parse(),
-            "underline-stroke" => style.underline_stroke = ctx.parse_number(),
-            "underline-gap" => style.underline_gap = ctx.parse_number(),
-            "line-gap" => style.line_gap = ctx.parse_number(),
-            "font-family" => style.font_family = ctx.parse(),
-            "font-size" => style.font_size = ctx.parse_number(),
+            "name" if let Some(value) = ctx.parse::<String>() => {
+                ctx.record(fields, &value);
+                style.name = value.value;
+            }
+            "color" => ctx.assign(fields, &mut style.color),
+            "underline-stroke" => ctx.assign_number(fields, &mut style.underline_stroke),
+            "underline-gap" => ctx.assign_number(fields, &mut style.underline_gap),
+            "line-gap" => ctx.assign_number(fields, &mut style.line_gap),
+            "font-family" => ctx.assign(fields, &mut style.font_family),
+            "font-size" => ctx.assign_number(fields, &mut style.font_size),
 
-            "font-style" => {
-                let value = ctx.parse::<String>()?;
-
-                match value.as_str() {
-                    "normal" => style.italic = Some(false),
-                    "italic" => style.italic = Some(true),
+            "font-style" if let Some(symbol) = ctx.parse::<String>() => {
+                match symbol.value.as_str() {
+                    "normal" => {
+                        ctx.record(fields, &symbol);
+                        style.italic = Some(false);
+                    }
+                    "italic" => {
+                        ctx.record(fields, &symbol);
+                        style.italic = Some(true);
+                    }
                     _ => ctx.invalid_value("invalid font style"),
                 }
             }
-            "font-weight" => {
-                let value = ctx.parse::<String>()?;
 
-                if let Some(weight) = font_weight(&value) {
+            "font-weight" if let Some(value) = ctx.parse::<String>() => {
+                if let Some(weight) = font_weight(value.value.as_str()) {
+                    ctx.record(fields, &value);
                     style.font_weight = Some(weight);
                 } else {
                     ctx.invalid_value("invalid weight value");
                 }
             }
-            "font-stretch" => {
-                let value = ctx.parse::<String>()?;
 
-                if let Some(stretch) = FontStretch::parse(&value) {
+            "font-stretch" if let Some(value) = ctx.parse::<String>() => {
+                if let Some(stretch) = FontStretch::parse(value.value.as_str()) {
+                    ctx.record(fields, &value);
                     style.font_stretch = Some(stretch);
                 } else {
                     ctx.invalid_value("invalid stretch value");
                 }
             }
-            _ => ctx.apply_box_modifier(&mut style.margin, &mut style.padding)?,
+            _ => ctx.apply_box_modifier(fields, &mut style.margin, &mut style.padding),
         }
     }
 
-    if let Some(name) = name {
-        Some((name, style))
-    } else {
+    if !style.fields.contains_key("name") {
         invalid_directive(parser, node.range(), "style", "missing 'name'");
-        None
+        return None;
     }
+
+    Some((style.name.clone(), style))
 }
 
 fn font_weight(weight: &str) -> Option<u16> {

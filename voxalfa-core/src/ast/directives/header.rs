@@ -4,7 +4,10 @@ use semver::{Version, VersionReq};
 
 use crate::{
     SUPPORTED_VERSION,
-    ast::{parser::Parser, symbols::FieldAssign},
+    ast::{
+        parser::Parser,
+        symbols::{FieldAssign, ScopeId, SymbolId},
+    },
     diagnostics::types::DiagnosticKind,
     ts_utils::{node_types, types::AssignmentData},
 };
@@ -17,7 +20,9 @@ use super::{
 
 #[derive(Debug, Default)]
 pub struct FileDirective {
+    pub sid: ScopeId,
     pub toolchain: Option<String>,
+    pub fields: BTreeMap<String, SymbolId>,
 }
 
 #[derive(Debug, Default)]
@@ -66,7 +71,11 @@ impl HeaderDirective {
         let parsed = parse_style(context, &data);
 
         if let Some((name, style)) = parsed {
-            self.elements.insert(name, style);
+            if let Some(existing) = self.elements.get_mut(&name) {
+                existing.merge(&style);
+            } else {
+                self.elements.insert(name, style);
+            }
         }
     }
 
@@ -81,13 +90,16 @@ impl HeaderDirective {
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PageStyle {
+    pub sid: ScopeId,
     pub width: Option<f32>,
     pub height: Option<f32>,
     pub margin: EdgeValues,
+    pub fields: BTreeMap<String, SymbolId>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SystemStyle {
+    pub sid: ScopeId,
     pub block: BlockStyle,
     pub pulse_padding: Option<f32>,
     pub marker_gap: Option<f32>,
@@ -95,6 +107,7 @@ pub struct SystemStyle {
     pub brace_stroke: Option<f32>,
     pub pickup: Option<Pickup>,
     pub layout: Option<SystemLayoutStyle>,
+    pub fields: BTreeMap<String, SymbolId>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -129,18 +142,22 @@ impl Pickup {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct TempoStyle {
+    pub sid: ScopeId,
     pub value: f32,
     pub text: String,
     pub style: Option<String>,
+    pub fields: BTreeMap<String, SymbolId>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct KeyStyle {
+    pub sid: ScopeId,
     pub prefix: Option<String>,
     pub label_style: Option<String>,
     pub bridge_tone: Option<bool>,
+    pub fields: BTreeMap<String, SymbolId>,
 }
 
 fn parse_file(parser: &mut Parser, data: &AssignmentData) -> Option<FileDirective> {
@@ -151,7 +168,10 @@ fn parse_file(parser: &mut Parser, data: &AssignmentData) -> Option<FileDirectiv
         return None;
     }
 
-    let mut file = FileDirective::default();
+    let mut file = FileDirective {
+        sid: data.scope_id,
+        ..FileDirective::default()
+    };
 
     for assignment in node.named_children(&mut node.walk()) {
         if assignment.kind_id() != node_types::PARAMETER_ASSIGNMENT {
@@ -160,6 +180,7 @@ fn parse_file(parser: &mut Parser, data: &AssignmentData) -> Option<FileDirectiv
 
         let assignment = resolve_assignment(parser, assignment)?;
         let value_range = assignment.value_node.range();
+        let fields = &mut file.fields;
         let mut ctx = AssignmentContext::new(parser, &assignment, "file", data.scope_id);
 
         match assignment.key.as_str() {
@@ -167,16 +188,17 @@ fn parse_file(parser: &mut Parser, data: &AssignmentData) -> Option<FileDirectiv
                 let required = VersionReq::parse(SUPPORTED_VERSION)
                     .expect("invalid required version definition");
 
-                let parsed = Version::parse(toolchain.trim());
+                let parsed = Version::parse(toolchain.value.trim());
 
                 if parsed.is_err() || parsed.is_ok_and(|v| !required.matches(&v)) {
                     parser.reporter.error(
                         value_range,
-                        DiagnosticKind::UnsupportedVersion(toolchain.clone()),
+                        DiagnosticKind::UnsupportedVersion(toolchain.value.clone()),
                     );
                     parser.abort();
                 } else {
-                    file.toolchain = Some(toolchain);
+                    ctx.record(fields, &toolchain);
+                    file.toolchain = Some(toolchain.value);
                 }
             }
             _ => ctx.invalid_key(),
@@ -195,6 +217,7 @@ fn parse_page_style(parser: &mut Parser, data: &AssignmentData) -> Option<PageSt
     }
 
     let mut style = PageStyle {
+        sid: data.scope_id,
         margin: EdgeValues::unset(),
         ..PageStyle::default()
     };
@@ -205,14 +228,13 @@ fn parse_page_style(parser: &mut Parser, data: &AssignmentData) -> Option<PageSt
         }
 
         let assignment = resolve_assignment(parser, assignment)?;
+        let fields = &mut style.fields;
         let mut ctx = AssignmentContext::new(parser, &assignment, "page", data.scope_id);
 
         match assignment.key.as_str() {
-            "width" => style.width = ctx.parse_number(),
-            "height" => style.height = ctx.parse_number(),
-            _ => {
-                let _ = ctx.apply_margin_modifier(&mut style.margin);
-            }
+            "width" => ctx.assign_number(fields, &mut style.width),
+            "height" => ctx.assign_number(fields, &mut style.height),
+            _ => ctx.apply_margin_modifier(fields, &mut style.margin),
         }
     }
 
@@ -228,10 +250,11 @@ fn parse_system_style(parser: &mut Parser, data: &AssignmentData) -> Option<Syst
     }
 
     let mut style = SystemStyle {
+        sid: data.scope_id,
         block: BlockStyle {
             margin: EdgeValues::unset(),
             padding: EdgeValues::unset(),
-            center: None,
+            ..BlockStyle::default()
         },
         ..SystemStyle::default()
     };
@@ -242,26 +265,38 @@ fn parse_system_style(parser: &mut Parser, data: &AssignmentData) -> Option<Syst
         }
 
         let assignment = resolve_assignment(parser, assignment)?;
+        let fields = &mut style.fields;
+        let block = &mut style.block;
         let mut ctx = AssignmentContext::new(parser, &assignment, "system", data.scope_id);
 
         match assignment.key.as_str() {
-            "pulse-padding" => style.pulse_padding = ctx.parse::<f32>(),
-            "marker-gap" => style.marker_gap = ctx.parse::<f32>(),
-            "barline-stroke" => style.barline_stroke = ctx.parse_number(),
-            "brace-stroke" => style.brace_stroke = ctx.parse_number(),
-            "pickup" if let Some(value) = ctx.parse::<String>() => match value.as_str() {
-                "offset" => style.pickup = Some(Pickup::Offset),
-                "stretch" => style.pickup = Some(Pickup::Stretch),
+            "pulse-padding" => ctx.assign::<f32>(fields, &mut style.pulse_padding),
+            "marker-gap" => ctx.assign::<f32>(fields, &mut style.marker_gap),
+            "barline-stroke" => ctx.assign_number(fields, &mut style.barline_stroke),
+            "brace-stroke" => ctx.assign_number(fields, &mut style.brace_stroke),
+            "pickup" if let Some(value) = ctx.parse::<String>() => match value.value.as_str() {
+                "offset" => {
+                    ctx.record(fields, &value);
+                    style.pickup = Some(Pickup::Offset);
+                }
+                "stretch" => {
+                    ctx.record(fields, &value);
+                    style.pickup = Some(Pickup::Stretch);
+                }
                 _ => ctx.invalid_value("invalid pickup value"),
             },
-            "layout" if let Some(value) = ctx.parse::<String>() => match value.as_str() {
-                "classic" => style.layout = Some(SystemLayoutStyle::Classic),
-                "simplified" => style.layout = Some(SystemLayoutStyle::Simplified),
+            "layout" if let Some(value) = ctx.parse::<String>() => match value.value.as_str() {
+                "classic" => {
+                    ctx.record(fields, &value);
+                    style.layout = Some(SystemLayoutStyle::Classic);
+                }
+                "simplified" => {
+                    ctx.record(fields, &value);
+                    style.layout = Some(SystemLayoutStyle::Simplified);
+                }
                 _ => ctx.invalid_value("invalid system layout"),
             },
-            _ => {
-                let _ = ctx.apply_box_modifier(&mut style.block.margin, &mut style.block.padding);
-            }
+            _ => ctx.apply_box_modifier(&mut block.fields, &mut block.margin, &mut block.padding),
         }
     }
 
@@ -276,9 +311,10 @@ fn parse_tempo(parser: &mut Parser, data: &AssignmentData) -> Option<TempoStyle>
         return None;
     }
 
-    let mut tempo = TempoStyle::default();
     let mut value = None;
     let mut text = None;
+    let mut style = None;
+    let mut fields = BTreeMap::new();
 
     for assignment in node.named_children(&mut node.walk()) {
         if assignment.kind_id() != node_types::PARAMETER_ASSIGNMENT {
@@ -289,27 +325,30 @@ fn parse_tempo(parser: &mut Parser, data: &AssignmentData) -> Option<TempoStyle>
         let mut ctx = AssignmentContext::new(parser, &assignment, "tempo", data.scope_id);
 
         match assignment.key.as_str() {
-            "value" => value = ctx.parse_number(),
-            "text" => text = ctx.parse(),
-            "style" => tempo.style = ctx.parse(),
+            "value" => ctx.assign_number(&mut fields, &mut value),
+            "text" => ctx.assign(&mut fields, &mut text),
+            "style" => ctx.assign(&mut fields, &mut style),
             _ => ctx.invalid_key(),
         }
     }
 
-    if let Some(value) = value {
-        if let Some(text) = text {
-            tempo.value = value;
-            tempo.text = text;
-
-            return Some(tempo);
-        } else {
-            invalid_directive(parser, data.value_range, "tempo", "missing 'text' field");
-        }
-    } else {
+    let Some(value) = value else {
         invalid_directive(parser, data.value_range, "tempo", "missing 'value' field");
-    }
+        return None;
+    };
 
-    None
+    let Some(text) = text else {
+        invalid_directive(parser, data.value_range, "tempo", "missing 'text' field");
+        return None;
+    };
+
+    Some(TempoStyle {
+        sid: data.scope_id,
+        value,
+        text,
+        style,
+        fields,
+    })
 }
 
 fn parse_key(parser: &mut Parser, data: &AssignmentData) -> Option<KeyStyle> {
@@ -320,7 +359,10 @@ fn parse_key(parser: &mut Parser, data: &AssignmentData) -> Option<KeyStyle> {
         return None;
     }
 
-    let mut key_style = KeyStyle::default();
+    let mut key_style = KeyStyle {
+        sid: data.scope_id,
+        ..KeyStyle::default()
+    };
 
     for assignment in node.named_children(&mut node.walk()) {
         if assignment.kind_id() != node_types::PARAMETER_ASSIGNMENT {
@@ -328,12 +370,13 @@ fn parse_key(parser: &mut Parser, data: &AssignmentData) -> Option<KeyStyle> {
         }
 
         let assignment = resolve_assignment(parser, assignment)?;
+        let fields = &mut key_style.fields;
         let mut ctx = AssignmentContext::new(parser, &assignment, "key", data.scope_id);
 
         match assignment.key.as_str() {
-            "prefix" => key_style.prefix = ctx.parse(),
-            "label-style" => key_style.label_style = ctx.parse(),
-            "bridge-tone" => key_style.bridge_tone = ctx.parse(),
+            "prefix" => ctx.assign(fields, &mut key_style.prefix),
+            "label-style" => ctx.assign(fields, &mut key_style.label_style),
+            "bridge-tone" => ctx.assign(fields, &mut key_style.bridge_tone),
             _ => ctx.invalid_key(),
         }
     }

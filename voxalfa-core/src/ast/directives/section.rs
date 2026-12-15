@@ -1,5 +1,10 @@
+use std::collections::BTreeMap;
+
 use crate::{
-    ast::{parser::Parser, symbols::FieldAssign},
+    ast::{
+        parser::Parser,
+        symbols::{FieldAssign, ScopeId, SymbolId},
+    },
     diagnostics::types::DiagnosticKind,
     ts_utils::{node_types, types::AssignmentData},
 };
@@ -27,10 +32,12 @@ impl FieldAssign for SectionDirective {
 
 #[derive(Debug, Clone)]
 pub struct Label {
+    pub sid: ScopeId,
     pub text: String,
     pub style: Option<String>,
     pub index: f32,
     pub align: LabelAlign,
+    pub fields: BTreeMap<String, SymbolId>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -74,8 +81,9 @@ pub fn parse_label(parser: &mut Parser, data: &AssignmentData) -> Option<Label> 
 
     let mut text = None;
     let mut style = None;
-    let mut index = 0.0;
+    let mut index = None;
     let mut align = LabelAlign::default();
+    let mut fields = BTreeMap::new();
 
     for assignment in node.named_children(&mut node.walk()) {
         if assignment.kind_id() != node_types::PARAMETER_ASSIGNMENT {
@@ -86,16 +94,16 @@ pub fn parse_label(parser: &mut Parser, data: &AssignmentData) -> Option<Label> 
         let mut ctx = AssignmentContext::new(parser, &assignment, "label", data.scope_id);
 
         match assignment.key.as_str() {
-            "text" => text = ctx.parse(),
-            "style" => style = ctx.parse(),
-            "index" if let Some(value) = ctx.parse() => index = value,
-            "align" => {
-                let Some(value) = ctx.parse::<String>() else {
-                    continue;
-                };
+            "text" => ctx.assign(&mut fields, &mut text),
+            "style" => ctx.assign(&mut fields, &mut style),
+            "index" => ctx.assign::<f32>(&mut fields, &mut index),
 
-                match LabelAlign::try_from(value.as_str()) {
-                    Ok(value) => align = value,
+            "align" if let Some(symbol) = ctx.parse::<String>() => {
+                match LabelAlign::try_from(symbol.value.as_str()) {
+                    Ok(value_align) => {
+                        ctx.record(&mut fields, &symbol);
+                        align = value_align;
+                    }
                     Err(()) => ctx.invalid_value("invalid align value"),
                 }
             }
@@ -109,9 +117,11 @@ pub fn parse_label(parser: &mut Parser, data: &AssignmentData) -> Option<Label> 
     };
 
     Some(Label {
+        sid: data.scope_id,
+        index: index.unwrap_or_default(),
         text,
         style,
-        index,
         align,
+        fields,
     })
 }

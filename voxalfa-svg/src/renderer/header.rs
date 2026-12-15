@@ -58,6 +58,7 @@ fn default_rows(header: &HeaderView) -> Vec<Row> {
                 "composer-text",
             )])),
             style: Some("author-row".to_string()),
+            ..Default::default()
         },
         Row {
             right: Some(cell_parts(&[(

@@ -351,7 +351,7 @@ impl FontMetrics {
         style.underline_stroke.map(|thickness| TextUnderline {
             width: self.width(text),
             thickness,
-            offset: self.descent() + style.underline_gap(DEFAULT_UNDERLINE_GAP),
+            offset: self.descent() + style.underline_gap.unwrap_or(DEFAULT_UNDERLINE_GAP),
         })
     }
 
@@ -505,7 +505,7 @@ impl<'a> FontBuilder<'a> {
             query.weight,
             query.stretch,
             query.italic,
-            style.size(DEFAULT_ELEMENT_FONT_SIZE),
+            style.font_size.unwrap_or(DEFAULT_ELEMENT_FONT_SIZE),
         )?;
 
         self.register(&face);

@@ -188,7 +188,11 @@ impl<'a> Parser<'a> {
         parent_sid: ScopeId,
         section: &mut Section,
     ) {
-        if let Some(data) = self.resolve_assignment_data(node, parent_sid) {
+        let sid = self
+            .tree
+            .add_scope(ScopeKind::DirectiveLine, node.range(), parent_sid.into());
+
+        if let Some(data) = self.resolve_assignment_data(node, sid) {
             section.directives.assign_field(data, self);
         }
     }
