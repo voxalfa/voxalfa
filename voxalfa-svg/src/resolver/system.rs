@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use voxalfa_core::ast::directives::Pickup;
 
 use crate::{
@@ -11,11 +13,11 @@ use crate::{
 
 pub fn build_systems<'a>(
     pulse_output: PulseResolverOutput<'a>,
-    pulse_width: f32,
+    width_map: BTreeMap<usize, f32>,
     max_width: f32,
     pickup: Pickup,
 ) -> Vec<System<'a>> {
-    let measures = build_measures(&pulse_output);
+    let measures = build_measures(&pulse_output, &width_map);
     let stretch = matches!(pickup, Pickup::Stretch);
 
     let mut systems = Vec::new();
@@ -31,6 +33,7 @@ pub fn build_systems<'a>(
             params.pickup_offset = measure.pickup_offset;
         }
 
+        let pulse_width = measure.pulse_width;
         let measure_width = (measure.end - measure.start) as f32 * pulse_width;
         let pickup_width = measure.pickup_offset as f32 * pulse_width;
 
@@ -45,7 +48,7 @@ pub fn build_systems<'a>(
         if overflow {
             if !params.measures.is_empty() {
                 let params = std::mem::take(&mut params);
-                let system = make_system(params, &pulse_output, pulse_width, stretch);
+                let system = make_system(params, &pulse_output, &width_map, stretch);
 
                 systems.push(system);
             }
@@ -59,7 +62,7 @@ pub fn build_systems<'a>(
     }
 
     if !params.measures.is_empty() {
-        let system = make_system(params, &pulse_output, pulse_width, stretch);
+        let system = make_system(params, &pulse_output, &width_map, stretch);
 
         systems.push(system);
     }
@@ -69,7 +72,10 @@ pub fn build_systems<'a>(
     systems
 }
 
-fn build_measures(pulse_output: &PulseResolverOutput<'_>) -> Vec<Measure> {
+fn build_measures(
+    pulse_output: &PulseResolverOutput<'_>,
+    width_map: &BTreeMap<usize, f32>,
+) -> Vec<Measure> {
     let mut measures: Vec<Measure> = Vec::new();
     let mut start = 0;
 
@@ -80,6 +86,7 @@ fn build_measures(pulse_output: &PulseResolverOutput<'_>) -> Vec<Measure> {
         let pickup_offset = chunk.len() % pulse_count;
         let measure_count = (chunk.len() - pickup_offset) / pulse_count;
         let base_offset = start + pickup_offset;
+        let pulse_width = width_map[&pulse_count];
 
         if pickup_offset > 0 {
             measures.push(Measure {
@@ -87,6 +94,7 @@ fn build_measures(pulse_output: &PulseResolverOutput<'_>) -> Vec<Measure> {
                 end: base_offset,
                 time: first.time,
                 pickup_offset: 0,
+                pulse_width,
             });
         }
 
@@ -97,6 +105,7 @@ fn build_measures(pulse_output: &PulseResolverOutput<'_>) -> Vec<Measure> {
                 start: offset,
                 end: offset + pulse_count,
                 time: first.time,
+                pulse_width,
                 pickup_offset,
             });
         }
@@ -154,13 +163,13 @@ fn scale_systems(systems: &mut Vec<System>, stretch_pickup: bool) {
 fn make_system<'a>(
     params: SystemParams,
     pulse_output: &PulseResolverOutput<'a>,
-    pulse_width: f32,
+    width_map: &BTreeMap<usize, f32>,
     stretched: bool,
 ) -> System<'a> {
     let time = params.measures[0].time;
     let layout = SystemLayout::new(pulse_output, params.measures);
     let (voices, lyric_groups) = layout.lyrics();
-    let pulses = layout.system_pulses(pulse_width);
+    let pulses = layout.system_pulses(width_map);
 
     let mut pulse_offsets = Vec::with_capacity(pulses.len());
     let mut x = 0.0;
@@ -238,7 +247,7 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
             .collect()
     }
 
-    fn system_pulses(&self, pulse_width: f32) -> Vec<SystemPulse<'a>> {
+    fn system_pulses(&self, width_map: &BTreeMap<usize, f32>) -> Vec<SystemPulse<'a>> {
         self.pulses()
             .map(|index| {
                 let pulse = &self.pulses[index];
@@ -255,7 +264,7 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
                     accent: pulse.accent,
                     measure_start: pulse.measure_start,
                     section_break: pulse.section_break,
-                    pulse_width,
+                    pulse_width: width_map[&pulse.time.top.into()],
                     groups: stack,
                     bridge_tones: pulse.bridge_tones.clone(),
                 }

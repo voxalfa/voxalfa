@@ -134,6 +134,7 @@ pub struct LyricToken {
 pub struct Measure {
     pub start: usize,
     pub end: usize,
+    pub pulse_width: f32,
     pub pickup_offset: usize,
     pub time: TimeSignature,
 }

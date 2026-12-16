@@ -45,10 +45,10 @@ pub fn resolve<'a>(
 
     let pulse_resolver = PulseResolver::new(data, &locale, lyrics, default_time);
     let pulse_output = pulse_resolver.resolve();
-    let pulse_content = note_metrics.resolve_pulse_width(&pulse_output.pulses, fonts);
-    let pulse_width = pulse_content + system.pulse_padding;
+    let pulse_padding = system.pulse_padding;
+    let width_map = note_metrics.build_pulse_map(&pulse_output.pulses, fonts, pulse_padding);
 
-    let systems = build_systems(pulse_output, pulse_width, content_width, system.pickup);
+    let systems = build_systems(pulse_output, width_map, content_width, system.pickup);
 
     Ok(ResolvedScore {
         header,

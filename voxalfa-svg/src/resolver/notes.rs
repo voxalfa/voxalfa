@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use voxalfa_core::{ast::solfa::PulseAccent, ir::solfa::NoteKind};
 
 use crate::{
@@ -41,19 +43,30 @@ impl NoteMetrics {
         }
     }
 
-    pub fn resolve_pulse_width(&self, pulses: &[PulseStack], fonts: &Fonts) -> f32 {
+    pub fn build_pulse_map(
+        &self,
+        pulses: &[PulseStack],
+        fonts: &Fonts,
+        extra_padding: f32,
+    ) -> BTreeMap<usize, f32> {
         let note = &fonts.text.note;
-        let mut width = note.width("ma") + fonts.text.octave.width("2");
+        let min_width = note.width("ma") + fonts.text.octave.width("2") + extra_padding;
+        let mut map: BTreeMap<usize, f32> = BTreeMap::new();
 
         for pulse in pulses {
+            let index = pulse.time.top.into();
+
             for group in &pulse.groups {
                 for unit in &group.rows {
-                    width = width.max(self.compute_pulse_width(pulse, unit, fonts));
+                    let entry = map.entry(index).or_insert(min_width);
+                    let width = self.compute_pulse_width(pulse, unit, fonts);
+
+                    *entry = entry.max(width + extra_padding);
                 }
             }
         }
 
-        width
+        map
     }
 
     fn compute_pulse_width(&self, pulse: &PulseStack, unit: &PulseNoteUnit, fonts: &Fonts) -> f32 {
