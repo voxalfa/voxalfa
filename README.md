@@ -13,7 +13,7 @@
 Voxalfa is a declarative, data-oriented language for composing and storing Tonic Sol-fa scores in a compact, human-readable format.
 
 > [!NOTE]
-> This project is in its early stages of development, and breaking changes are expected. See the [documentation](https://voxalfa.github.io/documentation) for the latest guide and reference.
+> This project is currently in beta phase. The language specification is mostly stable, but bugs are still expected.
 
 ## Key Features
 
@@ -23,6 +23,8 @@ Voxalfa is a declarative, data-oriented language for composing and storing Tonic
 - **Multiple Output Targets:** Compile seamlessly to SVG, MIDI, and more.
 - **Granular Control:** Full support for dynamics, multiple endings, and all kinds of directives.
 - **Rich Lyrics Support:** Simple lyrics templating and alignment system.
+- **Optimized Layout:** The rendering engine ensure spacing is used efficiently with automatic lyrics concatenation.
+- **Extensive Styling:** Provides a powerful styling system for making beautiful sheets.
 - **Developer-First Tooling:** Built from the ground up with developer tools in mind, including a language server and a formatter.
 
 ## Getting Started
