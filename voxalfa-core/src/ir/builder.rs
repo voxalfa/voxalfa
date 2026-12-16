@@ -294,10 +294,6 @@ impl<'a> IrBuilder<'a> {
 
                 if let Some(pulse) = pulse {
                     view.add(pulse);
-
-                    if !view.aligned {
-                        break;
-                    }
                 }
             }
         }

@@ -17,7 +17,7 @@ pub use injection::Injection;
 use voxalfa_core::{
     ast::{
         header::HeaderMetadata,
-        lyrics::{LyricOperatorKind, LyricKind},
+        lyrics::{LyricKind, LyricOperatorKind},
         params::{InitialParams, SectionParams, SubSectionParams},
         symbols::{Comment, SymbolRef},
     },
@@ -299,32 +299,30 @@ impl<'a> Formatter<'a> {
         let line_id = self.partials.last().map(|p| p.line_id).unwrap_or_default();
 
         for (pulse_id, view) in sub_section.views.iter().enumerate() {
-            if !view.aligned {
-                buffer.push_str(" <TOKEN>");
-                continue;
-            }
-
-            for col_id in 0..view.durations.len() {
+            for slot in 0..view.slot_count() {
                 let mut all_empty = true;
                 let mut all_extended = true;
-                let flat_pulses = sub_section.solfa.iter().map(|line| &line.pulses[pulse_id]);
 
-                for (voice_id, pulse) in flat_pulses.enumerate() {
-                    let column = &pulse.columns[col_id];
+                for (voice_id, line) in sub_section.solfa.iter().enumerate() {
+                    let Some(pulse) = line.pulses.get(pulse_id) else {
+                        continue;
+                    };
 
-                    if column.underline.left {
-                        slurs[voice_id] = true;
-                    }
+                    for column in view.get_column(slot, pulse) {
+                        if column.underline.left {
+                            slurs[voice_id] = true;
+                        }
 
-                    all_empty &= matches!(column.note, NoteKind::EmptyNote);
-                    all_extended &= matches!(column.note, NoteKind::ProlongedNote);
+                        all_empty &= matches!(column.note, NoteKind::EmptyNote);
+                        all_extended &= matches!(column.note, NoteKind::ProlongedNote);
 
-                    if !column.underline.left && slurs[voice_id] {
-                        all_extended = true;
-                    }
+                        if !column.underline.left && slurs[voice_id] {
+                            all_extended = true;
+                        }
 
-                    if column.underline.right {
-                        slurs[voice_id] = false;
+                        if column.underline.right {
+                            slurs[voice_id] = false;
+                        }
                     }
                 }
 

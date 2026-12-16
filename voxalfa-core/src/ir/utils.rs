@@ -113,7 +113,7 @@ impl BeatBuffer {
     }
 }
 
-fn gcd(a: u8, b: u8) -> u8 {
+pub fn gcd(a: u8, b: u8) -> u8 {
     if b > 0 { gcd(b, a % b) } else { a }
 }
 

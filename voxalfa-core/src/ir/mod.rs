@@ -3,6 +3,7 @@ pub mod lyrics;
 pub mod solfa;
 pub mod utils;
 
+use self::utils::gcd;
 use lyrics::LyricLineIr;
 use solfa::SolfaLineIr;
 
@@ -14,7 +15,7 @@ use crate::{
         symbols::ScopeId,
     },
     data_types::Voice,
-    ir::solfa::PulseIr,
+    ir::solfa::{PulseColumn, PulseIr},
     output::event::{EndingEvent, Event, EventKind, get_note_ticks},
 };
 
@@ -102,7 +103,6 @@ pub struct PulseView {
     pub accent: PulseAccent,
     pub durations: Vec<u8>,
     pub factor: u8,
-    pub aligned: bool,
 }
 
 impl PulseView {
@@ -111,23 +111,88 @@ impl PulseView {
             accent: pulse.accent,
             durations: pulse.columns.iter().map(|c| c.duration).collect(),
             factor: pulse.factor,
-            aligned: true,
         }
     }
 
     pub fn add(&mut self, pulse: &PulseIr) {
-        let duration_match = pulse
-            .columns
-            .iter()
-            .map(|p| p.duration)
-            .zip(&self.durations)
-            .all(|(lhs, &rhs)| lhs == rhs);
+        let current_factor = self.factor as u16;
+        let next_factor = pulse.factor as u16;
 
-        if pulse.factor != self.factor || !duration_match {
-            self.aligned = false;
-            self.factor = 1;
-            self.durations = vec![1];
+        let mut next_durations = Vec::with_capacity(pulse.columns.len());
+        let mut end = 0;
+
+        for column in &pulse.columns {
+            end += column.duration as u16;
+            next_durations.push(end);
         }
+
+        let mut durations = Vec::new();
+        let mut position = 0;
+        let mut span = 0;
+
+        for &duration in &self.durations {
+            position += duration as u16;
+            span += duration as u16;
+
+            let intersection = next_durations
+                .iter()
+                .any(|&boundary| boundary * current_factor == position * next_factor);
+
+            if intersection {
+                durations.push(span);
+                span = 0;
+            }
+        }
+
+        if span > 0 {
+            durations.push(span);
+        }
+
+        let divisor = durations
+            .iter()
+            .map(|&duration| duration as u8)
+            .fold(0, gcd)
+            .max(1);
+
+        self.durations = durations
+            .iter()
+            .map(|&duration| (duration / divisor as u16) as u8)
+            .collect();
+
+        self.factor = (self.factor / divisor).max(1);
+    }
+
+    pub fn slot_count(&self) -> usize {
+        self.durations.len()
+    }
+
+    pub fn get_column<'a>(
+        &'a self,
+        slot: usize,
+        pulse: &'a PulseIr,
+    ) -> impl Iterator<Item = &'a PulseColumn> + 'a {
+        let slot_start = self
+            .durations
+            .iter()
+            .take(slot)
+            .map(|&duration| duration)
+            .sum::<u8>();
+
+        let slot_duration = self.durations.get(slot).copied();
+        let slot_end = slot_start + slot_duration.unwrap_or(0);
+
+        let mut start = 0;
+
+        pulse.columns.iter().filter(move |column| {
+            let column_start = start;
+            let column_end = start + column.duration;
+
+            start = column_end;
+
+            slot_duration.is_some()
+                && column_end * self.factor > slot_start * pulse.factor
+                && column_start * self.factor < slot_end * pulse.factor
+        })
     }
 
     pub fn resolve_widths(&self, col_width: usize, col_factor: usize) -> Vec<usize> {
