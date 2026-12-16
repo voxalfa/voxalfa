@@ -815,7 +815,7 @@
     },
     "note_variation": {
       "type": "PATTERN",
-      "value": "[ai]"
+      "value": "[aie]"
     },
     "lyric_content": {
       "type": "SEQ",

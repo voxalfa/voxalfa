@@ -833,6 +833,8 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
     }
 
     fn apply_bridge_tones(&mut self) {
+        let spelling = self.locale.raised_spelling();
+
         for event in std::mem::take(&mut self.pending_bridge_tones) {
             let Some(pulse) = self.pulses.get(event.pulse) else {
                 continue;
@@ -858,7 +860,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                         continue;
                     };
 
-                    let transposed = note.transpose(event.old_key, event.new_key);
+                    let transposed = note.transpose(event.old_key, event.new_key, spelling);
 
                     tones.push(BridgeTone {
                         voice: unit.voice.id,

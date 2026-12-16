@@ -129,15 +129,22 @@ impl TryFrom<&str> for BaseNote {
 pub enum NoteVariation {
     #[default]
     Base,
-    Raised,
+    Raised(RaisedSpelling),
     Lowered,
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub enum RaisedSpelling {
+    #[default]
+    I,
+    E,
 }
 
 impl NoteVariation {
     pub fn offset(self) -> i8 {
         match self {
             NoteVariation::Base => 0,
-            NoteVariation::Raised => 1,
+            NoteVariation::Raised(_) => 1,
             NoteVariation::Lowered => -1,
         }
     }
@@ -149,7 +156,8 @@ impl TryFrom<&str> for NoteVariation {
     fn try_from(value: &str) -> Result<Self, Self::Error> {
         match value {
             "a" => Ok(Self::Lowered),
-            "i" => Ok(Self::Raised),
+            "i" => Ok(Self::Raised(RaisedSpelling::I)),
+            "e" => Ok(Self::Raised(RaisedSpelling::E)),
             _ => Err(()),
         }
     }
@@ -170,7 +178,7 @@ impl TryFrom<&str> for Note {
         let base = BaseNote::try_from(base_str).map_err(|_| ())?;
 
         let variation = s
-            .find(['i', 'a'])
+            .find(['i', 'a', 'e'])
             .and_then(|idx| s.get(idx..=idx))
             .map(NoteVariation::try_from)
             .transpose()
@@ -194,7 +202,8 @@ impl Note {
     pub fn text(&self) -> String {
         let variation_str = match self.variation {
             NoteVariation::Base => "",
-            NoteVariation::Raised => "i",
+            NoteVariation::Raised(RaisedSpelling::I) => "i",
+            NoteVariation::Raised(RaisedSpelling::E) => "e",
             NoteVariation::Lowered => "a",
         };
 
@@ -205,26 +214,25 @@ impl Note {
         self.base.offset() + self.variation.offset() + 12 * self.octave
     }
 
-    pub fn transpose(&self, old_key: Key, new_key: Key) -> Note {
-        const NOTES: [(BaseNote, NoteVariation); 12] = [
-            (BaseNote::D, NoteVariation::Base),
-            (BaseNote::D, NoteVariation::Raised),
-            (BaseNote::R, NoteVariation::Base),
-            (BaseNote::R, NoteVariation::Raised),
-            (BaseNote::M, NoteVariation::Base),
-            (BaseNote::F, NoteVariation::Base),
-            (BaseNote::F, NoteVariation::Raised),
-            (BaseNote::S, NoteVariation::Base),
-            (BaseNote::S, NoteVariation::Raised),
-            (BaseNote::L, NoteVariation::Base),
-            (BaseNote::T, NoteVariation::Lowered),
-            (BaseNote::T, NoteVariation::Base),
-        ];
-
+    pub fn transpose(&self, old_key: Key, new_key: Key, spelling: RaisedSpelling) -> Note {
         let relative = new_key.offset() as i16 + self.offset() as i16 - old_key.offset() as i16;
         let semitone = relative.rem_euclid(12) as usize;
         let octave = relative.div_euclid(12) as i8;
-        let (base, variation) = NOTES[semitone];
+
+        let (base, variation) = match semitone {
+            0 => (BaseNote::D, NoteVariation::Base),
+            1 => (BaseNote::D, NoteVariation::Raised(spelling)),
+            2 => (BaseNote::R, NoteVariation::Base),
+            3 => (BaseNote::R, NoteVariation::Raised(spelling)),
+            4 => (BaseNote::M, NoteVariation::Base),
+            5 => (BaseNote::F, NoteVariation::Base),
+            6 => (BaseNote::F, NoteVariation::Raised(spelling)),
+            7 => (BaseNote::S, NoteVariation::Base),
+            8 => (BaseNote::S, NoteVariation::Raised(spelling)),
+            9 => (BaseNote::L, NoteVariation::Base),
+            10 => (BaseNote::T, NoteVariation::Lowered),
+            _ => (BaseNote::T, NoteVariation::Base),
+        };
 
         Note {
             base,

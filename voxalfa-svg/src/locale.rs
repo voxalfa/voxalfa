@@ -1,3 +1,5 @@
+use voxalfa_core::ast::solfa::RaisedSpelling;
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Locale {
     En,
@@ -14,6 +16,13 @@ impl Locale {
             "fr" | "fra" | "fre" => Self::Fr,
             "mg" | "mlg" => Self::Mg,
             _ => Self::En,
+        }
+    }
+
+    pub fn raised_spelling(self) -> RaisedSpelling {
+        match self {
+            Self::En => RaisedSpelling::E,
+            Self::Fr | Self::Mg => RaisedSpelling::I,
         }
     }
 

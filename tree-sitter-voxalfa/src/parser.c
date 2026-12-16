@@ -1077,10 +1077,10 @@ static bool ts_lex(TSLexer *lexer, TSStateId state) {
         '}', 54,
         '~', 93,
         'a', 51,
+        'e', 51,
         'i', 51,
       );
-      if (lookahead == 'd' ||
-          lookahead == 'f' ||
+      if (('d' <= lookahead && lookahead <= 'f') ||
           lookahead == 'l' ||
           lookahead == 'm' ||
           ('r' <= lookahead && lookahead <= 't')) ADVANCE(51);
@@ -1119,10 +1119,10 @@ static bool ts_lex(TSLexer *lexer, TSStateId state) {
         '\t', 102,
         ' ', 102,
         'a', 81,
+        'e', 81,
         'i', 81,
       );
-      if (lookahead == 'd' ||
-          lookahead == 'f' ||
+      if (('d' <= lookahead && lookahead <= 'f') ||
           lookahead == 'l' ||
           lookahead == 'm' ||
           ('r' <= lookahead && lookahead <= 't')) ADVANCE(80);

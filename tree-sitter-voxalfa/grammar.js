@@ -156,7 +156,7 @@ export default grammar({
 
     note_octave: () => /[+-][\d]/,
     note_base: () => /[drmfslt]/,
-    note_variation: () => /[ai]/,
+    note_variation: () => /[aie]/,
 
     lyric_content: ($) =>
       seq(
