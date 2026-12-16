@@ -174,8 +174,7 @@ impl PulseView {
         let slot_start = self
             .durations
             .iter()
-            .take(slot)
-            .map(|&duration| duration)
+            .take(slot).copied()
             .sum::<u8>();
 
         let slot_duration = self.durations.get(slot).copied();

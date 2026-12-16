@@ -5,19 +5,21 @@ mod systems;
 
 use std::fmt::Write;
 
-use voxalfa_core::{data_types::TimeSignature, output::FinalOutput};
+use voxalfa_core::{ast::directives::Row, data_types::TimeSignature, output::FinalOutput};
 
 use crate::{
     error::Result,
     fonts::{FontFaces, Fonts},
-    model::System,
+    model::{HeaderView, System},
     options::RenderOptions,
     renderer::{
         constants::{BRACE_PADDING_LEFT, BRACE_PADDING_RIGHT},
         context::LayoutContext,
+        extra::layout_extra_row,
         footer::layout_footer,
         geometry::system_width,
         header::layout_header,
+        rows::RowLayout,
         systems::{SystemLayout, layout_system},
     },
     resolver::resolve,
@@ -58,15 +60,21 @@ pub fn render_pages(
         })
         .collect::<Vec<_>>();
 
-    let pages = paginate(&system_layouts, header.height, options);
-    let page_count = pages.len();
+    let mut pagination = paginate(&system_layouts, header.height, options);
+    let extra_rows = &data.header.directives.extra_rows;
+
+    if !extra_rows.is_empty() {
+        pagination.place_extra_rows(extra_rows, &score.header, &fonts, options);
+    }
+
+    let page_count = pagination.pages.len();
     let max_pulses_per_line = max_pulses_per_line(&score.systems, content_width);
 
     let mut result = Vec::with_capacity(page_count);
     let mut current_offset = 0.0;
     let mut currente_time: Option<TimeSignature> = None;
 
-    for (page_id, page) in pages.iter().enumerate() {
+    for (page_id, page) in pagination.pages.iter().enumerate() {
         let mut svg = String::with_capacity(INITIAL_SVG_CAPACITY);
 
         writeln!(
@@ -120,6 +128,10 @@ pub fn render_pages(
             emit_system(&mut svg, &fonts, &score, placement, options)?;
         }
 
+        for placed in &page.extra_rows {
+            emit_rows(&mut svg, &placed.layout, placed.y)?;
+        }
+
         let footer_rows = &data.header.directives.footer_rows;
 
         if !footer_rows.is_empty() || page_count > 1 {
@@ -162,9 +174,10 @@ fn max_pulses_per_line(systems: &[System<'_>], printable_width: f32) -> usize {
     }
 }
 
-fn paginate(layouts: &[SystemLayout], header_height: f32, options: &RenderOptions) -> Vec<Page> {
-    let footer = &options.footer_layout;
-    let bottom = (options.page.height - options.page_margin.bottom - footer.margin.top).max(0.0);
+fn paginate(layouts: &[SystemLayout], header_height: f32, options: &RenderOptions) -> Pagination {
+    let page_bottom = options.page.height - options.page_margin.bottom;
+    let bottom = (page_bottom - options.footer_layout.margin.top).max(0.0);
+
     let header = &options.header_layout;
     let system = &options.system_layout.block;
 
@@ -180,31 +193,83 @@ fn paginate(layouts: &[SystemLayout], header_height: f32, options: &RenderOption
         let mut top = y + system.margin.top;
         let required = top + layout.height + system.margin.bottom;
 
-        if required > bottom && !pages.last().unwrap().systems.is_empty() {
+        if required > bottom && pages.last().is_some_and(|page| !page.is_empty()) {
             pages.push(Page::default());
             y = options.page_margin.top;
             top = y + system.margin.top;
         }
 
-        pages
-            .last_mut()
-            .unwrap()
-            .systems
-            .push(PlacedSystem { index, y: top });
+        if let Some(page) = pages.last_mut() {
+            page.systems.push(PlacedSystem { index, y: top });
+        }
 
         y = top + layout.height + system.margin.bottom;
     }
 
-    pages
+    Pagination { pages, y, bottom }
+}
+
+#[derive(Debug)]
+struct Pagination {
+    pages: Vec<Page>,
+    y: f32,
+    bottom: f32,
+}
+
+impl Pagination {
+    fn place_extra_rows(
+        &mut self,
+        rows: &[Row],
+        header: &HeaderView,
+        fonts: &Fonts,
+        options: &RenderOptions,
+    ) {
+        for row in rows {
+            let layout = layout_extra_row(row, header, fonts, options);
+
+            if layout.lines.is_empty() {
+                continue;
+            }
+
+            let mut top = self.y;
+
+            if top + layout.height > self.bottom
+                && self.pages.last().is_some_and(|page| !page.is_empty())
+            {
+                self.pages.push(Page::default());
+                top = options.page_margin.top;
+            }
+
+            let next_y = top + layout.height;
+
+            if let Some(page) = self.pages.last_mut() {
+                page.extra_rows.push(PlacedExtraRow { layout, y: top });
+                self.y = next_y;
+            }
+        }
+    }
 }
 
 #[derive(Debug, Default)]
 struct Page {
     systems: Vec<PlacedSystem>,
+    extra_rows: Vec<PlacedExtraRow>,
+}
+
+impl Page {
+    fn is_empty(&self) -> bool {
+        self.systems.is_empty() && self.extra_rows.is_empty()
+    }
 }
 
 #[derive(Debug)]
 struct PlacedSystem {
     index: usize,
+    y: f32,
+}
+
+#[derive(Debug)]
+struct PlacedExtraRow {
+    layout: RowLayout,
     y: f32,
 }

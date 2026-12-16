@@ -32,7 +32,7 @@ impl DirectiveKind {
             "header" | "footer" => Some(Self::Block),
             "system" => Some(Self::System),
             "style" => Some(Self::Style),
-            "header-row" | "footer-row" => Some(Self::Row),
+            "header-row" | "footer-row" | "extra-row" => Some(Self::Row),
             "key" => Some(Self::Key),
             "tempo" => Some(Self::Tempo),
             "label" => Some(Self::Label),
@@ -109,6 +109,12 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         detail: "styling directive",
         snippet: "footer-row ",
         doc: "Replaces the default footer layout with a custom row.",
+    },
+    DirectiveSpec {
+        name: "extra-row",
+        detail: "styling directive",
+        snippet: "extra-row ",
+        doc: "Adds a custom row after the last system.",
     },
     DirectiveSpec {
         name: "label",

@@ -35,6 +35,7 @@ pub struct HeaderDirective {
     pub tempo: Vec<TempoStyle>,
     pub key: Option<KeyStyle>,
     pub rows: Vec<Row>,
+    pub extra_rows: Vec<Row>,
     pub footer_rows: Vec<Row>,
     pub elements: BTreeMap<String, ElementStyle>,
 }
@@ -52,6 +53,9 @@ impl FieldAssign for HeaderDirective {
             "key" => self.key = parse_key(context, &data),
             "header-row" if let Some(row) = parse_row(context, &data, "header-row") => {
                 self.rows.push(row);
+            }
+            "extra-row" if let Some(row) = parse_row(context, &data, "extra-row") => {
+                self.extra_rows.push(row);
             }
             "footer-row" if let Some(row) = parse_row(context, &data, "footer-row") => {
                 self.footer_rows.push(row);

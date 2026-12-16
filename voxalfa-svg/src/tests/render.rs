@@ -1336,6 +1336,40 @@ fn test_custom_footer_row() {
 }
 
 #[test]
+fn test_extra_rows() {
+    let output = analyze(
+        r#"
+;; @page width={300} | height={180} | margin={20}
+;; @header-row left="Header"
+;; @style name="extra-gap" | margin-top={30}
+;; @extra-row left="Extra text"
+;; @extra-row left="Second extra text" | style="extra-gap"
+
+[#] title="Extra row"
+
+[$] key={C} | time={4,4} | tempo={100} | voices={S}
+
+---
+
+[S] |d :r !m :f ||
+"#,
+    );
+
+    let pages = crate::render_pages(&output).unwrap();
+
+    assert_eq!(pages.len(), 2);
+    assert!(pages[0].contains(">Extra text</text>"));
+    assert!(pages[0].contains(r#"class="note-text""#));
+    assert!(!pages[0].contains("Second extra text"));
+    assert!(pages[1].contains(">Second extra text</text>"));
+
+    let system = pages[0].find(r#"class="note-text""#).unwrap();
+    let extra = pages[0].find(">Extra text</text>").unwrap();
+
+    assert!(extra > system);
+}
+
+#[test]
 fn test_footer_page_number() {
     let output = analyze(
         r#"
