@@ -59,7 +59,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
     DirectiveSpec {
         name: "file",
         detail: "directive",
-        snippet: "file toolchain=\"${1:0.1.0-beta}\"",
+        snippet: "file toolchain=\"${1:0.1.0-beta.1}\"",
         doc: "Declares file-level metadata.",
     },
     DirectiveSpec {
@@ -127,7 +127,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
 pub const FILE_PARAMS: &[ParamSpec] = &[ParamSpec {
     name: "toolchain",
     type_str: "string",
-    snippet: "toolchain=\"${1:0.1.0-beta}\"",
+    snippet: "toolchain=\"${1:0.1.0-beta.1}\"",
     doc: "Compiler toolchain version targeted by this file.",
 }];
 

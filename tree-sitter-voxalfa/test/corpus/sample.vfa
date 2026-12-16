@@ -2,7 +2,7 @@
 Sample Partition
 =================================================
 
-;; @file toolchain="0.1.0-beta"
+;; @file toolchain="0.1.0-beta.1"
 
 ; This is a sample voxalfa file (.vfa), it was designed to be a simple language for composing and storing Tonic-Solfa pieces.
 ; It is a markup language with inline markers denoted with [<marker>]

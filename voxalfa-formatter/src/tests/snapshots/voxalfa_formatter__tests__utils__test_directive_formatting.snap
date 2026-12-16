@@ -6,7 +6,7 @@ FILE: test_directive_formatting
 
 === SOURCE ===
 
-;;   @file   toolchain = "0.1.0-beta"
+;;   @file   toolchain = "0.1.0-beta.1"
 
 ;; @page width ={ 794 } | height = {1123} | margin={ 56.7 }
 ;;@style name="title-text"| font-size={ 24} | font-style="italic"
@@ -23,7 +23,7 @@ FILE: test_directive_formatting
 
 
 === FORMATTED ===
-;; @file toolchain="0.1.0-beta"
+;; @file toolchain="0.1.0-beta.1"
 
 [#] title="foo"
 [#] verses={1}

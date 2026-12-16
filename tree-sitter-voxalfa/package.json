@@ -1,6 +1,6 @@
 {
   "name": "tree-sitter-voxalfa",
-  "version": "0.1.0-beta",
+  "version": "0.1.0-beta.1",
   "description": "Voxalfa tree-sitter parser",
   "type": "module",
   "repository": {
