@@ -17,15 +17,15 @@ Voxalfa is a declarative, data-oriented language for composing and storing Tonic
 
 ## Key Features
 
-- **Human-Readable & Ergonomic:** Clear, uniform syntax with no whitespace-based rules.
-- **Easy to Write:** Familiar and intuitive syntax for writing lines of notes.
-- **Data-Oriented:** Fully typed data structure ensuring consistency across documents.
-- **Multiple Output Targets:** Compile seamlessly to SVG, MIDI, and more.
-- **Granular Control:** Full support for dynamics, multiple endings, and all kinds of directives.
-- **Rich Lyrics Support:** Simple lyrics templating and alignment system.
-- **Optimized Layout:** The rendering engine ensure spacing is used efficiently with automatic lyrics concatenation.
-- **Extensive Styling:** Provides a powerful styling system for making beautiful sheets.
-- **Developer-First Tooling:** Built from the ground up with developer tools in mind, including a language server and a formatter.
+- **Human-readable & ergonomic:** Clear, uniform syntax with no whitespace rules.
+- **Easy to write:** Intuitive notation for writing notes line by line.
+- **Data-oriented:** Fully typed data for consistent documents.
+- **Multiple outputs:** Compiles to SVG, MIDI, and more.
+- **Musical control:** Covers different kinds of musical markings.
+- **Rich lyrics support:** Simple templating and alignment system.
+- **Optimized layout:** Efficient spacing with automatic lyric concatenation.
+- **Extensive styling:** Powerful styling for beautiful scores.
+- **Developer-first:** Built with developer tools in mind.
 
 ## Getting Started
 
