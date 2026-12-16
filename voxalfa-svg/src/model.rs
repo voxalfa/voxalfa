@@ -141,7 +141,6 @@ pub struct Measure {
 #[derive(Debug, Default)]
 pub struct SystemParams {
     pub first: bool,
-    pub pulse_width: f32,
     pub measures: Vec<Measure>,
     pub pickup_offset: usize,
 }

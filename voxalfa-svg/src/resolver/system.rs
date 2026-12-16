@@ -1,4 +1,4 @@
-use voxalfa_core::{ast::directives::Pickup, data_types::TimeSignature};
+use voxalfa_core::ast::directives::Pickup;
 
 use crate::{
     model::{
@@ -20,24 +20,21 @@ pub fn build_systems<'a>(
 
     let mut systems = Vec::new();
     let mut width = 0.0;
-    let mut time: Option<TimeSignature> = None;
 
-    let mut system_params = SystemParams {
+    let mut params = SystemParams {
         first: true,
-        pulse_width,
         ..Default::default()
     };
 
     for measure in measures {
-        if !system_params.first {
-            system_params.pickup_offset = measure.pickup_offset;
+        if !params.first {
+            params.pickup_offset = measure.pickup_offset;
         }
 
         let measure_width = (measure.end - measure.start) as f32 * pulse_width;
         let pickup_width = measure.pickup_offset as f32 * pulse_width;
-        let time_changed = time.is_some_and(|current| current != measure.time);
 
-        let overflow_limit = if stretch && !system_params.first {
+        let overflow_limit = if stretch && !params.first {
             max_width - pickup_width
         } else {
             max_width
@@ -45,37 +42,26 @@ pub fn build_systems<'a>(
 
         let overflow = width + measure_width > overflow_limit;
 
-        if time_changed {
-            if !system_params.measures.is_empty() {
-                systems.push(make_system(
-                    std::mem::take(&mut system_params),
-                    &pulse_output,
-                    stretch,
-                ));
+        if overflow {
+            if !params.measures.is_empty() {
+                let params = std::mem::take(&mut params);
+                let system = make_system(params, &pulse_output, pulse_width, stretch);
+
+                systems.push(system);
             }
 
-            system_params.first = true;
-            width = 0.0;
-        } else if overflow {
-            if !system_params.measures.is_empty() {
-                systems.push(make_system(
-                    std::mem::take(&mut system_params),
-                    &pulse_output,
-                    stretch,
-                ));
-            }
-
-            system_params.first = false;
+            params.first = false;
             width = 0.0;
         }
 
-        time = Some(measure.time);
         width += measure_width;
-        system_params.measures.push(measure);
+        params.measures.push(measure);
     }
 
-    if !system_params.measures.is_empty() {
-        systems.push(make_system(system_params, &pulse_output, stretch));
+    if !params.measures.is_empty() {
+        let system = make_system(params, &pulse_output, pulse_width, stretch);
+
+        systems.push(system);
     }
 
     scale_systems(&mut systems, stretch);
@@ -122,6 +108,8 @@ fn build_measures(pulse_output: &PulseResolverOutput<'_>) -> Vec<Measure> {
 }
 
 fn scale_systems(systems: &mut Vec<System>, stretch_pickup: bool) {
+    let system_count = systems.len();
+
     let max_system_width = systems
         .iter()
         .map(|s| s.pulses.iter().map(|p| p.pulse_width).sum::<f32>())
@@ -130,20 +118,24 @@ fn scale_systems(systems: &mut Vec<System>, stretch_pickup: bool) {
     let mut prev_system: Option<&System> = None;
     let mut root_pulse = 0;
 
-    for system in systems.iter_mut() {
+    for (idx, system) in systems.iter_mut().enumerate() {
         let current = system.pulses.len();
 
         if system.first {
             root_pulse = current;
         }
 
-        let denominator = if stretch_pickup && system.pickup_offset > 0 {
-            prev_system
-                .and_then(|p| (!p.first).then_some(p.pulses.len()))
-                .unwrap_or(current)
-                .max(current)
-        } else {
+        let prev_pulses = prev_system
+            .and_then(|p| (!p.first).then_some(p.pulses.len()))
+            .unwrap_or(current)
+            .max(current);
+
+        let denominator = if system.pickup_offset > 0 && !stretch_pickup {
             root_pulse
+        } else if idx == system_count - 1 {
+            prev_pulses
+        } else {
+            current
         };
 
         let width = max_system_width / denominator as f32;
@@ -162,12 +154,13 @@ fn scale_systems(systems: &mut Vec<System>, stretch_pickup: bool) {
 fn make_system<'a>(
     params: SystemParams,
     pulse_output: &PulseResolverOutput<'a>,
-    streched: bool,
+    pulse_width: f32,
+    stretched: bool,
 ) -> System<'a> {
     let time = params.measures[0].time;
     let layout = SystemLayout::new(pulse_output, params.measures);
     let (voices, lyric_groups) = layout.lyrics();
-    let pulses = layout.system_pulses(params.pulse_width);
+    let pulses = layout.system_pulses(pulse_width);
 
     let mut pulse_offsets = Vec::with_capacity(pulses.len());
     let mut x = 0.0;
@@ -183,7 +176,7 @@ fn make_system<'a>(
         spans: layout.spans(&pulse_output.spans),
         voltas: layout.voltas(),
         pickup_offset: params.pickup_offset,
-        stretched: streched,
+        stretched,
         pulses,
         pulse_offsets,
         lyric_groups,
