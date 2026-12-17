@@ -8,13 +8,23 @@ pub fn layout_voltas(ctx: &LayoutContext) -> Vec<PlacedVolta> {
 
     let mut voltas = Vec::new();
 
-    for volta in &ctx.system.voltas {
+    for (index, volta) in ctx.system.voltas.iter().enumerate() {
         if volta.start >= volta.end {
             continue;
         }
 
-        let start_x = pulse_offsets[volta.start] + ctx.note_metrics.lead;
-        let end_x = pulse_offsets[volta.end - 1] + ctx.system.pulses[volta.end - 1].pulse_width;
+        let start_x = pulse_offsets[volta.start];
+        let mut end_x = pulse_offsets[volta.end - 1] + ctx.system.pulses[volta.end - 1].pulse_width;
+
+        let has_adjacent_volta = ctx
+            .system
+            .voltas
+            .get(index + 1)
+            .is_some_and(|next| next.start == volta.end);
+
+        if has_adjacent_volta {
+            end_x -= ctx.fonts.text.note.size() * DOUBLE_BARLINE_GAP;
+        }
 
         let text = if volta.open_start {
             String::new()

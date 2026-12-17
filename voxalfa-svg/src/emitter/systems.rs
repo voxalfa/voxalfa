@@ -132,25 +132,22 @@ impl<'a> SystemEmitter<'a> {
             .iter()
             .find(|row| matches!(&row.kind, SystemRowKind::Voice(_)));
 
-        let last_voice = layout
-            .rows
-            .iter()
-            .rev()
-            .find(|row| matches!(&row.kind, SystemRowKind::Voice(_)));
-
-        if let Some((first_voice, last_voice)) = first_voice.zip(last_voice) {
+        if let Some(first_voice) = first_voice {
             let inset = self.fonts.text.note.size() * BARLINE_BLOCK_INSET;
             let top = y + first_voice.y + inset;
             let bottom = y + layout.height - inset;
             let layout_style = self.options.system_layout.layout;
 
-            let brace_bottom = match layout_style {
-                SystemLayoutStyle::Classic => y + layout.height,
-                _ => y + last_voice.y + last_voice.height,
+            let (brace_top, brace_bottom) = match layout_style {
+                SystemLayoutStyle::Classic => (top, bottom),
+                SystemLayoutStyle::Simplified => segments
+                    .first()
+                    .zip(segments.last())
+                    .map_or((top, bottom), |(first, last)| (first.0, last.1)),
             };
 
             self.emit_barlines(top, bottom, &segments)?;
-            self.emit_voice_braces(y + first_voice.y, brace_bottom, !self.is_last_system)?;
+            self.emit_voice_braces(brace_top, brace_bottom, !self.is_last_system)?;
         }
 
         Ok(())
@@ -336,9 +333,6 @@ impl<'a> SystemEmitter<'a> {
 
     fn emit_voice_braces(&mut self, top: f32, bottom: f32, close: bool) -> Result<()> {
         let system = self.system;
-        let inset = self.fonts.text.note.size() * BARLINE_BLOCK_INSET;
-        let top = top + inset;
-        let bottom = bottom - inset;
 
         if bottom <= top {
             return Ok(());
@@ -383,19 +377,27 @@ impl<'a> SystemEmitter<'a> {
         let system = self.system;
         let origin_x = self.origin_x;
         let classic = self.options.system_layout.layout == SystemLayoutStyle::Classic;
+        let gap = self.fonts.text.note.size() * DOUBLE_BARLINE_GAP;
         let mut first_barline = true;
 
         for (pulse_id, pulse) in system.pulses.iter().enumerate() {
             let x = origin_x + self.system.pulse_offsets[pulse_id];
+            let volta_boundary = system
+                .voltas
+                .windows(2)
+                .any(|pair| pair[0].end == pair[1].start && pair[1].start == pulse_id);
 
-            if pulse.measure_start {
+            if volta_boundary {
+                self.emit_barline(x - gap, top, bottom, segments, classic, true)?;
+                self.emit_barline(x, top, bottom, segments, classic, true)?;
+                first_barline = false;
+            } else if pulse.measure_start {
                 self.emit_barline(x, top, bottom, segments, classic, first_barline)?;
                 first_barline = false;
             }
 
             if let Some(unit) = pulse.section_break {
                 let end_x = x + pulse.pulse_width * unit;
-                let gap = self.fonts.text.note.size() * DOUBLE_BARLINE_GAP;
 
                 self.emit_barline(end_x - gap, top, bottom, segments, classic, true)?;
                 self.emit_barline(end_x, top, bottom, segments, classic, true)?;

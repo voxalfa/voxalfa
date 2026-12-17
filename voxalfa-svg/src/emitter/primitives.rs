@@ -145,8 +145,7 @@ pub fn emit_segno(svg: &mut String, x: f32, baseline: f32, fonts: &Fonts) -> Res
     let width = segno_width(fonts);
     let height = width * SEGNO_HEIGHT / SEGNO_WIDTH;
     let left = x - width / 2.0;
-    let bottom = baseline + fonts.label.mark.descent();
-    let top = bottom - height;
+    let top = baseline - height;
 
     writeln!(svg, "{}", segno(left, top, width))?;
 
@@ -161,17 +160,16 @@ pub fn emit_touch(
     fonts: &Fonts,
 ) -> Result<()> {
     let width = touch_width(glyph, fonts);
-    let bottom = baseline + fonts.label.mark.descent();
 
     match glyph {
         MarkerGlyph::Touch(Touch::Staccato) => {
-            writeln!(svg, "{}", staccato(x, bottom, width))?;
+            writeln!(svg, "{}", staccato(x, baseline, width))?;
         }
         MarkerGlyph::Touch(Touch::Marcato) => {
-            writeln!(svg, "{}", marcato(x, bottom, width))?;
+            writeln!(svg, "{}", marcato(x, baseline, width))?;
         }
         MarkerGlyph::Touch(Touch::Fermata) => {
-            writeln!(svg, "{}", fermata(x, bottom, width))?;
+            writeln!(svg, "{}", fermata(x, baseline, width))?;
         }
         _ => {}
     }
