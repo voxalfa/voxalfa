@@ -246,13 +246,17 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
     }
 
     fn build_section_lyrics(&mut self, context: &SectionContext) {
+        let verse_selection = self.data.header.verse_selection();
+
         for (sub_id, sub) in context.section.items.iter().enumerate() {
             let mut verses = Vec::new();
 
             for line in sub.lyrics.iter().take(self.verses) {
-                let lyrics = self.build_lyrics_line(&sub.views, line, context.start);
+                if verse_selection.includes(line) {
+                    let lyrics = self.build_lyrics_line(&sub.views, line, context.start);
 
-                verses.push(lyrics);
+                    verses.push(lyrics);
+                }
 
                 if line.kind.is_shared() {
                     break;

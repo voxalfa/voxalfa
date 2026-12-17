@@ -6,6 +6,7 @@ pub const STYLE_DIRECTIVES: &[&str] = &[
     "@style",
     "@key",
     "@tempo",
+    "@verses",
     "@header-row",
     "@extra-row",
     "@footer-row",

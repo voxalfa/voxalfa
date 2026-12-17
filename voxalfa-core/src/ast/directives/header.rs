@@ -34,6 +34,7 @@ pub struct HeaderDirective {
     pub footer: Option<BlockStyle>,
     pub tempo: Vec<TempoStyle>,
     pub key: Option<KeyStyle>,
+    pub verses: Option<VersesDirective>,
     pub rows: Vec<Row>,
     pub extra_rows: Vec<Row>,
     pub footer_rows: Vec<Row>,
@@ -51,6 +52,7 @@ impl FieldAssign for HeaderDirective {
             "style" => self.assign_style(data, context),
             "tempo" => self.assign_tempo(data, context),
             "key" => self.key = parse_key(context, &data),
+            "verses" => self.verses = parse_verses(context, &data),
             "header-row" if let Some(row) = parse_row(context, &data, "header-row") => {
                 self.rows.push(row);
             }
@@ -161,6 +163,13 @@ pub struct KeyStyle {
     pub prefix: Option<String>,
     pub label_style: Option<String>,
     pub bridge_tone: Option<bool>,
+    pub fields: BTreeMap<String, SymbolId>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct VersesDirective {
+    pub sid: ScopeId,
+    pub include: Vec<usize>,
     pub fields: BTreeMap<String, SymbolId>,
 }
 
@@ -353,6 +362,61 @@ fn parse_tempo(parser: &mut Parser, data: &AssignmentData) -> Option<TempoStyle>
         style,
         fields,
     })
+}
+
+fn parse_verses(parser: &mut Parser, data: &AssignmentData) -> Option<VersesDirective> {
+    let node = data.value_node;
+
+    if node.kind_id() != node_types::KV_ASSIGNMENTS {
+        invalid_directive(parser, node.range(), "verses", "expected verses fields");
+        return None;
+    }
+
+    let mut include = None;
+    let mut fields = BTreeMap::new();
+
+    for assignment in node.named_children(&mut node.walk()) {
+        if assignment.kind_id() != node_types::PARAMETER_ASSIGNMENT {
+            continue;
+        }
+
+        let assignment = resolve_assignment(parser, assignment)?;
+        let mut ctx = AssignmentContext::new(parser, &assignment, "verses", data.scope_id);
+
+        match assignment.key.as_str() {
+            "include" if assignment.value_node.kind_id() == node_types::BOOLEAN => {
+                if let Some(value) = ctx.parse::<bool>() {
+                    if value.value {
+                        ctx.invalid_value("expected false or number list");
+                    } else {
+                        ctx.record(&mut fields, &value);
+                        include = Some(Vec::new());
+                    }
+                }
+            }
+            "include" if let Some(value) = ctx.parse::<Vec<_>>() => {
+                ctx.record(&mut fields, &value);
+                include = Some(value.value.iter().map(|item| item.value).collect());
+            }
+            _ => ctx.invalid_key(),
+        }
+    }
+
+    if let Some(include) = include {
+        Some(VersesDirective {
+            sid: data.scope_id,
+            include,
+            fields,
+        })
+    } else {
+        invalid_directive(
+            parser,
+            data.value_range,
+            "verses",
+            "missing 'include' field",
+        );
+        None
+    }
 }
 
 fn parse_key(parser: &mut Parser, data: &AssignmentData) -> Option<KeyStyle> {

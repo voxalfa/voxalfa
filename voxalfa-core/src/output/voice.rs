@@ -1,6 +1,6 @@
 use crate::{
     ast::{
-        lyrics::{LyricOperatorKind, LyricKind},
+        lyrics::{LyricKind, LyricOperatorKind},
         symbols::VoiceId,
     },
     ir::solfa::PulseColumn,

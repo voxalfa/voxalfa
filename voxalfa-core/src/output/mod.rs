@@ -10,7 +10,7 @@ use tree_sitter::Tree;
 
 use crate::{
     ast::{
-        header::Header,
+        header::{Header, VerseSelection},
         solfa::PulseAccent,
         symbols::{SymbolTree, VoiceId},
     },
@@ -75,11 +75,7 @@ impl FinalOutput {
         let mut notes = Vec::new();
         let mut timeline = Vec::new();
 
-        let verses = self
-            .header
-            .get_metadata(|m| &m.verses)
-            .copied()
-            .unwrap_or_default();
+        let verses = self.header.verse_selection();
 
         for (section_id, section) in self.body.sections.iter().enumerate() {
             let mut voice_count = 0;
@@ -148,12 +144,16 @@ fn resolve_note_lyrics(
     col_id: usize,
     lyric_id: usize,
     lyrics: &[LyricLineIr],
-    verses: usize,
+    verses: VerseSelection<'_>,
     view: &PulseView,
 ) -> Vec<LyricContext> {
     let mut result = Vec::new();
 
     for (verse_id, line) in lyrics.iter().enumerate() {
+        if !verses.includes(line) {
+            continue;
+        }
+
         let mut span = 0;
 
         for (index, lyric) in line.columns.iter().enumerate() {
@@ -173,7 +173,8 @@ fn resolve_note_lyrics(
 
             if let Some(match_kind) = match_kind {
                 let operator = line.operators.get(index).map(|op| op.value);
-                let end = if line.kind.is_shared() { verses } else { 1 };
+                let is_shared = line.kind.is_shared();
+                let end = if is_shared { verses.count() } else { 1 };
 
                 for i in 1..=end {
                     result.push(LyricContext {

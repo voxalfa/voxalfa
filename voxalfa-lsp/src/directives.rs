@@ -20,6 +20,7 @@ pub enum DirectiveKind {
     Style,
     Key,
     Tempo,
+    Verses,
     Row,
     Label,
 }
@@ -35,6 +36,7 @@ impl DirectiveKind {
             "header-row" | "footer-row" | "extra-row" => Some(Self::Row),
             "key" => Some(Self::Key),
             "tempo" => Some(Self::Tempo),
+            "verses" => Some(Self::Verses),
             "label" => Some(Self::Label),
             _ => None,
         }
@@ -50,6 +52,7 @@ impl DirectiveKind {
             Self::Row => ROW_PARAMS,
             Self::Key => KEY_PARAMS,
             Self::Tempo => TEMPO_PARAMS,
+            Self::Verses => VERSES_PARAMS,
             Self::Label => LABEL_PARAMS,
         }
     }
@@ -115,6 +118,12 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         detail: "styling directive",
         snippet: "extra-row ",
         doc: "Adds a custom row after the last system.",
+    },
+    DirectiveSpec {
+        name: "verses",
+        detail: "render directive",
+        snippet: "verses include={${1:1}}",
+        doc: "Filters the verses rendered.",
     },
     DirectiveSpec {
         name: "label",
@@ -526,6 +535,13 @@ pub const TEMPO_PARAMS: &[ParamSpec] = &[
         doc: "Optional style name for the displayed tempo label.",
     },
 ];
+
+pub const VERSES_PARAMS: &[ParamSpec] = &[ParamSpec {
+    name: "include",
+    type_str: "false | number | {number...}",
+    snippet: "include={${1:1}}",
+    doc: "Verse numbers to include in the output, or false for none.",
+}];
 
 pub const KEY_PARAMS: &[ParamSpec] = &[
     ParamSpec {

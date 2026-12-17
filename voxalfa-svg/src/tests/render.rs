@@ -56,6 +56,31 @@ fn test_notes_and_lyrics() {
 }
 
 #[test]
+fn test_verses_filter() {
+    let output = analyze(
+        r#"
+;; @verses include={2}
+
+[#] verses={2}
+
+[$] key={C} | time={4,4} | tempo={100} | voices={S}
+
+---
+
+[S] |d :r !m :f ||
+
+[1] do re mi fa
+[2] so la ti da
+"#,
+    );
+
+    let svg = render(&output).unwrap();
+
+    assert!(svg.contains(r#"class="lyrics-text">so</text>"#));
+    assert!(!svg.contains(r#"class="lyrics-text">do</text>"#));
+}
+
+#[test]
 fn test_wildcard_lyrics() {
     let output = analyze(
         r#"

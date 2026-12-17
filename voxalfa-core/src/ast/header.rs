@@ -7,6 +7,7 @@ use crate::{
     },
     data_types::{List, Meter},
     diagnostics::types::DiagnosticKind,
+    ir::lyrics::LyricLineIr,
     ts_utils::types::AssignmentData,
 };
 
@@ -48,6 +49,41 @@ impl Header {
         self.get_metadata(f)
             .map(|v| v.iter().map(|s| s.value.clone()).collect())
             .unwrap_or_default()
+    }
+
+    pub fn verse_selection(&self) -> VerseSelection<'_> {
+        VerseSelection {
+            count: self
+                .get_metadata(|metadata| &metadata.verses)
+                .copied()
+                .unwrap_or_default(),
+            include: self
+                .directives
+                .verses
+                .as_ref()
+                .map(|directive| directive.include.as_slice()),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct VerseSelection<'a> {
+    count: usize,
+    include: Option<&'a [usize]>,
+}
+
+impl VerseSelection<'_> {
+    pub fn count(self) -> usize {
+        self.count
+    }
+
+    pub fn includes(self, line: &LyricLineIr) -> bool {
+        if line.kind.is_shared() {
+            return self.include.is_none_or(|include| !include.is_empty());
+        }
+
+        line.verse
+            .is_some_and(|verse| self.include.is_none_or(|include| include.contains(&verse)))
     }
 }
 
