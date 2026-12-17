@@ -35,6 +35,7 @@ pub struct HeaderView {
 pub struct PulseStack<'a> {
     pub time: TimeSignature,
     pub accent: PulseAccent,
+    pub section_id: usize,
     pub measure_start: bool,
     pub section_break: Option<f32>,
     pub groups: Vec<PulseNoteGroup<'a>>,
@@ -241,6 +242,7 @@ pub struct SystemMarker {
 
 pub struct SystemPulse<'a> {
     pub accent: PulseAccent,
+    pub section_id: usize,
     pub measure_start: bool,
     pub section_break: Option<f32>,
     pub pulse_width: f32,

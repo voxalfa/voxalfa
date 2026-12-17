@@ -24,6 +24,7 @@ pub struct Text<'a> {
     pub anchor: &'a str,
     pub underline: Option<TextUnderline>,
     pub data_note: Option<&'a str>,
+    pub data_section: Option<usize>,
 }
 
 pub fn emit_text(svg: &mut String, text: &Text<'_>) -> Result<()> {
@@ -32,14 +33,20 @@ pub fn emit_text(svg: &mut String, text: &Text<'_>) -> Result<()> {
         .map(|value| format!(r#" data-note="{}""#, xml_escape(value)))
         .unwrap_or_default();
 
+    let data_section = text
+        .data_section
+        .map(|value| format!(r#" data-section="{value}""#))
+        .unwrap_or_default();
+
     writeln!(
         svg,
-        r#"<text x="{:.2}" y="{:.2}" text-anchor="{}" class="{}"{}>{}</text>"#,
+        r#"<text x="{:.2}" y="{:.2}" text-anchor="{}" class="{}"{}{}>{}</text>"#,
         text.x,
         text.y,
         text.anchor,
         text.class,
         data_note,
+        data_section,
         xml_escape(text.text),
     )?;
 

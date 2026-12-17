@@ -50,6 +50,7 @@ fn test_notes_and_lyrics() {
 
     assert!(svg.contains("<svg"));
     assert!(svg.contains("class=\"note-text\" data-note="));
+    assert!(svg.contains("data-section=\"0\""));
     assert!(svg.contains(">d</text>"));
     assert!(svg.contains("class=\"lyrics-text\">do</text>"));
 }

@@ -170,7 +170,7 @@ impl<'a> SystemEmitter<'a> {
                         class: marker_class(&marker.kind),
                         anchor: marker.anchor.as_str(),
                         underline: marker.underline,
-                        data_note: None,
+                        ..Default::default()
                     };
 
                     emit_text(self.svg, &node)?;
@@ -224,7 +224,7 @@ impl<'a> SystemEmitter<'a> {
                     class,
                     anchor: "start",
                     underline: font.underline(style, label),
-                    data_note: None,
+                    ..Default::default()
                 };
 
                 emit_text(self.svg, &text)?;
@@ -313,8 +313,7 @@ impl<'a> SystemEmitter<'a> {
                     text: &volta.label,
                     class: "volta-label",
                     anchor: "start",
-                    data_note: None,
-                    underline: None,
+                    ..Default::default()
                 };
 
                 emit_text(self.svg, &text)?;
@@ -505,8 +504,14 @@ impl<'a> SystemEmitter<'a> {
                     let glyph_start = cell_x + note_leading + note_offset + bridge_advance;
                     let note_id = format!("v{}:p{}:c{}", voice.id, voice_pulse.sid, step);
 
-                    let note_bounds =
-                        self.emit_note(&column.note, glyph_start, baseline, &note_id, bridge)?;
+                    let note_bounds = self.emit_note(
+                        &column.note,
+                        glyph_start,
+                        baseline,
+                        &note_id,
+                        bridge,
+                        pulse.section_id,
+                    )?;
 
                     note_start = note_bounds.0;
                     note_end = note_bounds.1;
@@ -555,6 +560,7 @@ impl<'a> SystemEmitter<'a> {
         baseline: f32,
         note_id: &str,
         bridge: Option<&BridgeTone>,
+        section_id: usize,
     ) -> Result<(f32, f32)> {
         let (text, octave) = note_text(note);
         let width = self.fonts.text.note.width(&text);
@@ -575,6 +581,7 @@ impl<'a> SystemEmitter<'a> {
                 class: "bridge-text",
                 anchor: "start",
                 data_note: Some(note_id),
+                data_section: Some(section_id),
                 ..Text::default()
             };
 
@@ -603,6 +610,7 @@ impl<'a> SystemEmitter<'a> {
                     class: "bridge-octave-text",
                     anchor: "start",
                     data_note: Some(note_id),
+                    data_section: Some(section_id),
                     ..Text::default()
                 };
 
@@ -617,6 +625,7 @@ impl<'a> SystemEmitter<'a> {
             class: "note-text",
             anchor: "middle",
             data_note: Some(note_id),
+            data_section: Some(section_id),
             ..Text::default()
         };
 
@@ -645,6 +654,7 @@ impl<'a> SystemEmitter<'a> {
                 class: "octave-text",
                 anchor: "middle",
                 data_note: Some(note_id),
+                data_section: Some(section_id),
                 ..Text::default()
             };
 

@@ -262,6 +262,7 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
 
                 SystemPulse {
                     accent: pulse.accent,
+                    section_id: pulse.section_id,
                     measure_start: pulse.measure_start,
                     section_break: pulse.section_break,
                     pulse_width: width_map[&pulse.time.top.into()],

@@ -819,12 +819,13 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
         }
 
         let pulse = PulseStack {
+            accent,
             time: context.time,
+            section_id: context.id,
             measure_start: false,
             section_break: None,
             markers: Vec::new(),
             volta: volta.cloned(),
-            accent,
             groups: stack,
             bridge_tones: Vec::new(),
         };
