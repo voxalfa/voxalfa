@@ -31,7 +31,7 @@ use voxalfa_core::{
 };
 
 use crate::{
-    directive::{STYLE_DIRECTIVES, format_directive},
+    directive::{SUB_DIRECTIVES, format_directive},
     lyrics::FormatterLyric,
     primitives::Formattable,
     types::{Assignment, LineRank, PartialLine},
@@ -480,13 +480,13 @@ impl<'a> Formatter<'a> {
 
             let rank = if comment.value.starts_with(";; @slots") {
                 LineRank::LyricsAnnotation
-            } else if STYLE_DIRECTIVES
+            } else if SUB_DIRECTIVES
                 .iter()
                 .any(|directive| comment.value.contains(directive))
             {
-                LineRank::StyleDirective
+                LineRank::SubDirective
             } else {
-                LineRank::LangDirective
+                LineRank::TopDirective
             };
 
             return (line_id, scope, rank);

@@ -1,4 +1,4 @@
-pub const STYLE_DIRECTIVES: &[&str] = &[
+pub const SUB_DIRECTIVES: &[&str] = &[
     "@page",
     "@header",
     "@footer",
@@ -7,6 +7,7 @@ pub const STYLE_DIRECTIVES: &[&str] = &[
     "@key",
     "@tempo",
     "@verses",
+    "@midi",
     "@header-row",
     "@extra-row",
     "@footer-row",

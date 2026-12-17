@@ -35,6 +35,7 @@ pub struct HeaderDirective {
     pub tempo: Vec<TempoStyle>,
     pub key: Option<KeyStyle>,
     pub verses: Option<VersesDirective>,
+    pub midi: Option<MidiDirective>,
     pub rows: Vec<Row>,
     pub extra_rows: Vec<Row>,
     pub footer_rows: Vec<Row>,
@@ -53,6 +54,7 @@ impl FieldAssign for HeaderDirective {
             "tempo" => self.assign_tempo(data, context),
             "key" => self.key = parse_key(context, &data),
             "verses" => self.verses = parse_verses(context, &data),
+            "midi" => self.midi = parse_midi(context, &data),
             "header-row" if let Some(row) = parse_row(context, &data, "header-row") => {
                 self.rows.push(row);
             }
@@ -170,6 +172,23 @@ pub struct KeyStyle {
 pub struct VersesDirective {
     pub sid: ScopeId,
     pub include: Vec<usize>,
+    pub fields: BTreeMap<String, SymbolId>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct MidiDirective {
+    pub sid: ScopeId,
+    pub staccato: Option<f32>,
+    pub fermata: Option<f32>,
+    pub marcato: Option<f32>,
+    pub ppp: Option<f32>,
+    pub pp: Option<f32>,
+    pub p: Option<f32>,
+    pub mp: Option<f32>,
+    pub mf: Option<f32>,
+    pub f: Option<f32>,
+    pub ff: Option<f32>,
+    pub fff: Option<f32>,
     pub fields: BTreeMap<String, SymbolId>,
 }
 
@@ -417,6 +436,47 @@ fn parse_verses(parser: &mut Parser, data: &AssignmentData) -> Option<VersesDire
         );
         None
     }
+}
+
+fn parse_midi(parser: &mut Parser, data: &AssignmentData) -> Option<MidiDirective> {
+    let node = data.value_node;
+
+    if node.kind_id() != node_types::KV_ASSIGNMENTS {
+        invalid_directive(parser, node.range(), "midi", "expected midi fields");
+        return None;
+    }
+
+    let mut midi = MidiDirective {
+        sid: data.scope_id,
+        ..MidiDirective::default()
+    };
+
+    for assignment in node.named_children(&mut node.walk()) {
+        if assignment.kind_id() != node_types::PARAMETER_ASSIGNMENT {
+            continue;
+        }
+
+        let assignment = resolve_assignment(parser, assignment)?;
+        let fields = &mut midi.fields;
+        let mut ctx = AssignmentContext::new(parser, &assignment, "midi", data.scope_id);
+
+        match assignment.key.as_str() {
+            "staccato" => ctx.assign(fields, &mut midi.staccato),
+            "fermata" => ctx.assign(fields, &mut midi.fermata),
+            "marcato" => ctx.assign(fields, &mut midi.marcato),
+            "ppp" => ctx.assign(fields, &mut midi.ppp),
+            "pp" => ctx.assign(fields, &mut midi.pp),
+            "p" => ctx.assign(fields, &mut midi.p),
+            "mp" => ctx.assign(fields, &mut midi.mp),
+            "mf" => ctx.assign(fields, &mut midi.mf),
+            "f" => ctx.assign(fields, &mut midi.f),
+            "ff" => ctx.assign(fields, &mut midi.ff),
+            "fff" => ctx.assign(fields, &mut midi.fff),
+            _ => ctx.invalid_key(),
+        }
+    }
+
+    Some(midi)
 }
 
 fn parse_key(parser: &mut Parser, data: &AssignmentData) -> Option<KeyStyle> {

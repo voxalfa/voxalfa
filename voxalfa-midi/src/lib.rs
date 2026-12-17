@@ -1,5 +1,6 @@
 pub mod error;
 
+mod settings;
 mod task;
 
 #[cfg(test)]
@@ -73,7 +74,8 @@ impl<'a> Converter<'a> {
     ) -> Result<TaskResult> {
         let voice_line = self.source.build_voice_line(id);
         let evaluator = TimelineEvaluator::new(params);
-        let task = ConverterTask::new(id, voice, evaluator);
+        let midi = self.source.header.directives.midi.as_ref();
+        let task = ConverterTask::new(id, voice, evaluator, midi);
         let track = task.process(&voice_line)?;
 
         Ok(track)

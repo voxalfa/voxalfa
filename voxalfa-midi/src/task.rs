@@ -3,7 +3,7 @@ use midly::{
     num::{u4, u7, u24, u28},
 };
 use voxalfa_core::{
-    ast::solfa::Note,
+    ast::{directives::MidiDirective, solfa::Note},
     data_types::{Dynamic, Touch, Voice},
     ir::solfa::NoteKind,
     output::{
@@ -18,6 +18,7 @@ use voxalfa_core::{
 use crate::{
     BASE_MIDI_KEY, MAX_PAUSE, PPQN,
     error::{Error, Result},
+    settings::MidiSettings,
 };
 
 #[derive(Debug)]
@@ -43,10 +44,16 @@ pub struct ConverterTask {
     context: TimelineEvaluator,
     saved_params: PlaybackParams,
     slur: bool,
+    settings: MidiSettings,
 }
 
 impl ConverterTask {
-    pub fn new(id: usize, voice: Voice, context: TimelineEvaluator) -> Self {
+    pub fn new(
+        id: usize,
+        voice: Voice,
+        context: TimelineEvaluator,
+        midi: Option<&MidiDirective>,
+    ) -> Self {
         let saved_params = context.params.clone();
 
         Self {
@@ -64,6 +71,7 @@ impl ConverterTask {
             pending_notes: Vec::new(),
             tempo_start_delta: None,
             slur: false,
+            settings: MidiSettings::from_directive(midi),
         }
     }
 
@@ -135,7 +143,8 @@ impl ConverterTask {
             let mut velocity = self.get_velocity(self.context.dynamic.current);
 
             if touch == Some(Touch::Marcato) {
-                velocity = u8::max(velocity.as_int() + 20, 127).into();
+                let boost = self.settings.marcato.round().clamp(0.0, 127.0) as u8;
+                velocity = u7::from(velocity.as_int().saturating_add(boost).min(127));
             }
 
             self.note_on(midi_note, velocity);
@@ -372,11 +381,15 @@ impl ConverterTask {
     ) -> (u32, u32) {
         match touch {
             Some(Touch::Staccato) => {
-                let play_ticks = duration / 2;
+                let play_ticks = (duration as f32 * self.settings.staccato) as u32;
+                let play_ticks = play_ticks.min(duration);
                 let rest_ticks = duration - play_ticks;
                 (play_ticks, rest_ticks)
             }
-            Some(Touch::Fermata) => (duration + (duration / 2), duration / 5),
+            Some(Touch::Fermata) => {
+                let extension = (duration as f32 * self.settings.fermata) as u32;
+                (duration.saturating_add(extension), 0)
+            }
             _ if self.slur || !micro_pause => (duration, 0),
             _ => {
                 // apply micro-pauses for a less robotic result
@@ -389,17 +402,19 @@ impl ConverterTask {
     }
 
     fn get_velocity(&self, dynamic: Dynamic) -> u7 {
-        match dynamic {
-            Dynamic::PPP => u7::from(16),
-            Dynamic::PP => u7::from(32),
-            Dynamic::P => u7::from(48),
-            Dynamic::MP => u7::from(64),
-            Dynamic::MF => u7::from(80),
-            Dynamic::F => u7::from(96),
-            Dynamic::FF => u7::from(112),
-            Dynamic::FFF => u7::from(127),
-            _ => unreachable!("invalid velicity access"),
-        }
+        let velocity = match dynamic {
+            Dynamic::PPP => self.settings.ppp,
+            Dynamic::PP => self.settings.pp,
+            Dynamic::P => self.settings.p,
+            Dynamic::MP => self.settings.mp,
+            Dynamic::MF => self.settings.mf,
+            Dynamic::F => self.settings.f,
+            Dynamic::FF => self.settings.ff,
+            Dynamic::FFF => self.settings.fff,
+            _ => unreachable!("invalid velocity access"),
+        };
+
+        u7::from(velocity)
     }
 
     fn get_target_velocity(&self, transition: DynamicTransition) -> u7 {

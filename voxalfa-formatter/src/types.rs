@@ -26,10 +26,10 @@ impl Assignment {
 pub enum LineRank {
     #[default]
     Fallback,
-    LangDirective,
+    TopDirective,
     Metadata,
     InitialParams,
-    StyleDirective,
+    SubDirective,
     SectionParams,
     Solfa,
     LyricsAnnotation,

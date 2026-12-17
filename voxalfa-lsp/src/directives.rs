@@ -21,6 +21,7 @@ pub enum DirectiveKind {
     Key,
     Tempo,
     Verses,
+    Midi,
     Row,
     Label,
 }
@@ -37,6 +38,7 @@ impl DirectiveKind {
             "key" => Some(Self::Key),
             "tempo" => Some(Self::Tempo),
             "verses" => Some(Self::Verses),
+            "midi" => Some(Self::Midi),
             "label" => Some(Self::Label),
             _ => None,
         }
@@ -53,6 +55,7 @@ impl DirectiveKind {
             Self::Key => KEY_PARAMS,
             Self::Tempo => TEMPO_PARAMS,
             Self::Verses => VERSES_PARAMS,
+            Self::Midi => MIDI_PARAMS,
             Self::Label => LABEL_PARAMS,
         }
     }
@@ -124,6 +127,12 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         detail: "render directive",
         snippet: "verses include={${1:1}}",
         doc: "Filters the verses rendered.",
+    },
+    DirectiveSpec {
+        name: "midi",
+        detail: "playback directive",
+        snippet: "midi staccato={${1:0.5}} | fermata={${2:0}} | marcato={${3:20}}",
+        doc: "Configures MIDI articulation behavior and dynamic velocities.",
     },
     DirectiveSpec {
         name: "label",
@@ -542,6 +551,75 @@ pub const VERSES_PARAMS: &[ParamSpec] = &[ParamSpec {
     snippet: "include={${1:1}}",
     doc: "Verse numbers to include in the output, or false for none.",
 }];
+
+pub const MIDI_PARAMS: &[ParamSpec] = &[
+    ParamSpec {
+        name: "staccato",
+        type_str: "number",
+        snippet: "staccato={${1:0.5}}",
+        doc: "Staccato note length as a ratio of the note duration. (Default: 0.5)",
+    },
+    ParamSpec {
+        name: "fermata",
+        type_str: "number",
+        snippet: "fermata={${1:0}}",
+        doc: "Extra duration added to a fermata note as a ratio of its duration. (Default: 0)",
+    },
+    ParamSpec {
+        name: "marcato",
+        type_str: "number",
+        snippet: "marcato={${1:20}}",
+        doc: "Velocity added to marcato notes. (Default: 20)",
+    },
+    ParamSpec {
+        name: "ppp",
+        type_str: "number",
+        snippet: "ppp={${1:16}}",
+        doc: "MIDI velocity for ppp. (Default: 16)",
+    },
+    ParamSpec {
+        name: "pp",
+        type_str: "number",
+        snippet: "pp={${1:32}}",
+        doc: "MIDI velocity for pp. (Default: 32)",
+    },
+    ParamSpec {
+        name: "p",
+        type_str: "number",
+        snippet: "p={${1:48}}",
+        doc: "MIDI velocity for p. (Default: 48)",
+    },
+    ParamSpec {
+        name: "mp",
+        type_str: "number",
+        snippet: "mp={${1:64}}",
+        doc: "MIDI velocity for mp. (Default: 64)",
+    },
+    ParamSpec {
+        name: "mf",
+        type_str: "number",
+        snippet: "mf={${1:80}}",
+        doc: "MIDI velocity for mf. (Default: 80)",
+    },
+    ParamSpec {
+        name: "f",
+        type_str: "number",
+        snippet: "f={${1:96}}",
+        doc: "MIDI velocity for f. (Default: 96)",
+    },
+    ParamSpec {
+        name: "ff",
+        type_str: "number",
+        snippet: "ff={${1:112}}",
+        doc: "MIDI velocity for ff. (Default: 112)",
+    },
+    ParamSpec {
+        name: "fff",
+        type_str: "number",
+        snippet: "fff={${1:127}}",
+        doc: "MIDI velocity for fff. (Default: 127)",
+    },
+];
 
 pub const KEY_PARAMS: &[ParamSpec] = &[
     ParamSpec {
