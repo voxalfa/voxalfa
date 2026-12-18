@@ -25,7 +25,7 @@ expression: output_str
 [A] |d :r !m :f ||
 
 === DIAGNOSTICS ===
-error[E036]: invalid voice index 5, expected 1..=4
+error[E036]: invalid voice reference 5, expected a number between 1 to 4
   ┌─ section_voice_selection_error.vfa:5:13
   │
 2 │ [$] key={C} | time={4,4} | voices={S,A,T,B}

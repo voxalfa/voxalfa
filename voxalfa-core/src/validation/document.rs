@@ -184,30 +184,36 @@ impl<'a> DocumentValidator<'a> {
 
         if let Some(time) = &self.output.header.params.time {
             let mut groups = vec![(time, Vec::new())];
+            let mut selected = Vec::new();
 
             for section in sections {
                 if let Some(time) = &section.params.time {
                     groups.push((time, Vec::new()));
                 }
 
+                if let Some(resolved) = section.params.resolve_voices() {
+                    selected = resolved;
+                }
+
                 let last_index = groups.len() - 1;
-                groups[last_index].1.push(section);
+
+                groups[last_index].1.push((section, selected.clone()));
             }
 
             for (time, sections) in groups {
                 let mut voice_lines: BTreeMap<_, Vec<&Pulse>> = BTreeMap::new();
 
-                let mapped_pulses = sections.iter().flat_map(|section| {
-                    section
-                        .items
-                        .iter()
-                        .flat_map(|item| &item.solfa)
-                        .map(|line| &line.pulses)
-                        .enumerate()
-                });
+                for (section, selected) in sections {
+                    let lines = section.items.iter().flat_map(|item| &item.solfa);
 
-                for (voice_id, pulses) in mapped_pulses {
-                    voice_lines.entry(voice_id).or_default().extend(pulses);
+                    for (index, line) in lines.enumerate() {
+                        let voice_id = selected.get(index).copied().unwrap_or(index);
+
+                        voice_lines
+                            .entry(voice_id)
+                            .or_default()
+                            .extend(&line.pulses);
+                    }
                 }
 
                 for lines in voice_lines.values() {
