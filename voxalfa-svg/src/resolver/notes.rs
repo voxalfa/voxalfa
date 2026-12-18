@@ -93,11 +93,11 @@ impl NoteMetrics {
         let octave = if bridge.octave == 0 {
             0.0
         } else {
-            fonts.text.bridge.width(&bridge.octave.abs().to_string())
+            fonts.text.note2.width(&bridge.octave.abs().to_string())
                 + fonts.text.note.size() * BRIDGE_OCTAVE_GAP
         };
 
-        fonts.text.bridge.width(&bridge.text) + octave + fonts.text.note.size() * BRIDGE_GAP
+        fonts.text.note2.width(&bridge.text) + octave + fonts.text.note.size() * BRIDGE_GAP
     }
 
     pub fn extent_with(

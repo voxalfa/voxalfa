@@ -379,8 +379,8 @@ pub struct Fonts {
 pub struct TextFonts {
     pub note: FontMetrics,
     pub octave: FontMetrics,
-    pub bridge: FontMetrics,
-    pub bridge: FontMetrics,
+    pub note2: FontMetrics,
+    pub octave2: FontMetrics,
     pub lyric: FontMetrics,
     pub title: FontMetrics,
     pub author: FontMetrics,
@@ -444,8 +444,8 @@ impl TextFonts {
         Ok(Self {
             note: builder.metric(FaceRole::SOLFA, &styles.note)?,
             octave: builder.metric(FaceRole::SOLFA, &styles.octave)?,
-            bridge: builder.metric(FaceRole::SOLFA, &styles.bridge)?,
-            bridge: builder.metric(FaceRole::SOLFA, &styles.bridge)?,
+            note2: builder.metric(FaceRole::SOLFA, &styles.note2)?,
+            octave2: builder.metric(FaceRole::SOLFA, &styles.octave2)?,
             lyric: builder.metric(FaceRole::LYRIC, &styles.lyrics)?,
             title: builder.metric(FaceRole::TEXT_B, &styles.title)?,
             author: builder.metric(FaceRole::TEXT, &styles.author)?,

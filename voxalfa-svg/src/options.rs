@@ -87,8 +87,8 @@ fn default_element_styles() -> ElementStyles {
     styles.divider.font_size = Some(DEFAULT_NOTE_FONT_SIZE);
     styles.octave.font_size = Some(DEFAULT_OCTAVE_FONT_SIZE);
     styles.script.font_size = Some(DEFAULT_SUPERSCRIPT_FONT_SIZE);
-    styles.bridge.font_size = Some(DEFAULT_BRIDGE_FONT_SIZE);
-    styles.bridge.font_size = Some(DEFAULT_BRIDGE_OCTAVE_FONT_SIZE);
+    styles.note2.font_size = Some(DEFAULT_BRIDGE_FONT_SIZE);
+    styles.octave2.font_size = Some(DEFAULT_BRIDGE_OCTAVE_FONT_SIZE);
     styles.lyrics.font_size = Some(DEFAULT_LYRIC_FONT_SIZE);
     styles.title.font_size = Some(DEFAULT_TITLE_FONT_SIZE);
     styles.author.font_size = Some(DEFAULT_NAME_FONT_SIZE);
@@ -243,8 +243,8 @@ define_element_styles! {
     "note-text" => note,
     "octave-text" => octave,
     "superscript-text" => script,
-    "bridge-text" => bridge,
-    "bridge-octave-text" => bridge,
+    "bridge-text" => note2,
+    "bridge-octave-text" => octave2,
     "lyrics-text" => lyrics,
     "divider-text" => divider,
     "footer-text" => footer,

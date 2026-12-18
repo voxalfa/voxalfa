@@ -568,7 +568,7 @@ impl<'a> SystemEmitter<'a> {
         let end = start + width + self.options.elements.note.right();
 
         if let Some(bridge) = bridge {
-            let style = &self.options.elements.bridge;
+            let style = &self.options.elements.note2;
             let advance = self.note_metrics.bridge_advance(Some(bridge), self.fonts);
             let x = start - advance;
             let y = baseline - self.fonts.text.note.size() * BRIDGE_OFFSET_FACTOR + style.top()
@@ -588,11 +588,11 @@ impl<'a> SystemEmitter<'a> {
             emit_text(self.svg, &node)?;
 
             if bridge.octave != 0 {
-                let style = &self.options.elements.bridge;
-                let size = self.fonts.text.bridge.size();
+                let style = &self.options.elements.octave2;
+                let size = self.fonts.text.note2.size();
 
                 let x = x
-                    + self.fonts.text.bridge.width(&bridge.text)
+                    + self.fonts.text.note2.width(&bridge.text)
                     + self.fonts.text.note.size() * BRIDGE_OCTAVE_GAP;
 
                 let y = if bridge.octave > 0 {
