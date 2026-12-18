@@ -11,7 +11,10 @@ use crate::{
 
 use super::{
     collision::Rect,
+    constants::VOLTA_BRACKET_HALF,
     geometry::{FLOAT_ERROR, SystemGeometry, segno_width, touch_width},
+    spans::PlacedSpan,
+    voltas::PlacedVolta,
 };
 
 pub fn layout_markers(ctx: &LayoutContext) -> MarkerLayout {
@@ -175,24 +178,9 @@ fn place_marker(
 }
 
 fn stack_markers(ctx: &LayoutContext, mut markers: Vec<PlacedMarker>) -> MarkerLayout {
-    let mut order = (0..markers.len()).collect::<Vec<_>>();
-
-    order.sort_by(|&lhs, &rhs| {
-        let lhs = &markers[lhs];
-        let rhs = &markers[rhs];
-
-        lhs.kind
-            .rank()
-            .cmp(&rhs.kind.rank())
-            .then(lhs.x.total_cmp(&rhs.x))
-            .then(lhs.pulse.cmp(&rhs.pulse))
-            .then(lhs.unit.total_cmp(&rhs.unit))
-    });
-
     let mut obstacles = Vec::new();
 
-    for index in order {
-        let marker = &mut markers[index];
+    for marker in &mut markers {
         let gap = ctx.options.system_layout.marker_gap;
         let mut rect = marker.rect(ctx.fonts);
 
@@ -324,16 +312,72 @@ impl MarkerLayout {
         })
     }
 
-    pub fn shift(&mut self, offset: f32) {
-        for marker in &mut self.markers {
-            marker.y += offset;
-        }
-
-        self.height += offset;
-    }
-
     pub fn ensure_height(&mut self, height: f32) {
         self.height = self.height.max(height);
+    }
+
+    pub fn reserve_height(&mut self, ctx: &LayoutContext, voltas: &[PlacedVolta]) -> f32 {
+        let fallback = if voltas.is_empty() {
+            &ctx.fonts.label.mark
+        } else {
+            &ctx.fonts.label.volta
+        };
+
+        let baseline = self.bottom_baseline().unwrap_or_else(|| fallback.ascent());
+        let gap = ctx.options.system_layout.marker_gap;
+
+        if !voltas.is_empty() {
+            self.ensure_height(baseline + ctx.fonts.label.volta.descent() + gap);
+        }
+
+        for span in &ctx.system.spans {
+            let anchored = span.voice.is_some()
+                || self.find_endpoint(span, false).is_some()
+                || self.find_endpoint(span, true).is_some();
+
+            if anchored {
+                continue;
+            }
+
+            let font = if span.kind.is_tempo() {
+                &ctx.fonts.label.tempo
+            } else {
+                &ctx.fonts.label.dynamic
+            };
+
+            self.ensure_height(baseline + font.descent() + gap);
+        }
+
+        baseline
+    }
+
+    pub fn top_offset(
+        &self,
+        ctx: &LayoutContext,
+        spans: &[PlacedSpan],
+        voltas: &[PlacedVolta],
+        span_half_height: f32,
+    ) -> f32 {
+        let volta_font = &ctx.fonts.label.volta;
+        let gap = ctx.options.system_layout.marker_gap;
+        let bracket_half = volta_font.size() * VOLTA_BRACKET_HALF;
+        let mut min_top = 0.0f32;
+
+        for marker in &self.markers {
+            min_top = min_top.min(marker.rect(ctx.fonts).top);
+        }
+
+        for span in spans {
+            min_top = min_top.min(span.center_y - span_half_height);
+        }
+
+        for volta in voltas {
+            let (label, bracket) = volta.rects(volta.label_baseline, volta_font, gap, bracket_half);
+
+            min_top = min_top.min(label.top).min(bracket.top);
+        }
+
+        -min_top
     }
 
     pub fn bottom_baseline(&self) -> Option<f32> {

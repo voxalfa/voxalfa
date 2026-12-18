@@ -104,7 +104,7 @@ impl<'a> SystemEmitter<'a> {
             geometry,
             origin_x,
             note_metrics,
-            y: placement.y,
+            y: placement.y + placement.layout.offset,
             is_last_system: placement.is_last_system,
             options,
         }
@@ -135,7 +135,7 @@ impl<'a> SystemEmitter<'a> {
         if let Some(first_voice) = first_voice {
             let inset = self.fonts.text.note.size() * BARLINE_BLOCK_INSET;
             let top = y + first_voice.y + inset;
-            let bottom = y + layout.height - inset;
+            let bottom = y + layout.height - layout.offset - inset;
             let layout_style = self.options.system_layout.layout;
 
             let (brace_top, brace_bottom) = match layout_style {

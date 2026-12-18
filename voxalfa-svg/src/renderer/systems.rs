@@ -11,35 +11,37 @@ use super::{
     geometry::SystemGeometry,
     lyrics::{self, PlacedLyric},
     markers::{MarkerLayout, layout_markers},
-    spans::{PlacedSpan, SpanPlan, SpanPlanner, layout_spans},
+    spans::{PlacedSpan, SpanPlan, layout_spans},
     voltas::{PlacedVolta, layout_voltas, place_voltas},
 };
 
 pub fn layout_system(ctx: &LayoutContext) -> SystemLayout {
     let mut marker_layout = layout_markers(ctx);
-    let mut voltas = layout_voltas(ctx);
-
-    place_voltas(ctx, &mut marker_layout, &mut voltas);
+    let mut voltas = layout_voltas(ctx, &mut marker_layout);
 
     let geometry = SystemGeometry::new(*ctx);
     let lyric_rows = collect_lyric_rows(ctx.system);
-    let span_plan = SpanPlanner::new(ctx, &marker_layout).plan();
-    let span_offset = span_plan.global_height() + span_plan.top_height();
-
-    marker_layout.shift(span_offset);
+    let span_plan = SpanPlan::new(ctx, &marker_layout);
+    let baseline = marker_layout.reserve_height(ctx, &voltas);
 
     let (rows, column) = layout_rows(ctx, &marker_layout, &lyric_rows, &span_plan, &geometry);
 
     place_voice_dynamics(ctx, &mut marker_layout, &rows);
 
-    let spans = layout_spans(ctx, &marker_layout, &rows, &span_plan);
-    let height = column.height + marker_layout.height;
+    let spans = layout_spans(ctx, &marker_layout, &rows, &span_plan, baseline);
+    let span_half_height = span_plan.row_height() / 2.0;
+
+    place_voltas(ctx, &marker_layout, &spans, span_half_height, &mut voltas);
+
+    let offset = marker_layout.top_offset(ctx, &spans, &voltas, span_half_height);
+    let height = column.height + marker_layout.height + offset;
 
     SystemLayout {
         rows,
         markers: marker_layout.markers,
         spans,
         voltas,
+        offset,
         height,
     }
 }
@@ -187,6 +189,7 @@ pub struct SystemLayout {
     pub markers: Vec<PlacedMarker>,
     pub spans: Vec<PlacedSpan>,
     pub voltas: Vec<PlacedVolta>,
+    pub offset: f32,
     pub height: f32,
 }
 

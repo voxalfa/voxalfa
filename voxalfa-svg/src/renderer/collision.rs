@@ -11,6 +11,13 @@ impl Rect {
         self.horizontal_intersects(other) && self.vertical_intersects(other)
     }
 
+    pub fn intersects_with_gap(&self, other: &Self, gap: f32) -> bool {
+        self.left < other.right
+            && self.right > other.left
+            && self.top < other.bottom + gap
+            && self.bottom > other.top - gap
+    }
+
     pub fn horizontal_intersects(&self, other: &Self) -> bool {
         self.left < other.right && self.right > other.left
     }

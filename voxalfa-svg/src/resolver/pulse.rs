@@ -186,15 +186,16 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             self.build_pulse(&context, pulse_id, volta.as_ref());
         }
 
-        self.add_bridge_markers(&context);
+        // order matters for rendering
+        self.add_touch_markers(&context);
+        self.add_dynamic_markers(&context);
+        self.add_jump_markers(&context);
         self.add_label_markers(&context);
+        self.add_bridge_markers(&context);
         self.add_time_marker(&context);
         self.add_key_markers(&context);
         self.add_tempo_markers(&context);
-        self.add_dynamic_markers(&context);
         self.add_tempo_spans(&context);
-        self.add_touch_markers(&context);
-        self.add_jump_markers(&context);
         self.add_barline_markers(&context);
         self.mark_ending(&context);
     }
@@ -374,12 +375,15 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
         if context.time_changed
             && let Some(time) = section.params.time.as_ref().map(|time| time.value)
         {
-            self.pulses[context.start].markers.push(FlatMarker {
-                kind: MarkerKind::TimeSignature,
-                glyph: MarkerGlyph::Text(format!("{}/{}", time.top, time.bottom)),
-                unit: 0.0,
-                voice: None,
-            });
+            self.pending_markers.push((
+                context.start,
+                FlatMarker {
+                    kind: MarkerKind::TimeSignature,
+                    glyph: MarkerGlyph::Text(format!("{}/{}", time.top, time.bottom)),
+                    unit: 0.0,
+                    voice: None,
+                },
+            ));
         }
     }
 

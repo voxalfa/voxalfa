@@ -298,6 +298,26 @@ fn test_volta_jump() {
 }
 
 #[test]
+fn test_volta_with_span() {
+    let (_, layouts) = build_layout(
+        r#"
+[$] key={C} | time={4,4} | tempo={100} | voices={S}
+---
+
+[$] ending={1} | tempo={rall:0..3}
+
+[S] |d :r !m :f ||
+"#,
+    );
+
+    let layout = &layouts[0];
+    let volta = &layout.voltas[0];
+    let span = &layout.spans[0];
+
+    assert!(volta.label_baseline < span.baseline);
+}
+
+#[test]
 fn test_wildcard_mixed_verses() {
     let (_, layouts) = build_layout(
         r#"

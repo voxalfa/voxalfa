@@ -1,8 +1,8 @@
 use crate::{fonts::FontMetrics, renderer::context::LayoutContext};
 
-use super::{collision::Rect, constants::*, markers::MarkerLayout};
+use super::{collision::Rect, constants::*, markers::MarkerLayout, spans::PlacedSpan};
 
-pub fn layout_voltas(ctx: &LayoutContext) -> Vec<PlacedVolta> {
+pub fn layout_voltas(ctx: &LayoutContext, layout: &mut MarkerLayout) -> Vec<PlacedVolta> {
     let style = &ctx.options.elements.volta;
     let pulse_offsets = &ctx.system.pulse_offsets;
 
@@ -51,10 +51,22 @@ pub fn layout_voltas(ctx: &LayoutContext) -> Vec<PlacedVolta> {
         });
     }
 
+    pad_markers(
+        layout,
+        &voltas,
+        ctx.fonts.label.volta.size() * VOLTA_TEXT_INSET,
+    );
+
     voltas
 }
 
-pub fn place_voltas(ctx: &LayoutContext, layout: &mut MarkerLayout, voltas: &mut [PlacedVolta]) {
+pub fn place_voltas(
+    ctx: &LayoutContext,
+    layout: &MarkerLayout,
+    spans: &[PlacedSpan],
+    span_half_height: f32,
+    voltas: &mut [PlacedVolta],
+) {
     if voltas.is_empty() {
         return;
     }
@@ -62,9 +74,6 @@ pub fn place_voltas(ctx: &LayoutContext, layout: &mut MarkerLayout, voltas: &mut
     let font = &ctx.fonts.label.volta;
     let gap = ctx.options.system_layout.marker_gap;
     let bracket_half = font.size() * VOLTA_BRACKET_HALF;
-
-    pad_markers(layout, voltas, font.size() * VOLTA_TEXT_INSET);
-
     let start_y = layout.bottom_baseline().unwrap_or_else(|| font.ascent());
 
     let mut obstacles = layout
@@ -73,10 +82,14 @@ pub fn place_voltas(ctx: &LayoutContext, layout: &mut MarkerLayout, voltas: &mut
         .map(|marker| marker.rect(ctx.fonts))
         .collect::<Vec<_>>();
 
-    let mut baselines = Vec::with_capacity(voltas.len());
-    let mut placed_rects = Vec::new();
+    obstacles.extend(spans.iter().map(|span| Rect {
+        left: span.start_x.min(span.end_x),
+        right: span.start_x.max(span.end_x),
+        top: span.center_y - span_half_height,
+        bottom: span.center_y + span_half_height,
+    }));
 
-    for volta in voltas.iter() {
+    for volta in voltas {
         let mut baseline = start_y;
 
         loop {
@@ -103,31 +116,8 @@ pub fn place_voltas(ctx: &LayoutContext, layout: &mut MarkerLayout, voltas: &mut
         let (label_rect, bracket_rect) = volta.rects(baseline, font, gap, bracket_half);
 
         obstacles.extend([label_rect, bracket_rect]);
-        placed_rects.extend([label_rect, bracket_rect]);
-        baselines.push(baseline);
-    }
-
-    let min_top = placed_rects
-        .iter()
-        .map(|rect| rect.top)
-        .fold(f32::INFINITY, f32::min);
-
-    let shift = (-min_top).max(0.0);
-
-    if shift > 0.0 {
-        layout.shift(shift);
-    }
-
-    let label_bottom = placed_rects
-        .iter()
-        .map(|rect| rect.bottom + shift)
-        .fold(0.0, f32::max);
-
-    layout.ensure_height(label_bottom + ctx.options.system_layout.marker_gap);
-
-    for (volta, baseline) in voltas.iter_mut().zip(baselines) {
-        volta.label_baseline = baseline + shift;
-        volta.line_y = bar_baseline(volta.label_baseline, font, gap);
+        volta.label_baseline = baseline;
+        volta.line_y = bar_baseline(baseline, font, gap);
     }
 }
 
@@ -150,7 +140,7 @@ fn bar_baseline(label_y: f32, font: &FontMetrics, gap: f32) -> f32 {
 }
 
 impl PlacedVolta {
-    fn rects(
+    pub fn rects(
         &self,
         baseline: f32,
         font: &FontMetrics,
