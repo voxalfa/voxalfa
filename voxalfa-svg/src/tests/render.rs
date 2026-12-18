@@ -237,8 +237,8 @@ fn test_custom_header_rows() {
 fn test_rows_with_indexed_fields() {
     let output = analyze(
         r#"
-;; @header-row left="{{author:1}}" | left-style="author-text" | right="{{composer:0}}" | right-style="composer-text"
-;; @header-row center="{{arranger:2}}" | center-style="arranger-text"
+;; @header-row left="{{author:2}}" | left-style="author-text" | right="{{composer:1}}" | right-style="composer-text"
+;; @header-row center="{{arranger:3}}" | center-style="arranger-text"
 
 [#] title="Indexed header"
 [#] author={"Alice", "Bob"}

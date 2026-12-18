@@ -10,7 +10,11 @@ use crate::{
 
 fn render_list(values: &[String], index: Option<usize>) -> String {
     match index {
-        Some(index) => values.get(index).cloned().unwrap_or_default(),
+        Some(index) => index
+            .checked_sub(1)
+            .and_then(|index| values.get(index))
+            .cloned()
+            .unwrap_or_default(),
         None => values.join(", "),
     }
 }
