@@ -15,17 +15,17 @@ use crate::{
 use std::collections::BTreeMap;
 
 #[derive(Debug)]
-pub struct AstValidatorOutput {
+pub struct DocumentValidatorOutput {
     pub reporter: DiagnosticReporter,
 }
 
 #[derive(Debug)]
-pub struct AstValidator<'a> {
+pub struct DocumentValidator<'a> {
     output: &'a ParserOutput,
     reporter: DiagnosticReporter,
 }
 
-impl<'a> AstValidator<'a> {
+impl<'a> DocumentValidator<'a> {
     pub fn new(output: &'a ParserOutput) -> Self {
         Self {
             output,
@@ -33,13 +33,13 @@ impl<'a> AstValidator<'a> {
         }
     }
 
-    pub fn validate(mut self) -> AstValidatorOutput {
+    pub fn validate(mut self) -> DocumentValidatorOutput {
         self.validate_pulses();
         self.validate_voices();
         self.validate_time_signature();
         self.validate_lyrics_join();
 
-        AstValidatorOutput {
+        DocumentValidatorOutput {
             reporter: self.reporter,
         }
     }
@@ -78,57 +78,103 @@ impl<'a> AstValidator<'a> {
     }
 
     fn validate_voices(&mut self) {
+        let Some(voices_def) = &self.output.header.params.voices else {
+            for section in &self.output.body.sections {
+                if section.items.iter().any(|sub| !sub.solfa.is_empty())
+                    || section.params.voices.is_some()
+                {
+                    let range = self.output.symbols.get_scope_range(section.sid);
+                    let context_range = self.output.symbols.get_scope_range(self.output.header.sid);
+
+                    self.reporter.error(
+                        range,
+                        DiagnosticKind::UndefinedVoiceParameter(context_range),
+                    );
+                }
+            }
+
+            return;
+        };
+
+        let expected_voices = &voices_def.value;
+        let expected_count = expected_voices.len();
+        let context_range = self.output.symbols.get_symbol_range(voices_def.sid);
+        let mut selected = (0..expected_count).collect::<Vec<_>>();
+
         for section in &self.output.body.sections {
             let range = self.output.symbols.get_scope_range(section.sid);
 
-            if let Some(voices_def) = &self.output.header.params.voices {
-                let voices = section
-                    .items
-                    .iter()
-                    .flat_map(|sub| sub.solfa.iter().map(|s| &s.voice))
-                    .collect::<Vec<_>>();
+            if let Some(selection) = &section.params.voices {
+                let mut previous = None;
 
-                let current_len = voices.len();
-                let expected_len = voices_def.value.len();
-                let context_range = self.output.symbols.get_symbol_range(voices_def.sid);
+                for item in &selection.value {
+                    let index = item.value;
+                    let item_range = self.output.symbols.get_symbol_range(item.sid);
 
-                if current_len > 0 && current_len != expected_len {
-                    self.reporter.error(
-                        range,
-                        DiagnosticKind::VoiceCountMismatch(
-                            expected_len,
-                            voices.len(),
-                            context_range,
-                        ),
-                    );
+                    if let Some(previous) = previous
+                        && index <= previous
+                    {
+                        self.reporter.error(
+                            item_range,
+                            DiagnosticKind::UnorderedVoiceIndices(index, previous),
+                        );
+                    }
+
+                    previous = Some(index);
+
+                    if index == 0 || index > expected_count {
+                        self.reporter.error(
+                            item_range,
+                            DiagnosticKind::InvalidVoiceReference(
+                                index,
+                                expected_count,
+                                context_range,
+                            ),
+                        );
+                    }
                 }
+            }
 
-                for (id, voice) in voices.iter().enumerate() {
-                    let range = self.output.symbols.get_symbol_range(voice.sid);
+            if let Some(resolved) = section.params.resolve_voices() {
+                selected = resolved;
+            }
 
-                    if let Some(expected) = voices_def.value.get(id) {
-                        if voice.value != expected.value {
+            let voices = section
+                .items
+                .iter()
+                .flat_map(|sub| sub.solfa.iter().map(|s| &s.voice))
+                .collect::<Vec<_>>();
+
+            let current_len = voices.len();
+
+            if current_len > 0 && current_len != selected.len() {
+                self.reporter.error(
+                    range,
+                    DiagnosticKind::VoiceCountMismatch(selected.len(), current_len, context_range),
+                );
+            }
+
+            for (id, voice) in voices.iter().enumerate() {
+                let voice_range = self.output.symbols.get_symbol_range(voice.sid);
+
+                match selected.get(id) {
+                    Some(header_id) => {
+                        if let Some(expected) = expected_voices.get(*header_id)
+                            && voice.value != expected.value
+                        {
                             self.reporter.error(
-                                range,
+                                voice_range,
                                 DiagnosticKind::VoiceMismatch(expected.value, voice.value),
                             );
                         }
-                    } else {
-                        let context_range = self.output.symbols.get_symbol_range(voices_def.sid);
-
+                    }
+                    None => {
                         self.reporter.error(
-                            range,
+                            voice_range,
                             DiagnosticKind::UndefinedVoice(voice.value, context_range),
                         );
                     }
                 }
-            } else if section.items.iter().any(|sub| !sub.solfa.is_empty()) {
-                let context_range = self.output.symbols.get_scope_range(self.output.header.sid);
-
-                self.reporter.error(
-                    range,
-                    DiagnosticKind::UndefinedVoiceParameter(context_range),
-                );
             }
         }
     }

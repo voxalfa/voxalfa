@@ -1,7 +1,7 @@
 use crate::{
     ast::{
         parser::Parser,
-        symbols::{Field, FieldAssign},
+        symbols::{Field, FieldAssign, VoiceId},
     },
     data_types::{
         Barline, Dynamic, ExtendedTempo, Jump, Key, List, Mark, TimeSignature, TimedList, Touch,
@@ -43,6 +43,7 @@ impl FieldAssign for InitialParams {
 #[derive(Debug, Default, Clone)]
 pub struct SectionParams {
     pub time: Field<TimeSignature>,
+    pub voices: Field<List<usize>>,
     pub tempo: Field<TimedList<ExtendedTempo>>,
     pub ending: Field<usize>,
     pub key: Field<TimedList<Key>>,
@@ -62,6 +63,18 @@ impl SectionParams {
             || self.mark.is_some()
             || self.ending.is_some()
     }
+
+    pub fn resolve_voices(&self) -> Option<Vec<VoiceId>> {
+        let selection = self.voices.as_ref()?;
+
+        Some(
+            selection
+                .value
+                .iter()
+                .map(|item| item.value.saturating_sub(1))
+                .collect(),
+        )
+    }
 }
 
 impl FieldAssign for SectionParams {
@@ -69,6 +82,7 @@ impl FieldAssign for SectionParams {
         match data.key_name.as_str() {
             "key" => context.assign_field(data, &mut self.key),
             "time" => context.assign_field(data, &mut self.time),
+            "voices" => context.assign_field(data, &mut self.voices),
             "tempo" => context.assign_field(data, &mut self.tempo),
             "ending" => context.assign_field(data, &mut self.ending),
             "jump" => context.assign_field(data, &mut self.jump),

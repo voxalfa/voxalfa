@@ -522,3 +522,31 @@ fn test_invalid_directive_value_error() {
 
     assert_diagnostic_snapshot("invalid_directive_value_error", source);
 }
+
+#[test]
+fn test_section_voice_selection_error() {
+    let source = r#"
+[$] key={C} | time={4,4} | voices={S,A,T,B}
+---
+
+[$] voices={5}
+
+[S] |d :r !m :f ||
+
+--
+
+[$] voices={3,1}
+
+[T] |d :r !m :f ||
+[S] |d :r !m :f ||
+
+--
+
+[$] voices={1,3}
+
+[S] |d :r !m :f ||
+[A] |d :r !m :f ||
+"#;
+
+    assert_diagnostic_snapshot("section_voice_selection_error", source);
+}

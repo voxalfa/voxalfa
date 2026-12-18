@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 use voxalfa_core::ast::directives::Pickup;
 
@@ -366,26 +366,38 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
 
     fn lyrics(&self) -> (Vec<VoiceInstance>, Vec<SystemLyricGroup>) {
         let voices = self.resolve_voice_set();
-        let voice_lyrics = self.collect_lyrics(&voices);
-        let groups = merge_lyric_groups(&voices, &voice_lyrics);
+        let lyric_voices = self.resolve_lyric_voices(&voices);
+        let voice_lyrics = self.collect_lyrics(&lyric_voices);
+        let groups = merge_lyric_groups(&lyric_voices, &voice_lyrics);
 
         (voices, groups)
     }
 
-    fn resolve_voice_set(&self) -> Vec<VoiceInstance> {
-        let mut voices: Vec<VoiceInstance> = Vec::new();
-
-        for pulse_id in self.pulses() {
-            for group in &self.pulses[pulse_id].groups {
-                for unit in &group.rows {
-                    if !voices.iter().any(|item| item.id == unit.voice.id) {
-                        voices.push(unit.voice);
-                    }
-                }
-            }
-        }
+    fn resolve_lyric_voices(&self, voices: &[VoiceInstance]) -> Vec<VoiceInstance> {
+        let active = self
+            .pulses()
+            .flat_map(|pulse_id| &self.pulses[pulse_id].groups)
+            .flat_map(|group| &group.rows)
+            .filter(|unit| unit.pulse.columns.iter().any(|column| !column.is_empty()))
+            .map(|unit| unit.voice.id)
+            .collect::<HashSet<_>>();
 
         voices
+            .iter()
+            .copied()
+            .filter(|voice| active.contains(&voice.id))
+            .collect()
+    }
+
+    fn resolve_voice_set(&self) -> Vec<VoiceInstance> {
+        let mut seen = HashSet::new();
+
+        self.pulses()
+            .flat_map(|pulse_id| &self.pulses[pulse_id].groups)
+            .flat_map(|group| &group.rows)
+            .map(|unit| unit.voice)
+            .filter(|voice| seen.insert(voice.id))
+            .collect()
     }
 
     fn collect_lyrics(&self, voices: &[VoiceInstance]) -> Vec<SystemVoiceLyrics> {

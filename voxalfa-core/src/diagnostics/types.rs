@@ -89,6 +89,10 @@ pub enum DiagnosticKind {
     InvalidDirective(String, String),
     #[error("wildcard and numbered lyrics cannot be mixed")]
     MixedVerseWildcard(Range),
+    #[error("invalid voice reference {0}, expected a number between 1 to {1}")]
+    InvalidVoiceReference(usize, usize, Range),
+    #[error("voice indices must be in ascending order (got {0} after {1})")]
+    UnorderedVoiceIndices(usize, usize),
 }
 
 impl DiagnosticKind {
@@ -130,6 +134,8 @@ impl DiagnosticKind {
             DiagnosticKind::UnknownDirective(_) => "E033",
             DiagnosticKind::InvalidDirective(_, _) => "E034",
             DiagnosticKind::MixedVerseWildcard(_) => "E035",
+            DiagnosticKind::InvalidVoiceReference(_, _, _) => "E036",
+            DiagnosticKind::UnorderedVoiceIndices(_, _) => "E037",
         }
     }
 
@@ -198,6 +204,10 @@ impl DiagnosticKind {
             }],
             DiagnosticKind::MixedVerseWildcard(range) => vec![DiagnosticRelatedInfo {
                 message: "numbered lyrics defined here".to_string(),
+                range: *range,
+            }],
+            DiagnosticKind::InvalidVoiceReference(_, _, range) => vec![DiagnosticRelatedInfo {
+                message: "voices defined here".to_string(),
                 range: *range,
             }],
             _ => Vec::default(),

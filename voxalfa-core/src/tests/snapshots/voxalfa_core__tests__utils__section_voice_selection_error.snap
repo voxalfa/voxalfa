@@ -1,0 +1,47 @@
+---
+source: voxalfa-core/src/tests/utils.rs
+expression: output_str
+---
+=== INPUT ===
+[$] key={C} | time={4,4} | voices={S,A,T,B}
+---
+
+[$] voices={5}
+
+[S] |d :r !m :f ||
+
+--
+
+[$] voices={3,1}
+
+[T] |d :r !m :f ||
+[S] |d :r !m :f ||
+
+--
+
+[$] voices={1,3}
+
+[S] |d :r !m :f ||
+[A] |d :r !m :f ||
+
+=== DIAGNOSTICS ===
+error[E036]: invalid voice index 5, expected 1..=4
+  ┌─ section_voice_selection_error.vfa:5:13
+  │
+2 │ [$] key={C} | time={4,4} | voices={S,A,T,B}
+  │                                    ------- voices defined here
+  ·
+5 │ [$] voices={5}
+  │             ^
+
+error[E037]: voice indices must be in ascending order (got 1 after 3)
+   ┌─ section_voice_selection_error.vfa:11:15
+   │
+11 │ [$] voices={3,1}
+   │               ^
+
+error[E014]: expected 'T', got 'A'
+   ┌─ section_voice_selection_error.vfa:21:2
+   │
+21 │ [A] |d :r !m :f ||
+   │  ^

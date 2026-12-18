@@ -222,3 +222,18 @@ fn test_adjacent_dynamic_ranges() {
 
     run_snapshot("test_adjacent_dynamic_ranges", source);
 }
+
+#[test]
+fn test_section_voice_subset_rests() {
+    let source = r#"
+[$] key={C} | time={4,4} | tempo={100} | voices={S,A,T,B}
+---
+
+[$] voices={1,3}
+
+[S] |d :r !m :f ||
+[T] |d :r !m :f ||
+"#;
+
+    run_snapshot("test_section_voice_subset_rests", source);
+}

@@ -196,6 +196,7 @@ impl<'a> Formatter<'a> {
         self.add_assignment(kind, "mark", params.mark.as_ref());
         self.add_assignment(kind, "key", params.key.as_ref());
         self.add_assignment(kind, "time", params.time.as_ref());
+        self.add_assignment(kind, "voices", params.voices.as_ref());
         self.add_assignment(kind, "tempo", params.tempo.as_ref());
         self.add_assignment(kind, "touches", params.touches.as_ref());
         self.add_assignment(kind, "jump", params.jump.as_ref());

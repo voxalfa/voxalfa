@@ -397,3 +397,38 @@ fn test_solfa_segments() {
     assert!((segments[1].1 - bass.1).abs() < 0.001);
     assert!(segments[1].0 > lyric.y + lyric.height);
 }
+
+#[test]
+fn test_silent_voice_lyrics_merge() {
+    let (_, layouts) = build_layout(
+        r#"
+[#] verses={1}
+
+[$] key={C} | time={2,4} | tempo={100} | voices={S,A,T,B}
+---
+
+[S] |d :r ||
+[A] |d :r ||
+[T] |d :r ||
+[B] | : ||
+
+[1] do re
+"#,
+    );
+
+    let rows = &layouts[0].rows;
+    let tenor = rows
+        .iter()
+        .position(|row| matches!(row.kind, SystemRowKind::Voice(voice) if voice.role == Voice::T))
+        .unwrap();
+    let bass = rows
+        .iter()
+        .position(|row| matches!(row.kind, SystemRowKind::Voice(voice) if voice.role == Voice::B))
+        .unwrap();
+    let lyric = rows
+        .iter()
+        .position(|row| matches!(row.kind, SystemRowKind::Lyric { .. }))
+        .unwrap();
+
+    assert!(tenor < lyric && lyric < bass);
+}

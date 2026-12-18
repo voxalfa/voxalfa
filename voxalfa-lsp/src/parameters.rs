@@ -163,6 +163,12 @@ pub const SECTION_PARAMS: &[ParamSpec] = &[
         snippet: "repeat={${1:2}}",
         doc: "Defines how many times the section repeats.",
     },
+    ParamSpec {
+        name: "voices",
+        type_str: "{integer...}",
+        snippet: "voices={${1:1}}",
+        doc: "Selects an ordered subset of header voices from this section onward until overridden, using 1-based indices.",
+    },
 ];
 
 pub const LABEL_PARAMS: &[ParamSpec] = &[

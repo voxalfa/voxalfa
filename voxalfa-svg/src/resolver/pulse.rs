@@ -225,18 +225,15 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
 
     fn get_section_voices(&self, section: &SectionIr) -> Vec<Vec<VoiceInstance>> {
         let mut voices = Vec::with_capacity(section.items.len());
-        let mut id = 0;
 
         for sub in &section.items {
             let mut subsection = Vec::with_capacity(sub.solfa.len());
 
             for line in &sub.solfa {
                 subsection.push(VoiceInstance {
-                    id,
+                    id: line.voice_id,
                     role: line.voice,
                 });
-
-                id += 1;
             }
 
             voices.push(subsection);

@@ -165,7 +165,7 @@ pub struct Clef {
 impl Clef {
     pub fn from_voice(voice: Voice) -> Self {
         match voice {
-            Voice::S => Self {
+            Voice::S | Voice::D => Self {
                 sign: ClefSign::G,
                 line: 2,
                 clef_octave_change: 0,

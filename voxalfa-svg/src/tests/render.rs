@@ -1491,3 +1491,25 @@ fn test_layout_style_merge() {
     assert_eq!(options.system_layout.block.margin.top, 30.0);
     assert_eq!(options.system_layout.block.margin.bottom, 10.0);
 }
+
+#[test]
+fn test_section_voice_subset() {
+    let output = analyze(
+        r#"
+[$] key={C} | time={4,4} | tempo={100} | voices={S,A,T,B}
+---
+
+[$] voices={1,3}
+
+[S] |d :r !m :f ||
+[T] |d :r !m :f ||
+"#,
+    );
+
+    let svg = render(&output).unwrap();
+
+    assert!(svg.contains(r#"data-note="v0:"#));
+    assert!(svg.contains(r#"data-note="v2:"#));
+    assert!(!svg.contains(r#"data-note="v1:"#));
+    assert!(!svg.contains(r#"data-note="v3:"#));
+}

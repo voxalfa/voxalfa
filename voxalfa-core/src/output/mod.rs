@@ -78,55 +78,72 @@ impl FinalOutput {
         let verses = self.header.verse_selection();
 
         for (section_id, section) in self.body.sections.iter().enumerate() {
-            let mut voice_count = 0;
+            let mut sub_section_id = None;
 
-            for (sub_section_id, sub_section) in section.items.iter().enumerate() {
-                let Some(solfa) = sub_section.solfa.get(voice_id - voice_count) else {
-                    voice_count += sub_section.solfa.len();
-                    continue;
-                };
+            for (id, sub) in section.items.iter().enumerate() {
+                if sub.solfa.iter().any(|line| line.voice_id == voice_id) {
+                    sub_section_id = Some(id);
+                    break;
+                }
+            }
 
-                if let Some(partial) = self.timelines.get(sub_section.sid) {
-                    timeline.extend(partial);
+            if sub_section_id.is_none() {
+                sub_section_id = section.items.iter().position(|sub| !sub.solfa.is_empty());
+            }
+
+            let Some(sub_section_id) = sub_section_id else {
+                continue;
+            };
+
+            let sub_section = &section.items[sub_section_id];
+
+            let line = sub_section
+                .solfa
+                .iter()
+                .find(|line| line.voice_id == voice_id);
+
+            let (pulses, lyrics) = match line {
+                Some(line) => (line.pulses.as_slice(), sub_section.lyrics.as_slice()),
+                None => (section.rests.as_slice(), &[][..]),
+            };
+
+            if let Some(partial) = self.timelines.get(sub_section.sid) {
+                timeline.extend(partial);
+            }
+
+            let mut lyric_id: usize = 0;
+
+            for (id, pulse) in pulses.iter().enumerate() {
+                let view = &sub_section.views[id];
+
+                for (col_id, note) in pulse.columns.iter().enumerate() {
+                    let measure_start = pulse.accent == PulseAccent::Strong && col_id == 0;
+
+                    let lyrics = if note.is_empty() {
+                        Vec::new()
+                    } else {
+                        resolve_note_lyrics(col_id, lyric_id, lyrics, verses, view)
+                    };
+
+                    notes.push(NoteContext {
+                        column: note,
+                        factor: pulse.factor,
+                        lyrics,
+                        measure_start,
+                        section_id,
+                        sub_section_id,
+                        pulse_sid: pulse.sid,
+                        column_id: col_id,
+                    });
+
+                    if view.factor > 1 {
+                        lyric_id += 1
+                    }
                 }
 
-                let lyrics = &sub_section.lyrics;
-                let mut lyric_id: usize = 0;
-
-                for (id, pulse) in solfa.pulses.iter().enumerate() {
-                    let view = &sub_section.views[id];
-
-                    for (col_id, note) in pulse.columns.iter().enumerate() {
-                        let measure_start = pulse.accent == PulseAccent::Strong && col_id == 0;
-
-                        let lyrics = if note.is_empty() {
-                            Vec::new()
-                        } else {
-                            resolve_note_lyrics(col_id, lyric_id, lyrics, verses, view)
-                        };
-
-                        notes.push(NoteContext {
-                            column: note,
-                            factor: pulse.factor,
-                            lyrics,
-                            measure_start,
-                            section_id,
-                            sub_section_id,
-                            pulse_sid: pulse.sid,
-                            column_id: col_id,
-                        });
-
-                        if view.factor > 1 {
-                            lyric_id += 1
-                        }
-                    }
-
-                    if view.factor == 1 {
-                        lyric_id += 1;
-                    }
+                if view.factor == 1 {
+                    lyric_id += 1;
                 }
-
-                break;
             }
         }
 

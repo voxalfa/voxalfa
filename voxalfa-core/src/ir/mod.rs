@@ -28,6 +28,7 @@ pub struct BodyIr {
 pub struct SectionIr {
     pub sid: ScopeId,
     pub items: Vec<SubSectionIr>,
+    pub rests: Vec<PulseIr>,
     pub params: SectionParams,
     pub directives: SectionDirective,
 }

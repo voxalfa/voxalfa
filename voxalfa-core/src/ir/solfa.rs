@@ -1,7 +1,7 @@
 use crate::{
     ast::{
         solfa::{Note, PulseAccent},
-        symbols::{ScopeId, SymbolId},
+        symbols::{ScopeId, SymbolId, VoiceId},
     },
     data_types::Voice,
     ir::utils::{UnderlineMarker, UnderlineRange},
@@ -11,13 +11,15 @@ use crate::{
 pub struct SolfaLineIr {
     pub sid: ScopeId,
     pub voice: Voice,
+    pub voice_id: VoiceId,
     pub pulses: Vec<PulseIr>,
 }
 impl SolfaLineIr {
-    pub fn new(sid: ScopeId, voice: Voice) -> Self {
+    pub fn new(sid: ScopeId, voice: Voice, voice_id: VoiceId) -> Self {
         Self {
             sid,
             voice,
+            voice_id,
             pulses: Vec::new(),
         }
     }
@@ -70,6 +72,25 @@ impl PulseIr {
             if let Some(column) = self.columns.get_mut(i) {
                 column.duration = *duration;
             }
+        }
+    }
+
+    pub fn to_rest(&self) -> Self {
+        Self {
+            expanded: self.expanded,
+            sid: self.sid,
+            accent: self.accent,
+            factor: self.factor,
+            columns: self
+                .columns
+                .iter()
+                .map(|column| PulseColumn {
+                    duration: column.duration,
+                    underline: UnderlineMarker::default(),
+                    note: NoteKind::EmptyNote,
+                    sid: None,
+                })
+                .collect(),
         }
     }
 }

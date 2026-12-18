@@ -1,4 +1,4 @@
-pub mod ast;
+pub mod document;
 pub mod event;
 pub mod ir;
 
@@ -10,7 +10,7 @@ use crate::{
     ir::builder::IrBuilder,
     output::FinalOutput,
     ts_utils::context::TSContext,
-    validation::{ast::AstValidator, ir::IrValidator},
+    validation::{document::DocumentValidator, ir::IrValidator},
 };
 
 pub struct Validator {
@@ -37,8 +37,8 @@ impl Validator {
     pub fn analyze_with_tree(&mut self, source: &str, tree: &Tree) -> FinalOutput {
         let parser = Parser::new(source);
         let parser_out = parser.parse(tree, &mut self.ts_context);
-        let ast_validator = AstValidator::new(&parser_out);
-        let ast_validator_out = ast_validator.validate();
+        let document_validator = DocumentValidator::new(&parser_out);
+        let document_validator_out = document_validator.validate();
         let ir_builder = IrBuilder::new(&parser_out.symbols);
         let ir_builder_out = ir_builder.build(parser_out.body);
         let ir_validator = IrValidator::new(&parser_out.header, &parser_out.symbols);
@@ -46,7 +46,7 @@ impl Validator {
 
         let diagnostics = parser_out
             .reporter
-            .merge(ast_validator_out.reporter)
+            .merge(document_validator_out.reporter)
             .merge(ir_builder_out.reporter)
             .merge(ir_validator_out.reporter)
             .into_diagnostics_vec();
