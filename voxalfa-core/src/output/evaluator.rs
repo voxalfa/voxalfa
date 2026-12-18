@@ -122,7 +122,7 @@ impl TimelineEvaluator {
 
             EventKind::Ending(ending) => match event.role {
                 EventRole::Start if let Some(address) = self.endings_jump.get(&ending.id) => {
-                    self.index = *address;
+                    self.jump = Some(*address);
                 }
                 EventRole::End => {
                     let address = if event.anchor == EventAnchor::After {

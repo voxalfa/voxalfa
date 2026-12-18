@@ -81,6 +81,10 @@ impl ConverterTask {
         while let Some(ctx) = voice_line.notes.get(self.context.index()) {
             self.handle_events(&voice_line.timeline, EventAnchor::Before);
 
+            if self.context.jump() {
+                continue;
+            }
+
             if !self.context.is_waiting() {
                 match ctx.column.note {
                     NoteKind::Note(note) => self.handle_note(note, ctx, voice_line)?,

@@ -337,6 +337,10 @@ impl LyricsResolver {
         while let Some(ctx) = voice_line.notes.get(evaluator.index()) {
             evaluator.handle_events(&voice_line.timeline, EventAnchor::Before);
 
+            if evaluator.jump() {
+                continue;
+            }
+
             if !evaluator.is_waiting() {
                 self.collect_note_tokens(ctx, verse, tick, &mut tokens);
             }
