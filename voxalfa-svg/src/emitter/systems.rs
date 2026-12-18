@@ -589,7 +589,7 @@ impl<'a> SystemEmitter<'a> {
 
             if bridge.octave != 0 {
                 let style = &self.options.elements.octave2;
-                let size = self.fonts.text.note2.size();
+                let size = self.fonts.text.octave2.size();
 
                 let x = x
                     + self.fonts.text.note2.width(&bridge.text)

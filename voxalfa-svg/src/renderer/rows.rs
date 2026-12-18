@@ -107,7 +107,7 @@ impl_header_styles! {
     "octave-text" => (text.octave, octave),
     "superscript-text" => (label.script, script),
     "bridge-text" => (text.note2, note2),
-    "bridge-octave-text" => (text.note2, octave2),
+    "bridge-octave-text" => (text.octave2, octave2),
     "lyrics-text" => (text.lyric, lyrics),
     "divider-text" => (text.divider, divider),
     "footer-text" => (text.footer, footer),

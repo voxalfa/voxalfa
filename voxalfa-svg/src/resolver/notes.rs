@@ -93,7 +93,7 @@ impl NoteMetrics {
         let octave = if bridge.octave == 0 {
             0.0
         } else {
-            fonts.text.note2.width(&bridge.octave.abs().to_string())
+            fonts.text.octave2.width(&bridge.octave.abs().to_string())
                 + fonts.text.note.size() * BRIDGE_OCTAVE_GAP
         };
 
