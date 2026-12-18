@@ -1,6 +1,6 @@
 pub mod error;
 
-mod settings;
+pub mod settings;
 mod task;
 
 #[cfg(test)]
@@ -15,6 +15,8 @@ use voxalfa_core::{
     },
 };
 
+pub use settings::MidiSettings;
+
 use crate::{
     error::{Error, Result},
     task::{ConverterTask, TaskResult},
@@ -27,11 +29,22 @@ pub const BASE_MIDI_KEY: i8 = 60; // middle C
 #[derive(Debug)]
 pub struct Converter<'a> {
     source: &'a FinalOutput,
+    settings: Option<MidiSettings>,
 }
 
 impl<'a> Converter<'a> {
     pub fn new(source: &'a FinalOutput) -> Self {
-        Self { source }
+        Self {
+            source,
+            settings: None,
+        }
+    }
+
+    pub fn with_settings(source: &'a FinalOutput, settings: MidiSettings) -> Self {
+        Self {
+            source,
+            settings: Some(settings),
+        }
     }
 
     pub fn convert(mut self) -> Result<Smf<'static>> {
@@ -41,6 +54,9 @@ impl<'a> Converter<'a> {
         ));
 
         let header = &self.source.header;
+        let settings = self.settings.unwrap_or_else(|| {
+            MidiSettings::from_directive(header.directives.midi.as_ref())
+        });
 
         let key = self.extract_field("key", header.get_params(|p| &p.key))?;
         let time = self.extract_field("time", header.get_params(|p| &p.time))?;
@@ -51,7 +67,7 @@ impl<'a> Converter<'a> {
         let mut total_ticks = 0;
 
         for (id, voice) in voices.iter().enumerate() {
-            let result = self.process_voice(id, voice.value, params.clone())?;
+            let result = self.process_voice(id, voice.value, params.clone(), settings)?;
 
             if id == 0 {
                 smf.tracks.push(result.meta_track);
@@ -71,11 +87,11 @@ impl<'a> Converter<'a> {
         id: usize,
         voice: Voice,
         params: PlaybackParams,
+        settings: MidiSettings,
     ) -> Result<TaskResult> {
         let voice_line = self.source.build_voice_line(id);
         let evaluator = TimelineEvaluator::new(params);
-        let midi = self.source.header.directives.midi.as_ref();
-        let task = ConverterTask::new(id, voice, evaluator, midi);
+        let task = ConverterTask::new(id, voice, evaluator, settings);
         let track = task.process(&voice_line)?;
 
         Ok(track)

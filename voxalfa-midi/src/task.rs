@@ -3,7 +3,7 @@ use midly::{
     num::{u4, u7, u24, u28},
 };
 use voxalfa_core::{
-    ast::{directives::MidiDirective, solfa::Note},
+    ast::solfa::Note,
     data_types::{Dynamic, Touch, Voice},
     ir::solfa::NoteKind,
     output::{
@@ -52,7 +52,7 @@ impl ConverterTask {
         id: usize,
         voice: Voice,
         context: TimelineEvaluator,
-        midi: Option<&MidiDirective>,
+        settings: MidiSettings,
     ) -> Self {
         let saved_params = context.params.clone();
 
@@ -71,7 +71,7 @@ impl ConverterTask {
             pending_notes: Vec::new(),
             tempo_start_delta: None,
             slur: false,
-            settings: MidiSettings::from_directive(midi),
+            settings,
         }
     }
 

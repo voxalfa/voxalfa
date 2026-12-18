@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Serialize, Serializer};
 use voxalfa_core::data_types::{Dynamic as CoreDynamics, Touch, Voice};
 
 #[derive(Debug, Serialize)]
@@ -531,11 +531,25 @@ pub struct Sound {
     pub tempo: Option<f32>,
 }
 
-#[derive(Debug, Clone, Copy, Serialize)]
-#[serde(rename_all = "lowercase")]
+#[derive(Debug, Clone, Copy)]
 pub enum SoundId {
-    Segno,
+    Segno(u8),
     Coda,
+}
+
+impl Serialize for SoundId {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        let value = match self {
+            SoundId::Coda => "coda".to_string(),
+            SoundId::Segno(0) => "segno".to_string(),
+            SoundId::Segno(index) => format!("segno{index}"),
+        };
+
+        serializer.serialize_str(&value)
+    }
 }
 
 impl Sound {
@@ -548,7 +562,7 @@ impl Sound {
 
     pub fn segno(self) -> Self {
         Self {
-            segno: Some(SoundId::Segno),
+            segno: Some(SoundId::Segno(0)),
             ..self
         }
     }
@@ -568,8 +582,12 @@ impl Sound {
     }
 
     pub fn dalsegno(self) -> Self {
+        self.dalsegno_with(0)
+    }
+
+    pub fn dalsegno_with(self, index: u8) -> Self {
         Self {
-            dalsegno: Some(SoundId::Segno),
+            dalsegno: Some(SoundId::Segno(index)),
             ..self
         }
     }

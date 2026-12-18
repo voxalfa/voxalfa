@@ -22,6 +22,7 @@ pub const STYLE_ELEMENTS: &[&str] = &[
     "meter-text",
     "note-text",
     "octave-text",
+    "superscript-text",
     "bridge-text",
     "bridge-octave-text",
     "lyrics-text",

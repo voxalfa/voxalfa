@@ -223,7 +223,7 @@ impl<'a> MeasureTask<'a> {
 
     fn handle_jump_event(&mut self, jump: JumpEvent) {
         let direction = match jump.kind {
-            Jump::DS => Direction::jump("D.S.", Sound::default().dalsegno()),
+            Jump::DS(index) => Direction::jump("D.S.", Sound::default().dalsegno_with(index)),
             Jump::DC => Direction::jump("D.C.", Sound::default().dacapo()),
             Jump::DSC => Direction::jump("D.S. al Coda", Sound::default().dalsegno().tocoda()),
             Jump::DSF => Direction::jump("D.S. al Fine", Sound::default().dalsegno().fine()),
@@ -236,11 +236,11 @@ impl<'a> MeasureTask<'a> {
 
     fn handle_mark(&mut self, mark: Mark, bounds: MeasureBounds) {
         let at_boundary = match mark {
-            Mark::Segno | Mark::Coda => bounds.start,
+            Mark::Segno(_) | Mark::Coda => bounds.start,
             Mark::Fine | Mark::ToCoda => bounds.end,
         };
 
-        let split_before = !at_boundary && matches!(mark, Mark::Segno | Mark::Coda);
+        let split_before = !at_boundary && matches!(mark, Mark::Segno(_) | Mark::Coda);
         let split_after = !at_boundary && matches!(mark, Mark::Fine | Mark::ToCoda);
 
         if split_before {
@@ -259,7 +259,9 @@ impl<'a> MeasureTask<'a> {
             Mark::ToCoda => {
                 Direction::mark(DirectionType::words("To Coda"), Sound::default().tocoda())
             }
-            Mark::Segno => Direction::mark(DirectionType::segno(), Sound::default().segno()),
+            Mark::Segno(_) => {
+                Direction::mark(DirectionType::segno(), Sound::default().segno())
+            }
             Mark::Coda => Direction::mark(DirectionType::coda(), Sound::default().coda()),
             Mark::Fine => Direction::mark(DirectionType::words("Fine"), Sound::default().fine()),
         };

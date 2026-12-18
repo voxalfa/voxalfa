@@ -8,11 +8,11 @@ use crate::{
     model::{MarkerGlyph, TextUnderline},
 };
 
-use crate::glyph::{SEGNO_HEIGHT, SEGNO_WIDTH, fermata, marcato, segno, staccato};
+use crate::glyph::{fermata, marcato, segno, staccato};
 
 use crate::renderer::{
     constants::*,
-    geometry::{segno_width, touch_width},
+    geometry::{segno_height, segno_width, touch_width},
 };
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -148,13 +148,32 @@ pub fn emit_brace(
     Ok(())
 }
 
-pub fn emit_segno(svg: &mut String, x: f32, baseline: f32, fonts: &Fonts) -> Result<()> {
+pub fn emit_segno(
+    svg: &mut String,
+    left: f32,
+    baseline: f32,
+    fonts: &Fonts,
+    index: u8,
+) -> Result<()> {
     let width = segno_width(fonts);
-    let height = width * SEGNO_HEIGHT / SEGNO_WIDTH;
-    let left = x - width / 2.0;
+    let height = segno_height(fonts);
+    let superscript_font = &fonts.label.script;
     let top = baseline - height;
 
     writeln!(svg, "{}", segno(left, top, width))?;
+
+    if index > 0 {
+        let node = Text {
+            x: left + width + SUPERSCRIPT_GAP,
+            y: top + superscript_font.ascent(),
+            text: &index.to_string(),
+            class: "superscript-text",
+            anchor: "start",
+            ..Default::default()
+        };
+
+        emit_text(svg, &node)?;
+    }
 
     Ok(())
 }

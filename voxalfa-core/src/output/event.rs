@@ -116,15 +116,16 @@ impl TimedPlacement for ExtendedTempo {
 
 impl TimedPlacement for Mark {
     fn anchor(&self) -> EventAnchor {
-        match self {
-            Mark::Segno | Mark::Coda => EventAnchor::Before,
-            Mark::Fine | Mark::ToCoda => EventAnchor::After,
+        if self.is_after() {
+            EventAnchor::After
+        } else {
+            EventAnchor::Before
         }
     }
 
     fn implicit_index(&self, last_index: f32) -> f32 {
         match self {
-            Mark::Segno | Mark::Coda => 0.0,
+            Mark::Segno(_) | Mark::Coda => 0.0,
             Mark::Fine | Mark::ToCoda => last_index,
         }
     }

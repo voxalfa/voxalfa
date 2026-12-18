@@ -89,7 +89,7 @@ pub enum MarkerKind {
 pub enum MarkerGlyph {
     Text(String),
     Touch(Touch),
-    Segno,
+    Segno(u8),
 }
 
 #[derive(Debug, Clone, Copy)]

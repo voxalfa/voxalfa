@@ -11,8 +11,8 @@ use crate::{
 
 use super::{
     collision::Rect,
-    constants::VOLTA_BRACKET_HALF,
-    geometry::{FLOAT_ERROR, SystemGeometry, segno_width, touch_width},
+    constants::{SUPERSCRIPT_GAP, VOLTA_BRACKET_HALF},
+    geometry::{FLOAT_ERROR, SystemGeometry, segno_height, segno_width, touch_width},
     spans::PlacedSpan,
     voltas::PlacedVolta,
 };
@@ -102,18 +102,28 @@ fn marker_style<'a>(kind: &MarkerKind, options: &'a RenderOptions) -> Option<&'a
     }
 }
 
+fn glyph_width(ctx: &LayoutContext, marker: &SystemMarker) -> f32 {
+    let font = marker_font(&marker.kind, ctx.fonts);
+
+    match &marker.glyph {
+        MarkerGlyph::Text(text) => font.width(text),
+        MarkerGlyph::Segno(0) => segno_width(ctx.fonts),
+        MarkerGlyph::Segno(index) => {
+            segno_width(ctx.fonts)
+                + SUPERSCRIPT_GAP
+                + ctx.fonts.label.script.width(&index.to_string())
+        }
+        MarkerGlyph::Touch(_) => touch_width(&marker.glyph, ctx.fonts),
+    }
+}
+
 fn place_marker(
     ctx: &LayoutContext,
     geometry: &SystemGeometry,
     marker: &SystemMarker,
 ) -> PlacedMarker {
     let font = marker_font(&marker.kind, ctx.fonts);
-
-    let width = match &marker.glyph {
-        MarkerGlyph::Text(text) => font.width(text),
-        MarkerGlyph::Segno => segno_width(ctx.fonts),
-        MarkerGlyph::Touch(_) => touch_width(&marker.glyph, ctx.fonts),
-    };
+    let width = glyph_width(ctx, marker);
 
     let underline = match &marker.glyph {
         MarkerGlyph::Text(text) => {
@@ -128,11 +138,12 @@ fn place_marker(
         geometry.note_x(marker.pulse, marker.unit)
     };
 
+    let is_segno = matches!(&marker.glyph, MarkerGlyph::Segno(_));
     let x = match marker.kind {
         MarkerKind::Dynamic | MarkerKind::Touch => geometry
             .note_center(marker.pulse, marker.unit, None)
             .unwrap_or(fallback_x),
-        MarkerKind::Mark if matches!(&marker.glyph, MarkerGlyph::Segno) => geometry
+        MarkerKind::Mark if is_segno => geometry
             .note_center(marker.pulse, marker.unit, None)
             .unwrap_or(fallback_x),
         MarkerKind::Label { align, .. } => {
@@ -149,19 +160,33 @@ fn place_marker(
         _ => fallback_x,
     };
 
-    let anchor = match marker.kind {
-        MarkerKind::TimeSignature => TextAnchor::Middle,
-        MarkerKind::Key { .. } | MarkerKind::Tempo { .. } | MarkerKind::Bpm => TextAnchor::Start,
-        MarkerKind::Dynamic | MarkerKind::Touch => TextAnchor::Middle,
-        MarkerKind::Jump => TextAnchor::End,
-        MarkerKind::Mark if marker.unit >= 0.5 => TextAnchor::End,
-        MarkerKind::Mark => TextAnchor::Middle,
-        MarkerKind::Label { align, .. } => align.into(),
+    let anchor = if is_segno {
+        TextAnchor::Start
+    } else {
+        match marker.kind {
+            MarkerKind::TimeSignature => TextAnchor::Middle,
+            MarkerKind::Key { .. } | MarkerKind::Tempo { .. } | MarkerKind::Bpm => {
+                TextAnchor::Start
+            }
+            MarkerKind::Dynamic | MarkerKind::Touch => TextAnchor::Middle,
+            MarkerKind::Jump => TextAnchor::End,
+            MarkerKind::Mark if marker.unit >= 0.5 => TextAnchor::End,
+            MarkerKind::Mark => TextAnchor::Middle,
+            MarkerKind::Label { align, .. } => align.into(),
+        }
     };
 
-    let x = marker_style(&marker.kind, ctx.options)
-        .map(|style| anchor.align_x(x, style))
-        .unwrap_or(x);
+    let x = if is_segno {
+        let center = marker_style(&marker.kind, ctx.options)
+            .map(|style| x + (style.left() - style.right()) / 2.0)
+            .unwrap_or(x);
+
+        center - segno_width(ctx.fonts) / 2.0
+    } else {
+        marker_style(&marker.kind, ctx.options)
+            .map(|style| anchor.align_x(x, style))
+            .unwrap_or(x)
+    };
 
     PlacedMarker {
         x,
@@ -274,7 +299,14 @@ impl PlacedMarker {
 
     pub fn vertical_bounds(&self, fonts: &Fonts) -> (f32, f32) {
         let font = marker_font(&self.kind, fonts);
-        (self.y - font.ascent(), self.y + font.descent())
+        let mut top = self.y - font.ascent();
+        let bottom = self.y + font.descent();
+
+        if matches!(&self.glyph, MarkerGlyph::Segno(_)) {
+            top = top.min(self.y - segno_height(fonts));
+        }
+
+        (top, bottom)
     }
 
     pub fn rect(&self, fonts: &Fonts) -> Rect {

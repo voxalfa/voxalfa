@@ -717,10 +717,10 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
         if let Some(marks) = &context.section.params.mark {
             for mark in &marks.value {
                 let mark = &mark.value;
-                let after = matches!(mark.value, Mark::ToCoda | Mark::Fine);
+                let after = mark.value.is_after();
 
                 let glyph = match mark.value {
-                    Mark::Segno => MarkerGlyph::Segno,
+                    Mark::Segno(index) => MarkerGlyph::Segno(index),
                     Mark::Coda => MarkerGlyph::Text("Coda".to_string()),
                     Mark::ToCoda => MarkerGlyph::Text("To Coda".to_string()),
                     Mark::Fine => MarkerGlyph::Text("Fine".to_string()),

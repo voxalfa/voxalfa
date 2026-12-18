@@ -175,7 +175,7 @@ impl<'a> SystemEmitter<'a> {
 
                     emit_text(self.svg, &node)?;
                 }
-                MarkerGlyph::Segno => emit_segno(self.svg, x, baseline, self.fonts)?,
+                MarkerGlyph::Segno(index) => emit_segno(self.svg, x, baseline, self.fonts, *index)?,
                 MarkerGlyph::Touch(_) => {
                     emit_touch(self.svg, &marker.glyph, x, baseline, self.fonts)?
                 }
@@ -588,8 +588,8 @@ impl<'a> SystemEmitter<'a> {
             emit_text(self.svg, &node)?;
 
             if bridge.octave != 0 {
-                let style = &self.options.elements.bridge_octave;
-                let size = self.fonts.text.bridge_octave.size();
+                let style = &self.options.elements.bridge;
+                let size = self.fonts.text.bridge.size();
 
                 let x = x
                     + self.fonts.text.bridge.width(&bridge.text)

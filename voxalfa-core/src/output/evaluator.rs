@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use crate::{
     data_types::{
-        BaseKey, Dynamic, Jump, Key, KeyAccidental, Mark, ProgressiveTempo, TimeSignature, Touch,
+        BaseKey, Dynamic, Key, KeyAccidental, Mark, ProgressiveTempo, TimeSignature, Touch,
     },
     output::{
         dynamics::{DynamicState, DynamicTransition, DynamicTransitionKind},
@@ -15,7 +15,7 @@ use crate::{
 pub struct TimelineEvaluator {
     index: usize,
     jump: Option<usize>,
-    segno: usize,
+    segnos: HashMap<u8, usize>,
     endings_jump: HashMap<u8, usize>,
     jump_table: HashMap<usize, u8>,
     target_mark: Option<Mark>,
@@ -34,7 +34,7 @@ impl TimelineEvaluator {
             index: 0,
             endings_jump: HashMap::new(),
             jump_table: HashMap::new(),
-            segno: 0,
+            segnos: HashMap::new(),
             jump: None,
             target_mark: None,
             waited_event: None,
@@ -140,7 +140,9 @@ impl TimelineEvaluator {
 
     fn handle_mark_event(&mut self, mark: Mark) {
         match mark {
-            Mark::Segno => self.segno = self.index,
+            Mark::Segno(_) if let Some(number) = mark.id() => {
+                self.segnos.insert(number, self.index);
+            }
             Mark::Fine if self.target_mark == mark.into() => self.abort = true,
             Mark::ToCoda if self.target_mark == mark.into() => {
                 self.waited_event = Some(EventKind::Mark(Mark::Coda));
@@ -153,8 +155,8 @@ impl TimelineEvaluator {
         let entry = self.jump_table.entry(self.index).or_insert(jump.repeat);
 
         if *entry > 0 {
-            let address = match jump.kind {
-                Jump::DS | Jump::DSC | Jump::DSF => self.segno,
+            let address = match jump.kind.segno() {
+                Some(id) if let Some(target) = self.segnos.get(&id) => *target,
                 _ => 0,
             };
 

@@ -46,6 +46,10 @@ pub fn segno_width(fonts: &Fonts) -> f32 {
     fonts.text.note.size() * SEGNO_WIDTH / SEGNO_HEIGHT
 }
 
+pub fn segno_height(fonts: &Fonts) -> f32 {
+    segno_width(fonts) * SEGNO_HEIGHT / SEGNO_WIDTH
+}
+
 pub fn touch_width(glyph: &MarkerGlyph, fonts: &Fonts) -> f32 {
     let size = fonts.text.note.size() * TOUCH_SIZE_RATIO;
 

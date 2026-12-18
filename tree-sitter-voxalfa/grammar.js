@@ -98,7 +98,7 @@ export default grammar({
 
     string: ($) => seq('"', $.string_content, '"'),
 
-    builtin: () => /[a-zA-Z#]+/,
+    builtin: () => /[a-zA-Z#][a-zA-Z0-9#]*/,
 
     timed_value: ($) =>
       seq(

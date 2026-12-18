@@ -164,6 +164,16 @@ pub const MARK_BUILTINS: &[BuiltinValueSpec] = &[
         doc: "Section sign marker used for navigation repeats.",
     },
     BuiltinValueSpec {
+        label: "S1",
+        detail: "Segno 1",
+        doc: "Numbered segno marker targeted by or DS1.",
+    },
+    BuiltinValueSpec {
+        label: "S2",
+        detail: "Segno 2",
+        doc: "Second numbered segno marker targeted by DS2.",
+    },
+    BuiltinValueSpec {
         label: "C",
         detail: "Coda",
         doc: "Coda section marker indicating the concluding passage.",
@@ -261,6 +271,16 @@ pub const JUMP_BUILTINS: &[BuiltinValueSpec] = &[
         label: "DS",
         detail: "Dal Segno",
         doc: "Repeat playback starting from the Segno mark [S].",
+    },
+    BuiltinValueSpec {
+        label: "DS1",
+        detail: "Dal Segno 1",
+        doc: "Repeat playback starting from Segno 1 [S1].",
+    },
+    BuiltinValueSpec {
+        label: "DS2",
+        detail: "Dal Segno 2",
+        doc: "Repeat playback starting from Segno 2 [S2].",
     },
     BuiltinValueSpec {
         label: "DC",
