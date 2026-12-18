@@ -474,7 +474,7 @@ fn test_unknown_directive_error() {
 #[test]
 fn test_file_directive_toolchain() {
     let source = r#"
-;; @file toolchain="0.1.0-beta.1"
+;; @file toolchain="0.1.0-beta.2"
 
 [#] title="foo"
 [$] key={C} | time={4,4} | tempo={100} | voices={S}

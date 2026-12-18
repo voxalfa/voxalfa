@@ -154,7 +154,7 @@ fn test_wildcard_lyrics_formatting() {
 #[test]
 fn test_directive_formatting() {
     let input = r#"
-;;   @file   toolchain = "0.1.0-beta.1"
+;;   @file   toolchain = "0.1.0-beta.2"
 
 ;; @page width ={ 794 } | height = {1123} | margin={ 56.7 }
 ;;@style name="title-text"| font-size={ 24} | font-style="italic"

@@ -13,7 +13,7 @@ expression: output_str
 [S] |d :r !m :f ||
 
 === DIAGNOSTICS ===
-error[E000]: unsupported version 0.1.0-alpha (=0.1.0-beta.1)
+error[E000]: unsupported version 0.1.0-alpha (=0.1.0-beta.2)
   ┌─ unsupported_toolchain_error.vfa:2:20
   │
 2 │ ;; @file toolchain="0.1.0-alpha"
