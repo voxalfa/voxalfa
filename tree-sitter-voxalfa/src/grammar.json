@@ -554,7 +554,7 @@
           "name": "start",
           "content": {
             "type": "SYMBOL",
-            "name": "_number"
+            "name": "_index"
           }
         },
         {
@@ -572,7 +572,7 @@
                   "name": "end",
                   "content": {
                     "type": "SYMBOL",
-                    "name": "_number"
+                    "name": "_index"
                   }
                 }
               ]
@@ -581,6 +581,73 @@
               "type": "BLANK"
             }
           ]
+        }
+      ]
+    },
+    "_index": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "mixed_fraction"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "fraction"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_number"
+        }
+      ]
+    },
+    "fraction": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "numerator",
+          "content": {
+            "type": "SYMBOL",
+            "name": "integer"
+          }
+        },
+        {
+          "type": "STRING",
+          "value": "/"
+        },
+        {
+          "type": "FIELD",
+          "name": "denominator",
+          "content": {
+            "type": "SYMBOL",
+            "name": "integer"
+          }
+        }
+      ]
+    },
+    "mixed_fraction": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "whole",
+          "content": {
+            "type": "SYMBOL",
+            "name": "integer"
+          }
+        },
+        {
+          "type": "STRING",
+          "value": "+"
+        },
+        {
+          "type": "FIELD",
+          "name": "part",
+          "content": {
+            "type": "SYMBOL",
+            "name": "fraction"
+          }
         }
       ]
     },
@@ -975,6 +1042,10 @@
           },
           {
             "type": "SYMBOL",
+            "name": "lyric_escape"
+          },
+          {
+            "type": "SYMBOL",
             "name": "underline_marker"
           }
         ]
@@ -1034,6 +1105,18 @@
         },
         {
           "type": "STRING",
+          "value": "&lch"
+        },
+        {
+          "type": "STRING",
+          "value": "&rch"
+        },
+        {
+          "type": "STRING",
+          "value": "&sls"
+        },
+        {
+          "type": "STRING",
           "value": "&lpr"
         },
         {
@@ -1051,8 +1134,16 @@
         {
           "type": "STRING",
           "value": "&scl"
+        },
+        {
+          "type": "STRING",
+          "value": "&dot"
         }
       ]
+    },
+    "lyric_escape": {
+      "type": "PATTERN",
+      "value": "&[\\\\~`<>\\/()@&;._]"
     },
     "_space": {
       "type": "PATTERN",

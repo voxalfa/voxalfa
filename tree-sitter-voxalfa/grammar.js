@@ -104,8 +104,24 @@ export default grammar({
       seq(
         field("value", $._value_primitive),
         ":",
-        field("start", $._number),
-        optional(seq("..", field("end", $._number))),
+        field("start", $._index),
+        optional(seq("..", field("end", $._index))),
+      ),
+
+    _index: ($) => choice($.mixed_fraction, $.fraction, $._number),
+
+    fraction: ($) =>
+      seq(
+        field("numerator", $.integer),
+        "/",
+        field("denominator", $.integer),
+      ),
+
+    mixed_fraction: ($) =>
+      seq(
+        field("whole", $.integer),
+        "+",
+        field("part", $.fraction),
       ),
 
     string_content: () => /[^"\n]*/,
@@ -191,7 +207,14 @@ export default grammar({
       ),
 
     lyric_chunk: ($) =>
-      repeat1(choice($.lyric_string, $.lyric_special, $.underline_marker)),
+      repeat1(
+        choice(
+          $.lyric_string,
+          $.lyric_special,
+          $.lyric_escape,
+          $.underline_marker,
+        ),
+      ),
 
     lyric_span: ($) => seq("@", field("count", $.integer)),
 
@@ -207,12 +230,18 @@ export default grammar({
         "&bls", // \
         "&tld", // ~
         "&btk", // `
+        "&lch", // <
+        "&rch", // >
+        "&sls", // /
         "&lpr", // (
         "&rpr", // )
         "&atr", // @
         "&amp", // &
         "&scl", // ;
+        "&dot", // .
       ),
+
+    lyric_escape: () => /&[\\~`<>\/()@&;._]/,
 
     _space: () => /[ \t]+/,
     _linebreak: () => /[\n]+/,

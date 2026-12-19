@@ -39,6 +39,32 @@
     }
   },
   {
+    "type": "fraction",
+    "named": true,
+    "fields": {
+      "denominator": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "integer",
+            "named": true
+          }
+        ]
+      },
+      "numerator": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "integer",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "half_division",
     "named": true,
     "fields": {}
@@ -156,6 +182,10 @@
       "multiple": true,
       "required": true,
       "types": [
+        {
+          "type": "lyric_escape",
+          "named": true
+        },
         {
           "type": "lyric_special",
           "named": true
@@ -329,6 +359,32 @@
           "named": true
         }
       ]
+    }
+  },
+  {
+    "type": "mixed_fraction",
+    "named": true,
+    "fields": {
+      "part": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "fraction",
+            "named": true
+          }
+        ]
+      },
+      "whole": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "integer",
+            "named": true
+          }
+        ]
+      }
     }
   },
   {
@@ -650,7 +706,15 @@
             "named": true
           },
           {
+            "type": "fraction",
+            "named": true
+          },
+          {
             "type": "integer",
+            "named": true
+          },
+          {
+            "type": "mixed_fraction",
             "named": true
           }
         ]
@@ -664,7 +728,15 @@
             "named": true
           },
           {
+            "type": "fraction",
+            "named": true
+          },
+          {
             "type": "integer",
+            "named": true
+          },
+          {
+            "type": "mixed_fraction",
             "named": true
           }
         ]
@@ -731,7 +803,19 @@
     "named": false
   },
   {
+    "type": "&dot",
+    "named": false
+  },
+  {
+    "type": "&lch",
+    "named": false
+  },
+  {
     "type": "&lpr",
+    "named": false
+  },
+  {
+    "type": "&rch",
     "named": false
   },
   {
@@ -740,6 +824,10 @@
   },
   {
     "type": "&scl",
+    "named": false
+  },
+  {
+    "type": "&sls",
     "named": false
   },
   {
@@ -755,6 +843,10 @@
     "named": false
   },
   {
+    "type": "+",
+    "named": false
+  },
+  {
     "type": ",",
     "named": false
   },
@@ -764,6 +856,10 @@
   },
   {
     "type": "..",
+    "named": false
+  },
+  {
+    "type": "/",
     "named": false
   },
   {
@@ -820,6 +916,10 @@
   },
   {
     "type": "lyric_anchor",
+    "named": true
+  },
+  {
+    "type": "lyric_escape",
     "named": true
   },
   {
