@@ -41,6 +41,7 @@ pub fn layout_header(header: &HeaderView, fonts: &Fonts, options: &RenderOptions
 }
 
 fn default_rows(header: &HeaderView) -> Vec<Row> {
+    let author_only = !header.authors.is_empty() && header.composers.is_empty();
     let key_template = resolve_key_template(header);
 
     let tempo_template = Template::new(vec![
@@ -56,7 +57,8 @@ fn default_rows(header: &HeaderView) -> Vec<Row> {
             ..Default::default()
         },
         Row {
-            left: Some(cell_parts(&[(field(TemplateField::Author), "author-text")])),
+            left: (!author_only)
+                .then_some(cell_parts(&[(field(TemplateField::Author), "author-text")])),
             center: Some(cell_parts(&[(field(TemplateField::Meter), "meter-text")])),
             right: Some(cell_parts(&[(
                 field(TemplateField::Composer),
@@ -79,6 +81,8 @@ fn default_rows(header: &HeaderView) -> Vec<Row> {
                 (field(TemplateField::Time), "time-text"),
                 (tempo_template, "bpm-label"),
             ])),
+            right: author_only
+                .then_some(cell_parts(&[(field(TemplateField::Author), "author-text")])),
             ..Default::default()
         },
     ]
