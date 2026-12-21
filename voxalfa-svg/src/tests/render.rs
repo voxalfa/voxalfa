@@ -1500,7 +1500,6 @@ fn test_borders() {
 ;; @style name="boxed-row" | border={2} | border-color="#ff0000" | padding={4}
 ;; @header-row left="Boxed" | style="boxed-row"
 ;; @header margin-top={4} | padding={3} | border-top={1} | border-bottom={2} | border-color="#112233"
-;; @system border-top={1} | border-color="#445566"
 ;; @footer padding={2} | border-top={1} | border-color="red"
 ;; @footer-row center="Page {{page}}" | center-style="footer-text"
 
@@ -1521,7 +1520,6 @@ fn test_borders() {
     assert!(svg.contains(
         r##"<path d="M23.00 28.00h254.00v2.00h-254.00zM23.00 68.99h254.00v2.00h-254.00zM23.00 30.00v38.99h2.00v-38.99zM275.00 30.00v38.99h2.00v-38.99z" fill="#ff0000" class="border"/>"##
     ));
-    assert!(svg.contains(r##"fill="#445566" class="border"/>"##));
     assert_eq!(svg.matches(r##"fill="red" class="border""##).count(), 1);
 }
 

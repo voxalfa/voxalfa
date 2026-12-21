@@ -126,20 +126,8 @@ pub fn render_pages(
                 currente_time = Some(system.time);
             }
 
-            let system = &score.systems[placed.index];
-            let style = &options.system_layout.block;
-            let box_top = placed.y - style.box_style.border.top - style.box_style.padding.top;
-            let border = BorderBox::from_block(
-                options,
-                style,
-                box_top,
-                system_layouts[placed.index].height,
-            );
-
-            emit_border(&mut svg, &border, 0.0)?;
-
             let placement = SystemPlacement {
-                system,
+                system: &score.systems[placed.index],
                 layout: &system_layouts[placed.index],
                 y: placed.y,
                 body_offset: current_offset,
