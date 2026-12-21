@@ -29,10 +29,6 @@ pub fn build_systems<'a>(
     };
 
     for measure in measures {
-        if !params.first {
-            params.pickup_offset = measure.pickup_offset;
-        }
-
         let pulse_width = measure.pulse_width;
         let measure_width = (measure.end - measure.start) as f32 * pulse_width;
         let pickup_width = measure.pickup_offset as f32 * pulse_width;
@@ -55,6 +51,10 @@ pub fn build_systems<'a>(
 
             params.first = false;
             width = 0.0;
+        }
+
+        if !params.first {
+            params.pickup_offset = measure.pickup_offset;
         }
 
         width += measure_width;
@@ -135,7 +135,7 @@ fn scale_systems(systems: &mut Vec<System>, stretch_pickup: bool) {
         }
 
         let prev_pulses = prev_system
-            .and_then(|p| (!p.first).then_some(p.pulses.len()))
+            .map(|p| p.pulses.len())
             .unwrap_or(current)
             .max(current);
 
