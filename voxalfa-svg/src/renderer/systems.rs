@@ -1,3 +1,5 @@
+use voxalfa_core::ast::directives::BoxAssignment;
+
 use crate::{
     fonts::Fonts,
     model::{System, VoiceInstance},

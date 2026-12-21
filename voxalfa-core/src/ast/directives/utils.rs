@@ -11,7 +11,36 @@ use crate::{
     ts_utils::{parsing::ParseNode, range::Range},
 };
 
-use super::style::EdgeValues;
+use super::style::{BoxStyle, EdgeValues};
+
+pub trait BoxAssignment {
+    fn box_style(&self) -> &BoxStyle;
+    fn box_parts_mut(&mut self) -> (&mut BTreeMap<String, SymbolId>, &mut BoxStyle);
+
+    fn top(&self) -> f32 {
+        self.box_style().top()
+    }
+
+    fn right(&self) -> f32 {
+        self.box_style().right()
+    }
+
+    fn bottom(&self) -> f32 {
+        self.box_style().bottom()
+    }
+
+    fn left(&self) -> f32 {
+        self.box_style().left()
+    }
+
+    fn x_space(&self) -> f32 {
+        self.box_style().x_space()
+    }
+
+    fn y_space(&self) -> f32 {
+        self.box_style().y_space()
+    }
+}
 
 pub struct AssignmentContext<'a, 'b, 'c> {
     parser: &'a mut Parser<'b>,
@@ -119,18 +148,21 @@ impl<'a, 'b, 'c> AssignmentContext<'a, 'b, 'c> {
         );
     }
 
-    pub fn apply_box_modifier(
-        &mut self,
-        fields: &mut BTreeMap<String, SymbolId>,
-        margin: &mut EdgeValues,
-        padding: &mut EdgeValues,
-    ) {
+    pub fn apply_box_modifier<T: BoxAssignment>(&mut self, target: &mut T) {
+        let (fields, style) = target.box_parts_mut();
+
+        if self.assignment.key == "border-color" {
+            self.assign(fields, &mut style.border_color);
+            return;
+        }
+
         let Some(value) = self.parse() else { return };
         let (kind, side) = split_key(&self.assignment.key);
 
         let edges = match kind {
-            "margin" => margin,
-            "padding" => padding,
+            "margin" => &mut style.margin,
+            "border" => &mut style.border,
+            "padding" => &mut style.padding,
             _ => {
                 self.invalid_key();
                 return;

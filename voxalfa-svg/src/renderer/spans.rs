@@ -1,5 +1,7 @@
 use std::collections::HashMap;
 
+use voxalfa_core::ast::directives::BoxAssignment;
+
 use crate::{model::SpanKind, renderer::context::LayoutContext};
 
 use super::{

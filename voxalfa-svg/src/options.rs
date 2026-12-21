@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use voxalfa_core::ast::directives::{
-    BlockStyle, EdgeValues, ElementStyle, HeaderDirective, Pickup, SystemLayoutStyle,
+    BlockStyle, BoxStyle, EdgeValues, ElementStyle, HeaderDirective, Pickup, SystemLayoutStyle,
 };
 
 use crate::renderer::constants::*;
@@ -43,9 +43,12 @@ pub struct RenderOptions {
 
 fn default_header_layout() -> BlockStyle {
     BlockStyle {
-        margin: EdgeValues {
-            bottom: DEFAULT_HEADER_MARGIN_BOTTOM,
-            ..EdgeValues::default()
+        box_style: BoxStyle {
+            margin: EdgeValues {
+                bottom: DEFAULT_HEADER_MARGIN_BOTTOM,
+                ..EdgeValues::default()
+            },
+            ..BoxStyle::default()
         },
         ..BlockStyle::default()
     }
@@ -54,10 +57,13 @@ fn default_header_layout() -> BlockStyle {
 fn default_system_layout() -> SystemLayout {
     SystemLayout {
         block: BlockStyle {
-            margin: EdgeValues {
-                top: DEFAULT_SYSTEM_MARGIN_TOP,
-                bottom: DEFAULT_SYSTEM_MARGIN_BOTTOM,
-                ..EdgeValues::default()
+            box_style: BoxStyle {
+                margin: EdgeValues {
+                    top: DEFAULT_SYSTEM_MARGIN_TOP,
+                    bottom: DEFAULT_SYSTEM_MARGIN_BOTTOM,
+                    ..EdgeValues::default()
+                },
+                ..BoxStyle::default()
             },
             ..BlockStyle::default()
         },
@@ -66,22 +72,22 @@ fn default_system_layout() -> SystemLayout {
         barline_stroke: DEFAULT_BARLINE_STROKE,
         brace_stroke: DEFAULT_BRACE_STROKE,
         pickup: Pickup::Stretch,
-        layout: SystemLayoutStyle::Classic,
+        layout: SystemLayoutStyle::Simplified,
     }
 }
 
 fn default_element_styles() -> ElementStyles {
     let mut styles = ElementStyles::default();
 
-    styles.title_row.margin.bottom = TITLE_ROW_MARGIN_BOTTOM;
-    styles.author_row.margin.bottom = AUTHOR_ROW_MARGIN_BOTTOM;
-    styles.header.margin.bottom = HEADER_BOTTOM_MARGIN;
-    styles.key.margin.right = HEADER_KEY_RIGHT_MARGIN;
-    styles.time.margin.right = HEADER_TIME_RIGHT_MARGIN;
-    styles.note.margin.top = NOTE_ROW_MARGIN;
-    styles.note.margin.bottom = NOTE_ROW_MARGIN;
-    styles.lyrics.margin.top = LYRIC_ROW_MARGIN;
-    styles.lyrics.margin.bottom = LYRIC_ROW_MARGIN;
+    styles.title_row.box_style.margin.bottom = TITLE_ROW_MARGIN_BOTTOM;
+    styles.author_row.box_style.margin.bottom = AUTHOR_ROW_MARGIN_BOTTOM;
+    styles.header.box_style.margin.bottom = HEADER_BOTTOM_MARGIN;
+    styles.key.box_style.margin.right = HEADER_KEY_RIGHT_MARGIN;
+    styles.time.box_style.margin.right = HEADER_TIME_RIGHT_MARGIN;
+    styles.note.box_style.margin.top = NOTE_ROW_MARGIN;
+    styles.note.box_style.margin.bottom = NOTE_ROW_MARGIN;
+    styles.lyrics.box_style.margin.top = LYRIC_ROW_MARGIN;
+    styles.lyrics.box_style.margin.bottom = LYRIC_ROW_MARGIN;
 
     styles.note.font_size = Some(DEFAULT_NOTE_FONT_SIZE);
     styles.divider.font_size = Some(DEFAULT_NOTE_FONT_SIZE);
@@ -155,13 +161,11 @@ impl RenderOptions {
         }
 
         if let Some(header) = &directives.header {
-            self.header_layout.margin.merge(&header.margin);
-            self.header_layout.padding.merge(&header.padding);
+            self.header_layout.merge(header);
         }
 
         if let Some(value) = &directives.system {
-            self.system_layout.block.margin.merge(&value.block.margin);
-            self.system_layout.block.padding.merge(&value.block.padding);
+            self.system_layout.block.merge(&value.block);
 
             if let Some(pulse_padding) = value.pulse_padding {
                 self.system_layout.pulse_padding = pulse_padding;
@@ -189,12 +193,7 @@ impl RenderOptions {
         }
 
         if let Some(footer) = &directives.footer {
-            self.footer_layout.margin.merge(&footer.margin);
-            self.footer_layout.padding.merge(&footer.padding);
-
-            if footer.center.is_some() {
-                self.footer_layout.center = footer.center;
-            }
+            self.footer_layout.merge(footer);
         }
     }
 }

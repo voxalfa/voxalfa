@@ -1,3 +1,5 @@
+use voxalfa_core::ast::directives::BoxAssignment;
+
 use crate::{fonts::FontMetrics, renderer::context::LayoutContext};
 
 use super::{collision::Rect, constants::*, markers::MarkerLayout, spans::PlacedSpan};

@@ -287,7 +287,7 @@ fn test_style_merges_with_defaults() {
 
     assert_eq!(options.elements.key.color.as_deref(), Some("red"));
     assert_eq!(
-        options.elements.key.margin.right,
+        options.elements.key.box_style.margin.right,
         crate::renderer::constants::HEADER_KEY_RIGHT_MARGIN
     );
 }
@@ -313,7 +313,7 @@ fn test_system_columns() {
     let mut options = RenderOptions::default();
     options.apply_directives(&output.header.directives);
 
-    assert_eq!(options.system_layout.block.margin.bottom, 10.0);
+    assert_eq!(options.system_layout.block.box_style.margin.bottom, 10.0);
     assert_eq!(options.system_layout.pulse_padding, 4.0);
 }
 
@@ -1233,10 +1233,10 @@ fn test_header_box() {
     assert_eq!(options.page_margin.right, 30.0);
     assert_eq!(options.page_margin.top, 40.0);
     assert_eq!(options.page_margin.bottom, 40.0);
-    assert_eq!(options.elements.title.margin.top, 10.0);
-    assert_eq!(options.elements.title.padding.left, 4.0);
-    assert_eq!(options.elements.title.padding.right, 4.0);
-    assert_eq!(options.elements.author.margin.bottom, 3.0);
+    assert_eq!(options.elements.title.box_style.margin.top, 10.0);
+    assert_eq!(options.elements.title.box_style.padding.left, 4.0);
+    assert_eq!(options.elements.title.box_style.padding.right, 4.0);
+    assert_eq!(options.elements.author.box_style.margin.bottom, 3.0);
 
     let svg = render_with(&output, options).unwrap();
 
@@ -1488,8 +1488,41 @@ fn test_layout_style_merge() {
     assert_eq!(options.page_margin.right, 56.7);
     assert_eq!(options.page_margin.bottom, 56.7);
     assert_eq!(options.page_margin.left, 56.7);
-    assert_eq!(options.system_layout.block.margin.top, 30.0);
-    assert_eq!(options.system_layout.block.margin.bottom, 10.0);
+    assert_eq!(options.system_layout.block.box_style.margin.top, 30.0);
+    assert_eq!(options.system_layout.block.box_style.margin.bottom, 10.0);
+}
+
+#[test]
+fn test_borders() {
+    let output = analyze(
+        r##"
+;; @page width={300} | height={400} | margin={20}
+;; @style name="boxed-row" | border={2} | border-color="#ff0000" | padding={4}
+;; @header-row left="Boxed" | style="boxed-row"
+;; @header margin-top={4} | padding={3} | border-top={1} | border-bottom={2} | border-color="#112233"
+;; @system border-top={1} | border-color="#445566"
+;; @footer padding={2} | border-top={1} | border-color="red"
+;; @footer-row center="Page {{page}}" | center-style="footer-text"
+
+[#] title="Borders"
+[$] key={C} | time={4,4} | tempo={100} | voices={S}
+
+---
+
+[S] |d :r !m :f ||
+"##,
+    );
+
+    let svg = render(&output).unwrap();
+
+    assert!(svg.contains(
+        r##"<path d="M20.00 24.00h260.00v1.00h-260.00zM20.00 73.99h260.00v2.00h-260.00z" fill="#112233" class="border"/>"##
+    ));
+    assert!(svg.contains(
+        r##"<path d="M23.00 28.00h254.00v2.00h-254.00zM23.00 68.99h254.00v2.00h-254.00zM23.00 30.00v38.99h2.00v-38.99zM275.00 30.00v38.99h2.00v-38.99z" fill="#ff0000" class="border"/>"##
+    ));
+    assert!(svg.contains(r##"fill="#445566" class="border"/>"##));
+    assert_eq!(svg.matches(r##"fill="red" class="border""##).count(), 1);
 }
 
 #[test]

@@ -1,4 +1,4 @@
-use voxalfa_core::ast::directives::{Row, Template, TemplateField, TemplatePart};
+use voxalfa_core::ast::directives::{BoxAssignment, Row, Template, TemplateField, TemplatePart};
 
 use crate::{
     fonts::Fonts,
@@ -26,10 +26,15 @@ pub fn layout_header(header: &HeaderView, fonts: &Fonts, options: &RenderOptions
     };
 
     let context = HeaderContext { header };
+    let style = &options.header_layout;
+    let left = options.page_margin.left + style.left();
+    let right = options.page.width - options.page_margin.right - style.right();
 
     let row_collection = RowCollection {
         rows: &rows,
         context: &context,
+        left,
+        right,
     };
 
     layout_rows(row_collection, fonts, options)

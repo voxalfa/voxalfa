@@ -1,4 +1,4 @@
-use voxalfa_core::ast::directives::{ElementStyle, LabelAlign};
+use voxalfa_core::ast::directives::{BoxAssignment, ElementStyle, LabelAlign};
 
 use crate::{
     fonts::{FontMetrics, Fonts},

@@ -1,4 +1,6 @@
-use voxalfa_core::ast::{lyrics::LyricOperatorKind, solfa::PulseAccent};
+use voxalfa_core::ast::{
+    directives::BoxAssignment, lyrics::LyricOperatorKind, solfa::PulseAccent,
+};
 
 use crate::{
     model::LyricToken,

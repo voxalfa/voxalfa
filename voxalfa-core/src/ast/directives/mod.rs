@@ -11,5 +11,6 @@ pub use header::{
 };
 pub use row::{Row, RowCell, parse_row};
 pub use section::{Label, LabelAlign, SectionDirective, parse_label};
-pub use style::{BlockStyle, EdgeValues, ElementStyle, FontStretch, STYLE_ELEMENTS};
+pub use style::{BlockStyle, BoxStyle, EdgeValues, ElementStyle, FontStretch, STYLE_ELEMENTS};
 pub use template::{Template, TemplateField, TemplatePart};
+pub use utils::BoxAssignment;

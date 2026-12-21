@@ -14,7 +14,7 @@ use crate::{
 
 use super::{
     row::{Row, parse_row},
-    style::{BlockStyle, EdgeValues, ElementStyle, parse_block_style, parse_style},
+    style::{BlockStyle, BoxStyle, EdgeValues, ElementStyle, parse_block_style, parse_style},
     utils::{AssignmentContext, invalid_directive, resolve_assignment},
 };
 
@@ -284,8 +284,7 @@ fn parse_system_style(parser: &mut Parser, data: &AssignmentData) -> Option<Syst
     let mut style = SystemStyle {
         sid: data.scope_id,
         block: BlockStyle {
-            margin: EdgeValues::unset(),
-            padding: EdgeValues::unset(),
+            box_style: BoxStyle::unset(),
             ..BlockStyle::default()
         },
         ..SystemStyle::default()
@@ -328,7 +327,7 @@ fn parse_system_style(parser: &mut Parser, data: &AssignmentData) -> Option<Syst
                 }
                 _ => ctx.invalid_value("invalid system layout"),
             },
-            _ => ctx.apply_box_modifier(&mut block.fields, &mut block.margin, &mut block.padding),
+            _ => ctx.apply_box_modifier(block),
         }
     }
 

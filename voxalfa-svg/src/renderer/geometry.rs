@@ -1,5 +1,5 @@
 use voxalfa_core::{
-    ast::solfa::PulseAccent,
+    ast::{directives::BoxAssignment, solfa::PulseAccent},
     data_types::Touch,
     ir::solfa::{NoteKind, PulseIr},
 };

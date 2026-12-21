@@ -1,11 +1,12 @@
 use voxalfa_core::ast::directives::{
-    ElementStyle, Row, RowCell, Template, TemplateField, TemplatePart,
+    BoxAssignment, ElementStyle, Row, RowCell, Template, TemplateField, TemplatePart,
 };
 
 use crate::{
     fonts::{FontMetrics, Fonts},
     model::{HeaderView, TextAnchor, TextUnderline},
     options::RenderOptions,
+    renderer::{border::BorderBox, collision::Rect},
 };
 
 fn render_list(values: &[String], index: Option<usize>) -> String {
@@ -48,6 +49,8 @@ pub trait RowContext {
 pub struct RowCollection<'a> {
     pub rows: &'a [Row],
     pub context: &'a dyn RowContext,
+    pub left: f32,
+    pub right: f32,
 }
 
 pub fn layout_rows(
@@ -165,17 +168,14 @@ struct RowLayoutBuilder<'a> {
 
 impl<'a> RowLayoutBuilder<'a> {
     fn new(collection: RowCollection<'a>, fonts: &'a Fonts, options: &'a RenderOptions) -> Self {
-        let left = options.page_margin.left;
-        let right = options.page.width - options.page_margin.right;
-
         Self {
             source: collection.rows,
             context: collection.context,
             fonts,
             options,
             rows: Vec::new(),
-            left,
-            right,
+            left: collection.left,
+            right: collection.right,
         }
     }
 
@@ -188,14 +188,10 @@ impl<'a> RowLayoutBuilder<'a> {
     fn push_rows(&mut self) {
         for row in self.source {
             let style = self.row_style(row);
-            let inset_left = style.map_or(0.0, ElementStyle::left);
-            let inset_right = style.map_or(0.0, ElementStyle::right);
-            let top = style.map_or(0.0, ElementStyle::top);
-            let bottom = style.map_or(0.0, ElementStyle::bottom);
-            let texts = self.row_texts(row, inset_left, inset_right);
+            let texts = self.row_texts(row, style);
 
             if !texts.is_empty() {
-                self.push_row(texts, top, bottom);
+                self.push_row(texts, style);
             }
         }
     }
@@ -207,7 +203,9 @@ impl<'a> RowLayoutBuilder<'a> {
             .map(|style| style.element)
     }
 
-    fn row_texts(&self, row: &Row, inset_left: f32, inset_right: f32) -> Vec<RowText> {
+    fn row_texts(&self, row: &Row, style: Option<&ElementStyle>) -> Vec<RowText> {
+        let inset_left = style.map_or(0.0, ElementStyle::left);
+        let inset_right = style.map_or(0.0, ElementStyle::right);
         let left = self.left + inset_left;
         let right = self.right - inset_right;
         let center = (left + right) / 2.0;
@@ -464,7 +462,7 @@ impl<'a> RowLayoutBuilder<'a> {
         self.context.value(field, index)
     }
 
-    fn push_row(&mut self, mut texts: Vec<RowText>, top: f32, bottom: f32) {
+    fn push_row(&mut self, mut texts: Vec<RowText>, style: Option<&ElementStyle>) {
         let baseline = texts
             .iter()
             .filter(|text| text.line == 0)
@@ -480,11 +478,25 @@ impl<'a> RowLayoutBuilder<'a> {
             .map(|text| text.baseline + text.bottom)
             .fold(0.0, f32::max);
 
+        let border = style.map(|style| {
+            let frame = &style.box_style;
+
+            let rect = Rect {
+                left: self.left + frame.margin.left,
+                right: self.right - frame.margin.right,
+                top: frame.margin.top,
+                bottom: frame.margin.top + frame.box_height(height),
+            };
+
+            BorderBox::new(rect, frame)
+        });
+
         self.rows.push(LayoutRow {
             texts,
             height,
-            top,
-            bottom,
+            top: style.map_or(0.0, ElementStyle::top),
+            bottom: style.map_or(0.0, ElementStyle::bottom),
+            border,
         });
     }
 
@@ -492,15 +504,21 @@ impl<'a> RowLayoutBuilder<'a> {
         if self.rows.is_empty() {
             return RowLayout {
                 lines: Vec::new(),
+                borders: Vec::new(),
                 height: 0.0,
             };
         }
 
         let mut lines = Vec::new();
+        let mut borders = Vec::new();
         let mut y = 0.0;
-        let last = self.rows.len().saturating_sub(1);
 
-        for (index, row) in self.rows.into_iter().enumerate() {
+        for row in self.rows {
+            if let Some(mut border) = row.border {
+                border.translate_y(y);
+                borders.push(border);
+            }
+
             y += row.top;
 
             for text in row.texts {
@@ -515,13 +533,14 @@ impl<'a> RowLayoutBuilder<'a> {
             }
 
             y += row.height;
-
-            if index != last {
-                y += row.bottom;
-            }
+            y += row.bottom;
         }
 
-        RowLayout { lines, height: y }
+        RowLayout {
+            lines,
+            borders,
+            height: y,
+        }
     }
 }
 
@@ -552,7 +571,7 @@ impl RowText {
     fn new(text: impl Into<String>, x: f32, anchor: TextAnchor, style: RowTextStyle<'_>) -> Self {
         let text = text.into();
         let line_height = style.font.line_gap(style.element);
-        let baseline = style.element.top() + line_height;
+        let baseline = style.element.top() + style.font.ascent();
 
         Self {
             underline: style.font.underline(style.element, &text),
@@ -560,7 +579,7 @@ impl RowText {
             class: style.class.clone(),
             x: anchor.align_x(x, style.element),
             baseline,
-            bottom: style.element.bottom(),
+            bottom: style.font.descent() + style.element.bottom(),
             line: 0,
             line_height,
             anchor,
@@ -569,15 +588,16 @@ impl RowText {
 
     fn start(text: impl Into<String>, x: f32, style: RowTextStyle<'_>, line: usize) -> Self {
         let text = text.into();
-        let line_height = style.font.line_height();
+        let line_height = style.font.line_gap(style.element);
+        let baseline = style.element.top() + style.font.ascent();
 
         Self {
             underline: style.font.underline(style.element, &text),
             text,
             class: style.class.clone(),
             x,
-            baseline: style.element.top() + line_height,
-            bottom: style.element.bottom(),
+            baseline,
+            bottom: style.font.descent() + style.element.bottom(),
             line,
             line_height,
             anchor: TextAnchor::Start,
@@ -596,11 +616,13 @@ struct LayoutRow {
     height: f32,
     top: f32,
     bottom: f32,
+    border: Option<BorderBox>,
 }
 
 #[derive(Debug)]
 pub struct RowLayout {
     pub lines: Vec<RowLine>,
+    pub borders: Vec<BorderBox>,
     pub height: f32,
 }
 

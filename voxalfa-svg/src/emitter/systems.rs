@@ -1,5 +1,8 @@
 use voxalfa_core::{
-    ast::{directives::SystemLayoutStyle, solfa::PulseAccent},
+    ast::{
+        directives::{BoxAssignment, SystemLayoutStyle},
+        solfa::PulseAccent,
+    },
     ir::solfa::{NoteKind, PulseIr},
 };
 
@@ -47,7 +50,10 @@ pub fn emit_system(
         placement.system.pickup_offset as f32 * pulse_width
     };
 
+    let block = &options.system_layout.block;
+
     let origin_x = options.page_margin.left
+        + block.left()
         + placement.brace_padding_left
         + placement.body_offset
         + system_offset;

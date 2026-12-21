@@ -1,6 +1,6 @@
 use voxalfa_core::{
     ast::{
-        directives::{ElementStyle, LabelAlign, Row},
+        directives::{BoxAssignment, ElementStyle, LabelAlign, Row},
         lyrics::LyricOperatorKind,
         solfa::PulseAccent,
         symbols::VoiceId,

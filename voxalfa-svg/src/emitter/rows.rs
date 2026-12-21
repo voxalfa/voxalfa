@@ -1,8 +1,12 @@
 use crate::{error::Result, renderer::rows::RowLayout};
 
-use super::primitives::{Text, emit_text};
+use super::primitives::{Text, emit_border, emit_text};
 
 pub fn emit_rows(svg: &mut String, rows: &RowLayout, origin_y: f32) -> Result<()> {
+    for border in &rows.borders {
+        emit_border(svg, border, origin_y)?;
+    }
+
     for line in &rows.lines {
         let text = Text {
             x: line.x,

@@ -291,6 +291,54 @@ pub const BLOCK_PARAMS: &[ParamSpec] = &[
         snippet: "padding-y={${1:0}}",
         doc: "Vertical padding (top and bottom).",
     },
+    ParamSpec {
+        name: "border",
+        type_str: "number",
+        snippet: "border={${1:0}}",
+        doc: "Border on all sides.",
+    },
+    ParamSpec {
+        name: "border-top",
+        type_str: "number",
+        snippet: "border-top={${1:0}}",
+        doc: "Border on the top side.",
+    },
+    ParamSpec {
+        name: "border-right",
+        type_str: "number",
+        snippet: "border-right={${1:0}}",
+        doc: "Border on the right side.",
+    },
+    ParamSpec {
+        name: "border-bottom",
+        type_str: "number",
+        snippet: "border-bottom={${1:0}}",
+        doc: "Border on the bottom side.",
+    },
+    ParamSpec {
+        name: "border-left",
+        type_str: "number",
+        snippet: "border-left={${1:0}}",
+        doc: "Border on the left side.",
+    },
+    ParamSpec {
+        name: "border-x",
+        type_str: "number",
+        snippet: "border-x={${1:0}}",
+        doc: "Horizontal border (left and right).",
+    },
+    ParamSpec {
+        name: "border-y",
+        type_str: "number",
+        snippet: "border-y={${1:0}}",
+        doc: "Vertical border (top and bottom).",
+    },
+    ParamSpec {
+        name: "border-color",
+        type_str: "string",
+        snippet: "border-color=\"${1:#000000}\"",
+        doc: "Border color.",
+    },
 ];
 
 pub const SYSTEM_PARAMS: &[ParamSpec] = &[
@@ -477,6 +525,54 @@ pub const STYLE_PARAMS: &[ParamSpec] = &[
         snippet: "padding-y={${1:0}}",
         doc: "Vertical padding (top and bottom).",
     },
+    ParamSpec {
+        name: "border",
+        type_str: "number",
+        snippet: "border={${1:0}}",
+        doc: "Border on all sides.",
+    },
+    ParamSpec {
+        name: "border-top",
+        type_str: "number",
+        snippet: "border-top={${1:0}}",
+        doc: "Border on the top side.",
+    },
+    ParamSpec {
+        name: "border-right",
+        type_str: "number",
+        snippet: "border-right={${1:0}}",
+        doc: "Border on the right side.",
+    },
+    ParamSpec {
+        name: "border-bottom",
+        type_str: "number",
+        snippet: "border-bottom={${1:0}}",
+        doc: "Border on the bottom side.",
+    },
+    ParamSpec {
+        name: "border-left",
+        type_str: "number",
+        snippet: "border-left={${1:0}}",
+        doc: "Border on the left side.",
+    },
+    ParamSpec {
+        name: "border-x",
+        type_str: "number",
+        snippet: "border-x={${1:0}}",
+        doc: "Horizontal border (left and right).",
+    },
+    ParamSpec {
+        name: "border-y",
+        type_str: "number",
+        snippet: "border-y={${1:0}}",
+        doc: "Vertical border (top and bottom).",
+    },
+    ParamSpec {
+        name: "border-color",
+        type_str: "string",
+        snippet: "border-color=\"${1:#000000}\"",
+        doc: "Border color.",
+    },
 ];
 
 pub const ROW_PARAMS: &[ParamSpec] = &[
@@ -520,7 +616,7 @@ pub const ROW_PARAMS: &[ParamSpec] = &[
         name: "style",
         type_str: "string",
         snippet: "style=\"${1:header-row}\"",
-        doc: "Style used for the row's own spacing.",
+        doc: "Style used for the row's own spacing and border.",
     },
 ];
 

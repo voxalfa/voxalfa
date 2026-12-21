@@ -5,7 +5,11 @@ mod systems;
 
 use std::fmt::Write;
 
-use voxalfa_core::{ast::directives::Row, data_types::TimeSignature, output::FinalOutput};
+use voxalfa_core::{
+    ast::directives::{BoxAssignment, Row},
+    data_types::TimeSignature,
+    output::FinalOutput,
+};
 
 use crate::{
     error::Result,
@@ -13,6 +17,7 @@ use crate::{
     model::{HeaderView, System},
     options::RenderOptions,
     renderer::{
+        border::BorderBox,
         constants::{BRACE_PADDING_LEFT, BRACE_PADDING_RIGHT},
         context::LayoutContext,
         extra::layout_extra_row,
@@ -26,6 +31,7 @@ use crate::{
 };
 
 use defs::emit_defs;
+use primitives::emit_border;
 use rows::emit_rows;
 use systems::{SystemPlacement, emit_system};
 
@@ -43,7 +49,12 @@ pub fn render_pages(
     let options = &options;
     let fonts = Fonts::with_faces(options, faces)?;
     let brace_padding = brace_padding(&fonts);
-    let content_width = options.printable_width() - brace_padding.0 - brace_padding.1;
+    let system_style = &options.system_layout.block;
+    let content_width = options.printable_width()
+        - system_style.left()
+        - system_style.right()
+        - brace_padding.0
+        - brace_padding.1;
     let score = resolve(data, &fonts, options, content_width)?;
     let header = layout_header(&score.header, &fonts, options);
 
@@ -92,11 +103,12 @@ pub fn render_pages(
         )?;
 
         if page_id == 0 {
-            let header_offset = options.page_margin.top
-                + options.header_layout.margin.top
-                + options.header_layout.padding.top;
+            let style = &options.header_layout;
+            let box_top = options.page_margin.top + style.box_style.margin.top;
+            let border = BorderBox::from_block(options, style, box_top, header.height);
 
-            emit_rows(&mut svg, &header, header_offset)?;
+            emit_border(&mut svg, &border, 0.0)?;
+            emit_rows(&mut svg, &header, options.page_margin.top + style.top())?;
         }
 
         for placed in &page.systems {
@@ -115,6 +127,16 @@ pub fn render_pages(
             }
 
             let system = &score.systems[placed.index];
+            let style = &options.system_layout.block;
+            let box_top = placed.y - style.box_style.border.top - style.box_style.padding.top;
+            let border = BorderBox::from_block(
+                options,
+                style,
+                box_top,
+                system_layouts[placed.index].height,
+            );
+
+            emit_border(&mut svg, &border, 0.0)?;
 
             let placement = SystemPlacement {
                 system,
@@ -136,15 +158,21 @@ pub fn render_pages(
 
         if !footer_rows.is_empty() || page_count > 1 {
             let footer = layout_footer(footer_rows, &score.header, page_id + 1, &fonts, options);
-            let config = &options.footer_layout;
-            let footer_height = config.padding.top + footer.height + config.padding.bottom;
+            let style = &options.footer_layout;
+            let footer_height = style.box_style.box_height(footer.height);
             let available = options.page_margin.bottom - footer_height;
-            let center = config.center.unwrap_or(true);
+            let center = style.center.unwrap_or(true);
             let offset = if center { available / 2.0 } else { 0.0 };
             let band_top = options.page.height - options.page_margin.bottom;
-            let footer_top = band_top + config.padding.top + offset;
+            let box_top = band_top + offset;
+            let border = BorderBox::from_block(options, style, box_top, footer.height);
 
-            emit_rows(&mut svg, &footer, footer_top)?;
+            emit_border(&mut svg, &border, 0.0)?;
+            emit_rows(
+                &mut svg,
+                &footer,
+                box_top + style.box_style.border.top + style.box_style.padding.top,
+            )?;
         }
 
         writeln!(svg, "</svg>")?;
@@ -176,7 +204,7 @@ fn max_pulses_per_line(systems: &[System<'_>], printable_width: f32) -> usize {
 
 fn paginate(layouts: &[SystemLayout], header_height: f32, options: &RenderOptions) -> Pagination {
     let page_bottom = options.page.height - options.page_margin.bottom;
-    let bottom = (page_bottom - options.footer_layout.margin.top).max(0.0);
+    let bottom = (page_bottom - options.footer_layout.box_style.margin.top).max(0.0);
 
     let header = &options.header_layout;
     let system = &options.system_layout.block;
@@ -185,25 +213,25 @@ fn paginate(layouts: &[SystemLayout], header_height: f32, options: &RenderOption
     let mut y = options.page_margin.top;
 
     if header_height > 0.0 {
-        y += header.margin.top + header.padding.top + header_height + header.padding.bottom;
-        y += header.margin.bottom;
+        y += header_height + header.y_space();
     }
 
     for (index, layout) in layouts.iter().enumerate() {
-        let mut top = y + system.margin.top;
-        let required = top + layout.height + system.margin.bottom;
+        let required = y + layout.height + system.y_space();
 
         if required > bottom && pages.last().is_some_and(|page| !page.is_empty()) {
             pages.push(Page::default());
             y = options.page_margin.top;
-            top = y + system.margin.top;
         }
 
         if let Some(page) = pages.last_mut() {
-            page.systems.push(PlacedSystem { index, y: top });
+            page.systems.push(PlacedSystem {
+                index,
+                y: y + system.top(),
+            });
         }
 
-        y = top + layout.height + system.margin.bottom;
+        y += layout.height + system.y_space();
     }
 
     Pagination { pages, y, bottom }

@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use super::utils::{AssignmentContext, invalid_directive, resolve_assignment};
+use super::utils::{AssignmentContext, BoxAssignment, invalid_directive, resolve_assignment};
 use crate::{
     ast::{
         parser::Parser,
@@ -76,6 +76,69 @@ impl EdgeValues {
     }
 }
 
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct BoxStyle {
+    pub margin: EdgeValues,
+    pub border: EdgeValues,
+    pub border_color: Option<String>,
+    pub padding: EdgeValues,
+}
+
+impl BoxStyle {
+    pub fn unset() -> Self {
+        Self {
+            margin: EdgeValues::unset(),
+            border: EdgeValues::unset(),
+            border_color: None,
+            padding: EdgeValues::unset(),
+        }
+    }
+
+    pub fn merge(&mut self, patch: &Self) {
+        self.margin.merge(&patch.margin);
+        self.border.merge(&patch.border);
+        self.padding.merge(&patch.padding);
+
+        merge_option(&mut self.border_color, &patch.border_color);
+    }
+
+    pub fn top(&self) -> f32 {
+        self.margin.top + self.border.top + self.padding.top
+    }
+
+    pub fn right(&self) -> f32 {
+        self.margin.right + self.border.right + self.padding.right
+    }
+
+    pub fn bottom(&self) -> f32 {
+        self.margin.bottom + self.border.bottom + self.padding.bottom
+    }
+
+    pub fn left(&self) -> f32 {
+        self.margin.left + self.border.left + self.padding.left
+    }
+
+    pub fn x_space(&self) -> f32 {
+        self.left() + self.right()
+    }
+
+    pub fn y_space(&self) -> f32 {
+        self.top() + self.bottom()
+    }
+
+    pub fn box_width(&self, container_width: f32) -> f32 {
+        container_width - self.margin.left - self.margin.right
+    }
+
+    pub fn box_height(&self, content_height: f32) -> f32 {
+        self.border.top
+            + self.padding.top
+            + content_height
+            + self.padding.bottom
+            + self.border.bottom
+    }
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub enum FontStretch {
     UltraCondensed,
@@ -133,8 +196,7 @@ pub struct ElementStyle {
     pub color: Option<String>,
     pub underline_stroke: Option<f32>,
     pub underline_gap: Option<f32>,
-    pub margin: EdgeValues,
-    pub padding: EdgeValues,
+    pub box_style: BoxStyle,
     pub line_gap: Option<f32>,
     pub fields: BTreeMap<String, SymbolId>,
 }
@@ -151,40 +213,15 @@ impl ElementStyle {
         merge_option(&mut self.underline_gap, &patch.underline_gap);
         merge_option(&mut self.line_gap, &patch.line_gap);
 
-        self.margin.merge(&patch.margin);
-        self.padding.merge(&patch.padding);
+        self.box_style.merge(&patch.box_style);
 
         for (name, sid) in &patch.fields {
             self.fields.insert(name.clone(), *sid);
         }
     }
 
-    pub fn top(&self) -> f32 {
-        self.margin.top + self.padding.top
-    }
-
-    pub fn right(&self) -> f32 {
-        self.margin.right + self.padding.right
-    }
-
-    pub fn bottom(&self) -> f32 {
-        self.margin.bottom + self.padding.bottom
-    }
-
-    pub fn left(&self) -> f32 {
-        self.margin.left + self.padding.left
-    }
-
-    pub fn x_space(&self) -> f32 {
-        self.left() + self.right()
-    }
-
-    pub fn y_space(&self) -> f32 {
-        self.top() + self.bottom()
-    }
-
     pub fn gap_to(&self, next: &Self) -> f32 {
-        self.right() + next.left()
+        self.box_style.right() + next.box_style.left()
     }
 }
 
@@ -194,25 +231,43 @@ fn merge_option<T: Clone>(target: &mut Option<T>, patch: &Option<T>) {
     }
 }
 
+impl BoxAssignment for ElementStyle {
+    fn box_style(&self) -> &BoxStyle {
+        &self.box_style
+    }
+
+    fn box_parts_mut(&mut self) -> (&mut BTreeMap<String, SymbolId>, &mut BoxStyle) {
+        (&mut self.fields, &mut self.box_style)
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct BlockStyle {
     pub sid: ScopeId,
-    pub margin: EdgeValues,
-    pub padding: EdgeValues,
+    pub box_style: BoxStyle,
     pub center: Option<bool>,
     pub fields: BTreeMap<String, SymbolId>,
 }
 
 impl BlockStyle {
     pub fn merge(&mut self, patch: &Self) {
-        self.margin.merge(&patch.margin);
-        self.padding.merge(&patch.padding);
+        self.box_style.merge(&patch.box_style);
 
         merge_option(&mut self.center, &patch.center);
 
         for (name, sid) in &patch.fields {
             self.fields.insert(name.clone(), *sid);
         }
+    }
+}
+
+impl BoxAssignment for BlockStyle {
+    fn box_style(&self) -> &BoxStyle {
+        &self.box_style
+    }
+
+    fn box_parts_mut(&mut self) -> (&mut BTreeMap<String, SymbolId>, &mut BoxStyle) {
+        (&mut self.fields, &mut self.box_style)
     }
 }
 
@@ -227,8 +282,7 @@ pub fn parse_block_style(parser: &mut Parser, data: &AssignmentData) -> Option<B
 
     let mut style = BlockStyle {
         sid: data.scope_id,
-        margin: EdgeValues::unset(),
-        padding: EdgeValues::unset(),
+        box_style: BoxStyle::unset(),
         ..BlockStyle::default()
     };
 
@@ -240,10 +294,9 @@ pub fn parse_block_style(parser: &mut Parser, data: &AssignmentData) -> Option<B
         let assignment = resolve_assignment(parser, assignment)?;
         let mut ctx = AssignmentContext::new(parser, &assignment, name, data.scope_id);
 
-        if assignment.key == "center" {
-            ctx.assign(&mut style.fields, &mut style.center);
-        } else {
-            ctx.apply_box_modifier(&mut style.fields, &mut style.margin, &mut style.padding);
+        match assignment.key.as_str() {
+            "center" => ctx.assign(&mut style.fields, &mut style.center),
+            _ => ctx.apply_box_modifier(&mut style),
         }
     }
 
@@ -260,8 +313,7 @@ pub fn parse_style(parser: &mut Parser, data: &AssignmentData) -> Option<(String
 
     let mut style = ElementStyle {
         sid: data.scope_id,
-        margin: EdgeValues::unset(),
-        padding: EdgeValues::unset(),
+        box_style: BoxStyle::unset(),
         ..ElementStyle::default()
     };
 
@@ -317,7 +369,7 @@ pub fn parse_style(parser: &mut Parser, data: &AssignmentData) -> Option<(String
                     ctx.invalid_value("invalid stretch value");
                 }
             }
-            _ => ctx.apply_box_modifier(fields, &mut style.margin, &mut style.padding),
+            _ => ctx.apply_box_modifier(&mut style),
         }
     }
 

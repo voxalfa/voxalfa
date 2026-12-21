@@ -28,6 +28,8 @@ pub fn layout_extra_row(
     let collection = RowCollection {
         rows: std::slice::from_ref(row),
         context: &context,
+        left: options.page_margin.left,
+        right: options.page.width - options.page_margin.right,
     };
 
     layout_rows(collection, fonts, options)

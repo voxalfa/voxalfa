@@ -1,3 +1,4 @@
+pub mod border;
 pub mod collision;
 pub mod constants;
 pub mod context;
