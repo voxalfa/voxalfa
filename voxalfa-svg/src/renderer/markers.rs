@@ -238,7 +238,11 @@ fn stack_markers(ctx: &LayoutContext, mut markers: Vec<PlacedMarker>) -> MarkerL
 
     let height = max_bottom + ctx.options.system_layout.marker_gap;
 
-    MarkerLayout { markers, height }
+    MarkerLayout {
+        markers,
+        height,
+        baseline: 0.0,
+    }
 }
 
 fn spread_rows(ctx: &LayoutContext, markers: &mut [PlacedMarker]) {
@@ -326,9 +330,14 @@ impl PlacedMarker {
 pub struct MarkerLayout {
     pub markers: Vec<PlacedMarker>,
     pub height: f32,
+    baseline: f32,
 }
 
 impl MarkerLayout {
+    pub fn baseline(&self) -> f32 {
+        self.baseline
+    }
+
     pub fn find_dynamics(&self, voice_id: usize) -> Option<&PlacedMarker> {
         self.markers.iter().find(|marker| {
             marker.kind == MarkerKind::Dynamic && marker.voice.map(|item| item.id) == Some(voice_id)
@@ -348,7 +357,7 @@ impl MarkerLayout {
         self.height = self.height.max(height);
     }
 
-    pub fn reserve_height(&mut self, ctx: &LayoutContext, voltas: &[PlacedVolta]) -> f32 {
+    pub fn reserve_height(&mut self, ctx: &LayoutContext, voltas: &[PlacedVolta]) {
         let fallback = if voltas.is_empty() {
             &ctx.fonts.label.mark
         } else {
@@ -356,6 +365,7 @@ impl MarkerLayout {
         };
 
         let baseline = self.bottom_baseline().unwrap_or_else(|| fallback.ascent());
+        self.baseline = baseline;
         let gap = ctx.options.system_layout.marker_gap;
 
         if !voltas.is_empty() {
@@ -379,8 +389,6 @@ impl MarkerLayout {
 
             self.ensure_height(baseline + font.descent() + gap);
         }
-
-        baseline
     }
 
     pub fn top_offset(
@@ -388,11 +396,11 @@ impl MarkerLayout {
         ctx: &LayoutContext,
         spans: &[PlacedSpan],
         voltas: &[PlacedVolta],
-        span_half_height: f32,
     ) -> f32 {
         let volta_font = &ctx.fonts.label.volta;
         let gap = ctx.options.system_layout.marker_gap;
         let bracket_half = volta_font.size() * VOLTA_BRACKET_HALF;
+        let half_height = ctx.span_row_height() / 2.0;
         let mut min_top = 0.0f32;
 
         for marker in &self.markers {
@@ -400,7 +408,7 @@ impl MarkerLayout {
         }
 
         for span in spans {
-            min_top = min_top.min(span.center_y - span_half_height);
+            min_top = min_top.min(span.center_y - half_height);
         }
 
         for volta in voltas {

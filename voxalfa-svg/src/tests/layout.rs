@@ -298,6 +298,41 @@ fn test_volta_jump() {
 }
 
 #[test]
+fn test_multi_subsection_volta() {
+    let (_, layouts) = build_layout(
+        r#"
+[#] verses={1}
+
+[$] key={C} | time={4,4} | tempo={100} | voices={S,A}
+---
+
+[$] ending={1} | jump={DS}
+
+[S] |d :r !m :f ||
+[1] la la la la
+
+++
+
+[$] dynamics={p:2}
+
+[A] |d :r !m :f ||
+[1] la la la la
+"#,
+    );
+
+    let layout = &layouts[0];
+    let volta = &layout.voltas[0];
+
+    let jump = layout
+        .markers
+        .iter()
+        .find(|marker| marker.kind == MarkerKind::Jump)
+        .unwrap();
+
+    assert!((volta.label_baseline - jump.y).abs() < 0.1);
+}
+
+#[test]
 fn test_volta_with_span() {
     let (_, layouts) = build_layout(
         r#"

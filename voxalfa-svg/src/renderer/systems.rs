@@ -9,33 +9,27 @@ use crate::{
 use super::{
     constants::*,
     context::LayoutContext,
-    dynamics::{has_voice_dynamic, place_voice_dynamics},
     geometry::SystemGeometry,
     lyrics::{self, PlacedLyric},
     markers::{MarkerLayout, layout_markers},
-    spans::{PlacedSpan, SpanPlan, layout_spans},
-    voltas::{PlacedVolta, layout_voltas, place_voltas},
+    spans::{PlacedSpan, SpanPlan},
+    voltas::PlacedVolta,
 };
 
 pub fn layout_system(ctx: &LayoutContext) -> SystemLayout {
     let mut marker_layout = layout_markers(ctx);
-    let mut voltas = layout_voltas(ctx, &mut marker_layout);
+    let mut voltas = marker_layout.layout_voltas(ctx);
 
-    let geometry = SystemGeometry::new(*ctx);
-    let lyric_rows = collect_lyric_rows(ctx.system);
     let span_plan = SpanPlan::new(ctx, &marker_layout);
-    let baseline = marker_layout.reserve_height(ctx, &voltas);
+    marker_layout.reserve_height(ctx, &voltas);
 
-    let (rows, column) = layout_rows(ctx, &marker_layout, &lyric_rows, &span_plan, &geometry);
+    let (rows, column) = layout_rows(ctx, &marker_layout, &span_plan);
+    marker_layout.place_voice_dynamics(ctx, &rows);
 
-    place_voice_dynamics(ctx, &mut marker_layout, &rows);
+    let spans = span_plan.layout(ctx, &marker_layout, &rows);
+    marker_layout.place_voltas(ctx, &spans, &mut voltas);
 
-    let spans = layout_spans(ctx, &marker_layout, &rows, &span_plan, baseline);
-    let span_half_height = span_plan.row_height() / 2.0;
-
-    place_voltas(ctx, &marker_layout, &spans, span_half_height, &mut voltas);
-
-    let offset = marker_layout.top_offset(ctx, &spans, &voltas, span_half_height);
+    let offset = marker_layout.top_offset(ctx, &spans, &voltas);
     let height = column.height + marker_layout.height + offset;
 
     SystemLayout {
@@ -105,10 +99,10 @@ fn collect_lyric_rows(system: &System) -> Vec<Vec<(usize, usize)>> {
 fn layout_rows(
     ctx: &LayoutContext,
     marker_layout: &MarkerLayout,
-    lyric_rows: &[Vec<(usize, usize)>],
     span_plan: &SpanPlan,
-    geometry: &SystemGeometry,
 ) -> (Vec<SystemRow>, ColumnLayout) {
+    let geometry = SystemGeometry::new(*ctx);
+    let lyric_rows = collect_lyric_rows(ctx.system);
     let elements = &ctx.options.elements;
 
     let voice_height = ctx.fonts.text.note.line_height() + elements.note.y_space();
@@ -125,7 +119,7 @@ fn layout_rows(
     let mut kinds = Vec::new();
 
     for (voice_index, voice) in ctx.system.voices.iter().enumerate() {
-        let has_dynamic = has_voice_dynamic(&marker_layout.markers, *voice, global_voice);
+        let has_dynamic = marker_layout.has_voice_dynamic(*voice, global_voice);
 
         specs.push(RowSpec {
             height: voice_height,
@@ -142,7 +136,7 @@ fn layout_rows(
             });
 
             let tokens = &ctx.system.lyric_groups[group_index].verses[verse_index];
-            let segments = lyrics::place_lyrics(ctx, tokens, geometry);
+            let segments = lyrics::place_lyrics(ctx, tokens, &geometry);
 
             kinds.push(SystemRowKind::Lyric { segments });
         }

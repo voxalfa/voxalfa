@@ -21,11 +21,7 @@ pub struct SpanPlan {
 
 impl SpanPlan {
     pub fn new(ctx: &LayoutContext, markers: &MarkerLayout) -> Self {
-        let dynamic = &ctx.fonts.label.dynamic;
-        let tempo = &ctx.fonts.label.tempo;
-        let label_height = tempo.line_height().max(dynamic.line_height());
-        let hairpin_height = dynamic.size() * DYNAMIC_HAIRPIN_HEIGHT;
-        let row_height = label_height.max(hairpin_height) + dynamic.size() * SPAN_VOICE_GAP;
+        let row_height = ctx.span_row_height();
         let mut local_counts = HashMap::new();
 
         for span in &ctx.system.spans {
@@ -55,161 +51,161 @@ impl SpanPlan {
             .unwrap_or_default() as f32
             * self.row_height
     }
-}
 
-pub fn layout_spans(
-    ctx: &LayoutContext,
-    layout: &MarkerLayout,
-    rows: &[SystemRow],
-    plan: &SpanPlan,
-    baseline: f32,
-) -> Vec<PlacedSpan> {
-    if ctx.system.spans.is_empty() {
-        return Vec::new();
-    }
-
-    let style = &ctx.options.elements.dynamic;
-    let geometry = SystemGeometry::new(*ctx);
-    let markers = &layout.markers;
-    let row_height = plan.row_height();
-    let label_gap = ctx.fonts.label.dynamic.size() * SPAN_LABEL_GAP;
-
-    let mut spans = Vec::new();
-    let mut local_lanes = HashMap::<usize, usize>::new();
-
-    for span in &ctx.system.spans {
-        let label_font = if span.kind.is_tempo() {
-            &ctx.fonts.label.tempo
-        } else {
-            &ctx.fonts.label.dynamic
-        };
-        let center_y = if let Some(voice) = span.voice {
-            let Some(row) = voice_row(rows, voice.id) else {
-                continue;
-            };
-
-            if let Some(marker) = layout.find_dynamics(voice.id) {
-                ctx.fonts.label.dynamic.line_center(marker.y)
-            } else {
-                let lane = local_lanes.entry(voice.id).or_default();
-                let top = row.y - plan.local_height(voice.id);
-                let center_y = top + row_height * (*lane as f32 + 0.5);
-
-                *lane += 1;
-                center_y
-            }
-        } else {
-            let marker = layout
-                .find_endpoint(span, false)
-                .or_else(|| layout.find_endpoint(span, true));
-
-            if let Some(marker) = marker {
-                ctx.fonts.label.dynamic.line_center(marker.y)
-            } else {
-                label_font.line_center(baseline)
-            }
-        };
-
-        let baseline = center_y + (label_font.ascent() - label_font.descent()) / 2.0;
-        let fallback_start_x = geometry.note_x(span.start, span.start_unit) + style.left();
-        let fallback_end_x = geometry.note_x(span.end, span.end_unit) - style.right();
-
-        let start_x = geometry
-            .note_bounds(span.start, span.start_unit, span.voice)
-            .map(|(start, _)| start + style.left())
-            .unwrap_or(fallback_start_x);
-
-        let end_x = geometry
-            .note_bounds(span.end, span.end_unit, span.voice)
-            .map(|(_, end)| end - style.right())
-            .unwrap_or(fallback_end_x);
-
-        let start_x = match layout.find_endpoint(span, false) {
-            Some(marker) => {
-                let (_, right) = marker.horizontal_bounds();
-                (right + label_gap).max(start_x)
-            }
-            None => start_x,
-        };
-
-        let end_x = match layout.find_endpoint(span, true) {
-            Some(marker) => {
-                let (left, _) = marker.horizontal_bounds();
-                (left - label_gap).min(end_x)
-            }
-            None => end_x,
-        };
-
-        let label = if span.kind.is_tempo() || (!span.fits && !span.continued) {
-            Some(format!("{}.", span.kind.label()))
-        } else {
-            None
-        };
-
-        let label_width = label
-            .as_ref()
-            .map(|label| label_font.width(label))
-            .unwrap_or_default();
-
-        spans.push(PlacedSpan {
-            kind: span.kind,
-            start_x,
-            end_x: end_x.max(start_x + 1.0),
-            center_y,
-            baseline,
-            label_width,
-            label,
-            continuation: !span.fits && span.continued,
-        });
-    }
-
-    resolve_span_collisions(&mut spans, markers, ctx, row_height);
-
-    spans
-}
-
-fn resolve_span_collisions(
-    spans: &mut [PlacedSpan],
-    markers: &[PlacedMarker],
-    ctx: &LayoutContext,
-    row_height: f32,
-) {
-    let half_height = row_height / 2.0;
-    let gap = ctx.fonts.label.dynamic.size() * SPAN_VOICE_GAP;
-
-    let marker_obstacles = markers
-        .iter()
-        .map(|marker| (marker, marker.rect(ctx.fonts)))
-        .collect::<Vec<_>>();
-    let mut span_obstacles = Vec::new();
-
-    for (index, placed) in spans.iter_mut().enumerate() {
-        let endpoint = &ctx.system.spans[index];
-
-        loop {
-            let mut rect = placed.rect(half_height);
-
-            let marker_hit = marker_obstacles.iter().find(|(marker, obstacle)| {
-                marker.pulse != endpoint.start
-                    && marker.pulse != endpoint.end
-                    && rect.intersects_with_gap(obstacle, gap)
-            });
-
-            let span_hit = span_obstacles
-                .iter()
-                .find(|obstacle| rect.intersects_with_gap(obstacle, gap));
-
-            let Some(obstacle) = marker_hit.map(|(_, rect)| rect).or(span_hit) else {
-                break;
-            };
-
-            let shift = rect.shift_above(obstacle, gap);
-
-            placed.center_y -= shift;
-            placed.baseline -= shift;
+    pub fn layout(
+        &self,
+        ctx: &LayoutContext,
+        layout: &MarkerLayout,
+        rows: &[SystemRow],
+    ) -> Vec<PlacedSpan> {
+        if ctx.system.spans.is_empty() {
+            return Vec::new();
         }
 
-        span_obstacles.push(placed.rect(half_height));
+        let style = &ctx.options.elements.dynamic;
+        let geometry = SystemGeometry::new(*ctx);
+        let markers = &layout.markers;
+        let row_height = self.row_height();
+        let label_gap = ctx.fonts.label.dynamic.size() * SPAN_LABEL_GAP;
+
+        let mut spans = Vec::new();
+        let mut local_lanes = HashMap::<usize, usize>::new();
+
+        for span in &ctx.system.spans {
+            let label_font = if span.kind.is_tempo() {
+                &ctx.fonts.label.tempo
+            } else {
+                &ctx.fonts.label.dynamic
+            };
+
+            let center_y = if let Some(voice) = span.voice {
+                let Some(row) = voice_row(rows, voice.id) else {
+                    continue;
+                };
+
+                if let Some(marker) = layout.find_dynamics(voice.id) {
+                    ctx.fonts.label.dynamic.line_center(marker.y)
+                } else {
+                    let lane = local_lanes.entry(voice.id).or_default();
+                    let top = row.y - self.local_height(voice.id);
+                    let center_y = top + row_height * (*lane as f32 + 0.5);
+
+                    *lane += 1;
+                    center_y
+                }
+            } else {
+                let marker = layout
+                    .find_endpoint(span, false)
+                    .or_else(|| layout.find_endpoint(span, true));
+
+                if let Some(marker) = marker {
+                    ctx.fonts.label.dynamic.line_center(marker.y)
+                } else {
+                    label_font.line_center(layout.baseline())
+                }
+            };
+
+            let baseline = center_y + (label_font.ascent() - label_font.descent()) / 2.0;
+            let fallback_start_x = geometry.note_x(span.start, span.start_unit) + style.left();
+            let fallback_end_x = geometry.note_x(span.end, span.end_unit) - style.right();
+
+            let start_x = geometry
+                .note_bounds(span.start, span.start_unit, span.voice)
+                .map(|(start, _)| start + style.left())
+                .unwrap_or(fallback_start_x);
+
+            let end_x = geometry
+                .note_bounds(span.end, span.end_unit, span.voice)
+                .map(|(_, end)| end - style.right())
+                .unwrap_or(fallback_end_x);
+
+            let start_x = match layout.find_endpoint(span, false) {
+                Some(marker) => {
+                    let (_, right) = marker.horizontal_bounds();
+                    (right + label_gap).max(start_x)
+                }
+                None => start_x,
+            };
+
+            let end_x = match layout.find_endpoint(span, true) {
+                Some(marker) => {
+                    let (left, _) = marker.horizontal_bounds();
+                    (left - label_gap).min(end_x)
+                }
+                None => end_x,
+            };
+
+            let label = if span.kind.is_tempo() || (!span.fits && !span.continued) {
+                Some(format!("{}.", span.kind.label()))
+            } else {
+                None
+            };
+
+            let label_width = label
+                .as_ref()
+                .map(|label| label_font.width(label))
+                .unwrap_or_default();
+
+            spans.push(PlacedSpan {
+                kind: span.kind,
+                start_x,
+                end_x: end_x.max(start_x + 1.0),
+                center_y,
+                baseline,
+                label_width,
+                label,
+                continuation: !span.fits && span.continued,
+            });
+        }
+
+        self.resolve_collisions(&mut spans, markers, ctx);
+
+        spans
+    }
+
+    fn resolve_collisions(
+        &self,
+        spans: &mut [PlacedSpan],
+        markers: &[PlacedMarker],
+        ctx: &LayoutContext,
+    ) {
+        let half_height = self.row_height / 2.0;
+        let gap = ctx.fonts.label.dynamic.size() * SPAN_VOICE_GAP;
+
+        let marker_obstacles = markers
+            .iter()
+            .map(|marker| (marker, marker.rect(ctx.fonts)))
+            .collect::<Vec<_>>();
+        let mut span_obstacles = Vec::new();
+
+        for (index, placed) in spans.iter_mut().enumerate() {
+            let endpoint = &ctx.system.spans[index];
+
+            loop {
+                let mut rect = placed.rect(half_height);
+
+                let marker_hit = marker_obstacles.iter().find(|(marker, obstacle)| {
+                    marker.pulse != endpoint.start
+                        && marker.pulse != endpoint.end
+                        && rect.intersects_with_gap(obstacle, gap)
+                });
+
+                let span_hit = span_obstacles
+                    .iter()
+                    .find(|obstacle| rect.intersects_with_gap(obstacle, gap));
+
+                let Some(obstacle) = marker_hit.map(|(_, rect)| rect).or(span_hit) else {
+                    break;
+                };
+
+                let shift = rect.shift_above(obstacle, gap);
+
+                placed.center_y -= shift;
+                placed.baseline -= shift;
+            }
+
+            span_obstacles.push(placed.rect(half_height));
+        }
     }
 }
 
