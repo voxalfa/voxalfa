@@ -46,7 +46,9 @@ pub fn resolve<'a>(
     let pulse_resolver = PulseResolver::new(data, &locale, lyrics, default_time);
     let pulse_output = pulse_resolver.resolve();
     let pulse_padding = system.pulse_padding;
-    let width_map = note_metrics.build_pulse_map(&pulse_output.pulses, fonts, pulse_padding);
+
+    let mut width_map = note_metrics.build_pulse_map(&pulse_output.pulses, fonts, pulse_padding);
+    lyrics::fit_pulse_widths(&mut width_map, &pulse_output, pulse_padding);
 
     let systems = build_systems(pulse_output, width_map, content_width, system.pickup);
 

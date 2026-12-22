@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use voxalfa_core::{
     ast::lyrics::LyricOperatorKind,
@@ -9,7 +9,7 @@ use voxalfa_core::{
     },
 };
 
-use crate::fonts::FontMetrics;
+use crate::{fonts::FontMetrics, model::LyricToken, resolver::pulse::PulseResolverOutput};
 
 #[derive(Default)]
 struct SvgVisitorOutput {
@@ -102,4 +102,33 @@ pub fn build(fonts: &FontMetrics, data: &FinalOutput, max_factor: u8) -> SvgLyri
         .collect::<HashMap<_, _>>();
 
     SvgLyricsOutput { lyrics_map }
+}
+
+pub fn fit_pulse_widths(
+    width_map: &mut BTreeMap<usize, f32>,
+    output: &PulseResolverOutput<'_>,
+    extra_padding: f32,
+) {
+    for block in &output.lyrics {
+        for tokens in &block.verses {
+            for group in tokens.chunk_by(|a, b| a.start_pulse == b.start_pulse) {
+                let Some(pulse) = output.pulses.get(group[0].start_pulse) else {
+                    continue;
+                };
+
+                let width = group.iter().map(token_width).sum::<f32>() + extra_padding;
+
+                width_map
+                    .entry(pulse.time.top.into())
+                    .and_modify(|current| *current = current.max(width))
+                    .or_insert(width);
+            }
+        }
+    }
+}
+
+fn token_width(token: &LyricToken) -> f32 {
+    let span = token.end_pulse.saturating_sub(token.start_pulse) as f32;
+
+    token.width / span.max(1.0)
 }
