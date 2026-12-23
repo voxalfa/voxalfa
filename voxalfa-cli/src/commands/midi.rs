@@ -19,7 +19,7 @@ pub struct MidiParams {
 
 pub fn execute(params: MidiParams) -> Result<ExitCode> {
     let files = read_files(&params.files)?;
-    let mut reporter = CliReporter::new(1);
+    let mut reporter = CliReporter::new(files.len());
 
     for file in &files {
         let output = parse_file(&file.content)?;

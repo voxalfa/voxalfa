@@ -1,4 +1,4 @@
-use std::process::ExitCode;
+use std::{collections::HashSet, process::ExitCode};
 
 use clap::builder::styling::*;
 use codespan_reporting::{
@@ -27,6 +27,7 @@ pub struct CliReporter<'a> {
     files: SimpleFiles<String, &'a str>,
     diagnostics: Vec<codespan::Diagnostic<usize>>,
     diffs: Vec<FormattingDiff>,
+    flagged: HashSet<usize>,
     file_count: usize,
 }
 
@@ -37,12 +38,21 @@ impl<'a> CliReporter<'a> {
             files: SimpleFiles::new(),
             diagnostics: Vec::new(),
             diffs: Vec::new(),
+            flagged: HashSet::new(),
             file_count,
         }
     }
 
     pub fn register_diagnostics(&mut self, file: &'a SourceFile, diagnostics: Vec<Diagnostic>) {
+        if diagnostics.is_empty() {
+            return;
+        }
+
         let file_id = self.files.add(file.path.to_string(), &file.content);
+
+        let reported = diagnostics
+            .iter()
+            .any(|d| matches!(d.level, DiagnosticLevel::Error | DiagnosticLevel::Warning));
 
         for diagnostic in diagnostics {
             let severity = match diagnostic.level {
@@ -67,6 +77,10 @@ impl<'a> CliReporter<'a> {
                 }));
 
             self.diagnostics.push(result);
+        }
+
+        if reported {
+            self.flagged.insert(file_id);
         }
     }
 
@@ -214,15 +228,13 @@ impl<'a> CliReporter<'a> {
                 eprintln!();
             }
 
+            let count = self.flagged.len();
+
             eprintln!(
                 "{} emitted across {} {}",
                 diag_parts.join(", "),
-                self.file_count,
-                if self.file_count == 1 {
-                    "file"
-                } else {
-                    "files"
-                }
+                count,
+                if count == 1 { "file" } else { "files" }
             );
         }
     }
