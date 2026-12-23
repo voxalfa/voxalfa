@@ -334,7 +334,6 @@ impl DirectiveContext {
 pub enum Builtin {
     Key,
     Voice,
-    Meter,
     Tempo,
     Dynamics,
     Mark,
@@ -347,7 +346,6 @@ impl Builtin {
     pub fn specs(&self) -> &'static [BuiltinValueSpec] {
         match self {
             Builtin::Voice => VOICE_BUILTINS,
-            Builtin::Meter => METER_BUILTINS,
             Builtin::Key => KEY_BUILTINS,
             Builtin::Tempo => TEMPO_BUILTINS,
             Builtin::Mark => MARK_BUILTINS,
@@ -593,7 +591,6 @@ fn get_builtin_context(target: Node<'_>, source: &str) -> Option<Builtin> {
     match identifier {
         "key" | "bridge" => Some(Builtin::Key),
         "voices" => Some(Builtin::Voice),
-        "meter" => Some(Builtin::Meter),
         "tempo" => Some(Builtin::Tempo),
         "mark" => Some(Builtin::Mark),
         "jump" => Some(Builtin::Jump),

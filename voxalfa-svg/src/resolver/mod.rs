@@ -81,7 +81,7 @@ fn build_header(data: &FinalOutput) -> HeaderView {
     let meter = data
         .header
         .get_metadata(|m| &m.meter)
-        .map(|meter| meter.to_string());
+        .map(|meter| format!("{meter}{}", if meter.ends_with('.') { "" } else { "." }));
 
     let tempo = data
         .header

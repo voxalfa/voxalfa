@@ -11,7 +11,7 @@ mod voice;
 pub use barline::Barline;
 pub use dynamics::Dynamic;
 pub use key::{BaseKey, Key, KeyAccidental};
-pub use meter::Meter;
+pub use meter::is_valid_meter;
 pub use navigation::{Jump, Mark};
 pub use tempo::{ExtendedTempo, ProgressiveTempo};
 pub use time_signature::TimeSignature;

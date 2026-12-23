@@ -5,7 +5,7 @@ use crate::{
         solfa::{Pulse, PulseAccent},
         symbols::SymbolRef,
     },
-    data_types::TimeSignature,
+    data_types::{TimeSignature, is_valid_meter},
     diagnostics::{
         reporter::DiagnosticReporter,
         types::{DiagnosticKind, ReportStage},
@@ -34,6 +34,7 @@ impl<'a> DocumentValidator<'a> {
     }
 
     pub fn validate(mut self) -> DocumentValidatorOutput {
+        self.validate_meter();
         self.validate_pulses();
         self.validate_voices();
         self.validate_time_signature();
@@ -42,6 +43,21 @@ impl<'a> DocumentValidator<'a> {
         DocumentValidatorOutput {
             reporter: self.reporter,
         }
+    }
+
+    fn validate_meter(&mut self) {
+        let Some(meter) = self.output.header.metadata.meter.as_ref() else {
+            return;
+        };
+
+        if is_valid_meter(&meter.value) {
+            return;
+        }
+
+        let range = self.output.symbols.get_symbol_range(meter.sid);
+
+        self.reporter
+            .error(range, DiagnosticKind::InvalidMeter(meter.value.clone()));
     }
 
     fn validate_pulses(&mut self) {

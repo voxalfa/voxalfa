@@ -170,7 +170,7 @@ fn test_header_layout() {
 [#] author={"Alice"}
 [#] composer={"Bob"}
 [#] language="fr"
-[#] meter={8,8,8,8}
+[#] meter="8.8.8.8"
 [#] verses={1}
 
 [$] key={C} | time={4,4} | tempo={100} | voices={S}
@@ -208,7 +208,7 @@ fn test_custom_header_rows() {
 [#] author={"Alice"}
 [#] composer={"Bob"}
 [#] language="en"
-[#] meter={4,4}
+[#] meter="4.4"
 [#] verses={1}
 
 [$] key={C} | time={4,4} | tempo={130} | voices={S}

@@ -1,6 +1,6 @@
 use voxalfa_core::data_types::{
-    Barline, Dynamic, ExtendedTempo, Jump, Key, List, Mark, Meter, TimeSignature, TimedValue,
-    Touch, Voice,
+    Barline, Dynamic, ExtendedTempo, Jump, Key, List, Mark, TimeSignature, TimedValue, Touch,
+    Voice,
 };
 
 pub trait Formattable {
@@ -50,18 +50,6 @@ impl Formattable for Key {
 impl Formattable for TimeSignature {
     fn format(&self, _embedded: bool) -> String {
         format!("{{{},{}}}", self.top, self.bottom)
-    }
-}
-
-impl Formattable for Meter {
-    fn format(&self, embedded: bool) -> String {
-        let value = self.to_source();
-
-        if embedded {
-            value
-        } else {
-            format!("{{{value}}}")
-        }
     }
 }
 

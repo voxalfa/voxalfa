@@ -91,6 +91,8 @@ pub enum DiagnosticKind {
     MixedVerseWildcard(Range),
     #[error("invalid voice reference {0}, expected a number between 1 to {1}")]
     InvalidVoiceReference(usize, usize, Range),
+    #[error("invalid meter '{0}'")]
+    InvalidMeter(String),
     #[error("voice indices must be in ascending order (got {0} after {1})")]
     UnorderedVoiceIndices(usize, usize),
 }
@@ -136,6 +138,7 @@ impl DiagnosticKind {
             DiagnosticKind::MixedVerseWildcard(_) => "E035",
             DiagnosticKind::InvalidVoiceReference(_, _, _) => "E036",
             DiagnosticKind::UnorderedVoiceIndices(_, _) => "E037",
+            DiagnosticKind::InvalidMeter(_) => "E038",
         }
     }
 
