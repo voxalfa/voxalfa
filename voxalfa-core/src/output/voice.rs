@@ -1,6 +1,7 @@
 use crate::{
     ast::{
         lyrics::{LyricKind, LyricOperatorKind},
+        solfa::PulseAccent,
         symbols::VoiceId,
     },
     ir::solfa::PulseColumn,
@@ -59,6 +60,7 @@ pub struct NoteContext<'a> {
     pub section_id: usize,
     pub sub_section_id: usize,
     pub pulse_sid: usize,
+    pub pulse_accent: PulseAccent,
     pub column_id: usize,
     pub measure_start: bool,
 }

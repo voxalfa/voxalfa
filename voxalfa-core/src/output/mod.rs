@@ -133,6 +133,7 @@ impl FinalOutput {
                         section_id,
                         sub_section_id,
                         pulse_sid: pulse.sid,
+                        pulse_accent: pulse.accent,
                         column_id: col_id,
                     });
 
