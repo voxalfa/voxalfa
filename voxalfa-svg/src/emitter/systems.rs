@@ -152,8 +152,19 @@ impl<'a> SystemEmitter<'a> {
                     .map_or((top, bottom), |(first, last)| (first.0, last.1)),
             };
 
+            let has_end_barline = self
+                .system
+                .pulses
+                .last()
+                .is_some_and(|pulse| pulse.section_break == Some(1.0));
+
             self.emit_barlines(top, bottom, &segments)?;
-            self.emit_voice_braces(brace_top, brace_bottom, !self.is_last_system)?;
+
+            self.emit_voice_braces(
+                brace_top,
+                brace_bottom,
+                !self.is_last_system && !has_end_barline,
+            )?;
         }
 
         Ok(())
@@ -344,13 +355,14 @@ impl<'a> SystemEmitter<'a> {
         }
 
         let line_left = self.origin_x;
-        let line_right = self.origin_x
-            + system
-                .pulses
-                .iter()
-                .map(|pulse| pulse.pulse_width)
-                .sum::<f32>();
 
+        let width = system
+            .pulses
+            .iter()
+            .map(|pulse| pulse.pulse_width)
+            .sum::<f32>();
+
+        let line_right = self.origin_x + width;
         let size = self.fonts.text.note.size();
         let gap = size * BRACE_GAP;
         let half_width = size * BRACE_HALF_WIDTH;
@@ -382,7 +394,6 @@ impl<'a> SystemEmitter<'a> {
         let system = self.system;
         let origin_x = self.origin_x;
         let classic = self.options.system_layout.layout == SystemLayoutStyle::Classic;
-        let gap = self.fonts.text.note.size() * DOUBLE_BARLINE_GAP;
         let mut first_barline = true;
 
         for (pulse_id, pulse) in system.pulses.iter().enumerate() {
@@ -393,8 +404,7 @@ impl<'a> SystemEmitter<'a> {
                 .any(|pair| pair[0].end == pair[1].start && pair[1].start == pulse_id);
 
             if volta_boundary {
-                self.emit_barline(x - gap, top, bottom, segments, classic, true)?;
-                self.emit_barline(x, top, bottom, segments, classic, true)?;
+                self.emit_double_barline(x, top, bottom, segments, classic)?;
                 first_barline = false;
             } else if pulse.measure_start {
                 self.emit_barline(x, top, bottom, segments, classic, first_barline)?;
@@ -404,14 +414,26 @@ impl<'a> SystemEmitter<'a> {
             if let Some(unit) = pulse.section_break {
                 let end_x = x + pulse.pulse_width * unit;
 
-                self.emit_barline(end_x - gap, top, bottom, segments, classic, true)?;
-                self.emit_barline(end_x, top, bottom, segments, classic, true)?;
-
+                self.emit_double_barline(end_x, top, bottom, segments, classic)?;
                 first_barline = false;
             }
         }
 
         Ok(())
+    }
+
+    fn emit_double_barline(
+        &mut self,
+        x: f32,
+        top: f32,
+        bottom: f32,
+        segments: &[(f32, f32)],
+        classic: bool,
+    ) -> Result<()> {
+        let gap = self.fonts.text.note.size() * DOUBLE_BARLINE_GAP;
+
+        self.emit_barline(x - gap, top, bottom, segments, classic, true)?;
+        self.emit_barline(x, top, bottom, segments, classic, true)
     }
 
     fn emit_barline(

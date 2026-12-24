@@ -68,6 +68,7 @@ pub fn build_systems<'a>(
     }
 
     scale_systems(&mut systems, stretch);
+    fix_barlines(&mut systems);
 
     systems
 }
@@ -157,6 +158,25 @@ fn scale_systems(systems: &mut Vec<System>, stretch_pickup: bool) {
         }
 
         prev_system = Some(system);
+    }
+}
+
+fn fix_barlines(systems: &mut [System]) {
+    for index in 1..systems.len() {
+        let (prev, current) = systems.split_at_mut(index);
+
+        let first = current[0]
+            .pulses
+            .first_mut()
+            .filter(|pulse| pulse.section_break == Some(0.0));
+
+        if let Some(first) = first {
+            first.section_break = None;
+
+            if let Some(last) = prev.last_mut().and_then(|system| system.pulses.last_mut()) {
+                last.section_break = Some(1.0);
+            }
+        }
     }
 }
 
