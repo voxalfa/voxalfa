@@ -144,6 +144,32 @@ fn test_span_collision() {
 }
 
 #[test]
+fn test_span_baseline() {
+    let (_, layouts) = build_layout(
+        r#"
+[$] key={C} | time={3,4} | tempo={100} | voices={S}
+---
+
+[$] dynamics={cresc:0..1}
+
+[S] |d :r :m ||
+
+--
+
+[$] dynamics={decresc:0..1}
+
+[S] |s :l :t ||
+"#,
+    );
+
+    let spans = &layouts[0].spans;
+
+    assert_eq!(spans.len(), 2);
+    assert!(spans[0].end_x <= spans[1].start_x || spans[1].end_x <= spans[0].start_x);
+    assert!((spans[0].baseline - spans[1].baseline).abs() < 0.1);
+}
+
+#[test]
 fn test_subsection_span() {
     let (_, layouts) = build_layout(
         r#"

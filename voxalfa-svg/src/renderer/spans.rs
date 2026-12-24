@@ -2,7 +2,10 @@ use std::collections::HashMap;
 
 use voxalfa_core::ast::directives::BoxAssignment;
 
-use crate::{model::SpanKind, renderer::context::LayoutContext};
+use crate::{
+    model::{SpanKind, SystemSpan},
+    renderer::context::LayoutContext,
+};
 
 use super::{
     collision::Rect,
@@ -30,7 +33,7 @@ impl SpanPlan {
             };
 
             if markers.find_dynamics(voice.id).is_none() {
-                *local_counts.entry(voice.id).or_default() += 1;
+                local_counts.insert(voice.id, 1);
             }
         }
 
@@ -62,14 +65,11 @@ impl SpanPlan {
             return Vec::new();
         }
 
-        let style = &ctx.options.elements.dynamic;
         let geometry = SystemGeometry::new(*ctx);
         let markers = &layout.markers;
         let row_height = self.row_height();
-        let label_gap = ctx.fonts.label.dynamic.size() * SPAN_LABEL_GAP;
 
         let mut spans = Vec::new();
-        let mut local_lanes = HashMap::<usize, usize>::new();
 
         for span in &ctx.system.spans {
             let label_font = if span.kind.is_tempo() {
@@ -86,12 +86,8 @@ impl SpanPlan {
                 if let Some(marker) = layout.find_dynamics(voice.id) {
                     ctx.fonts.label.dynamic.line_center(marker.y)
                 } else {
-                    let lane = local_lanes.entry(voice.id).or_default();
                     let top = row.y - self.local_height(voice.id);
-                    let center_y = top + row_height * (*lane as f32 + 0.5);
-
-                    *lane += 1;
-                    center_y
+                    top + row_height / 2.0
                 }
             } else {
                 let marker = layout
@@ -106,34 +102,7 @@ impl SpanPlan {
             };
 
             let baseline = center_y + (label_font.ascent() - label_font.descent()) / 2.0;
-            let fallback_start_x = geometry.note_x(span.start, span.start_unit) + style.left();
-            let fallback_end_x = geometry.note_x(span.end, span.end_unit) - style.right();
-
-            let start_x = geometry
-                .note_bounds(span.start, span.start_unit, span.voice)
-                .map(|(start, _)| start + style.left())
-                .unwrap_or(fallback_start_x);
-
-            let end_x = geometry
-                .note_bounds(span.end, span.end_unit, span.voice)
-                .map(|(_, end)| end - style.right())
-                .unwrap_or(fallback_end_x);
-
-            let start_x = match layout.find_endpoint(span, false) {
-                Some(marker) => {
-                    let (_, right) = marker.horizontal_bounds();
-                    (right + label_gap).max(start_x)
-                }
-                None => start_x,
-            };
-
-            let end_x = match layout.find_endpoint(span, true) {
-                Some(marker) => {
-                    let (left, _) = marker.horizontal_bounds();
-                    (left - label_gap).min(end_x)
-                }
-                None => end_x,
-            };
+            let (start_x, end_x) = resolve_bounds(ctx, &geometry, layout, span);
 
             let label = if span.kind.is_tempo() || (!span.fits && !span.continued) {
                 Some(format!("{}.", span.kind.label()))
@@ -149,7 +118,7 @@ impl SpanPlan {
             spans.push(PlacedSpan {
                 kind: span.kind,
                 start_x,
-                end_x: end_x.max(start_x + 1.0),
+                end_x,
                 center_y,
                 baseline,
                 label_width,
@@ -207,6 +176,46 @@ impl SpanPlan {
             span_obstacles.push(placed.rect(half_height));
         }
     }
+}
+
+fn resolve_bounds(
+    ctx: &LayoutContext,
+    geometry: &SystemGeometry,
+    layout: &MarkerLayout,
+    span: &SystemSpan,
+) -> (f32, f32) {
+    let style = &ctx.options.elements.dynamic;
+    let label_gap = ctx.fonts.label.dynamic.size() * SPAN_LABEL_GAP;
+    let fallback_start_x = geometry.note_x(span.start, span.start_unit) + style.left();
+    let fallback_end_x = geometry.note_x(span.end, span.end_unit) - style.right();
+
+    let start_x = geometry
+        .note_bounds(span.start, span.start_unit, span.voice)
+        .map(|(start, _)| start + style.left())
+        .unwrap_or(fallback_start_x);
+
+    let end_x = geometry
+        .note_bounds(span.end, span.end_unit, span.voice)
+        .map(|(_, end)| end - style.right())
+        .unwrap_or(fallback_end_x);
+
+    let start_x = match layout.find_endpoint(span, false) {
+        Some(marker) => {
+            let (_, right) = marker.horizontal_bounds();
+            (right + label_gap).max(start_x)
+        }
+        None => start_x,
+    };
+
+    let end_x = match layout.find_endpoint(span, true) {
+        Some(marker) => {
+            let (left, _) = marker.horizontal_bounds();
+            (left - label_gap).min(end_x)
+        }
+        None => end_x,
+    };
+
+    (start_x, end_x.max(start_x + 1.0))
 }
 
 impl PlacedSpan {
