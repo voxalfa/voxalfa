@@ -1,4 +1,4 @@
-use std::{collections::HashSet, process::ExitCode};
+use std::{collections::BTreeSet, process::ExitCode};
 
 use clap::builder::styling::*;
 use codespan_reporting::{
@@ -27,7 +27,7 @@ pub struct CliReporter<'a> {
     files: SimpleFiles<String, &'a str>,
     diagnostics: Vec<codespan::Diagnostic<usize>>,
     diffs: Vec<FormattingDiff>,
-    flagged: HashSet<usize>,
+    flagged: BTreeSet<usize>,
     file_count: usize,
 }
 
@@ -38,7 +38,7 @@ impl<'a> CliReporter<'a> {
             files: SimpleFiles::new(),
             diagnostics: Vec::new(),
             diffs: Vec::new(),
-            flagged: HashSet::new(),
+            flagged: BTreeSet::new(),
             file_count,
         }
     }
@@ -231,11 +231,17 @@ impl<'a> CliReporter<'a> {
             let count = self.flagged.len();
 
             eprintln!(
-                "{} emitted across {} {}",
+                "{} emitted across {} {}:",
                 diag_parts.join(", "),
                 count,
                 if count == 1 { "file" } else { "files" }
             );
+
+            for &file_id in &self.flagged {
+                if let Ok(file) = self.files.get(file_id) {
+                    eprintln!("  {bold}•{bold:#} {}", file.name());
+                }
+            }
         }
     }
 }
