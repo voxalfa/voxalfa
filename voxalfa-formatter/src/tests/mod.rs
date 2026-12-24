@@ -214,7 +214,7 @@ fn test_metadata_swap() {
     assert!(!output.has_error(), "{:?}", output.diagnostics);
 
     let formatted = Formatter::new(&output)
-        .inject(Injection::slots().metadata("verses", "{2}"))
+        .inject(Injection::slots().metadata("verses", 2usize))
         .unwrap();
 
     assert!(formatted.contains(r#"[#] title="foo" | verses={2}"#));
@@ -237,7 +237,7 @@ fn test_metadata_addition() {
     assert!(!output.has_error(), "{:?}", output.diagnostics);
 
     let formatted = Formatter::new(&output)
-        .inject(Injection::slots().metadata("verses", "{2}"))
+        .inject(Injection::slots().metadata("verses", 2usize))
         .unwrap();
 
     assert!(formatted.contains(r#"[#] verses={2}"#));

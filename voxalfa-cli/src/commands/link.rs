@@ -47,13 +47,23 @@ pub fn execute(params: LinkParams) -> Result<ExitCode> {
     };
 
     let tokenizer_output = TokenizerOutput::from_json(&json)?;
-    let content = Formatter::new(&output).inject(
-        Injection::slots().metadata("verses", format!("{{{}}}", tokenizer_output.verses.len())),
-    )?;
+    let injection = Injection::slots().metadata("verses", tokenizer_output.verses.len());
+    let content = Formatter::new(&output).inject(injection)?;
+    let result = Linker::new(&content, &tokenizer_output).link();
 
-    match Linker::new(&content, &tokenizer_output).link() {
-        Ok(linked) => {
+    match result {
+        Ok((linked, errors)) => {
             write_file(&file.path, linked)?;
+
+            if !errors.is_empty() {
+                for error in &errors {
+                    eprintln!("warning: {error}");
+                }
+
+                let total = tokenizer_output.verses.len();
+
+                eprintln!("warning: linked {}/{} verses", total - errors.len(), total);
+            }
         }
         Err(error) => {
             if let Some(partial) = error.partial() {

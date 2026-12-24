@@ -20,7 +20,7 @@ impl Error {
     }
 }
 
-#[derive(Debug, Error)]
+#[derive(Debug, PartialEq, Eq, Error)]
 pub enum LinkErrorKind {
     #[error("unknown slot `{slot}`")]
     UnknownSlot { slot: String },

@@ -11,15 +11,21 @@ use crate::{
 
 use super::utils::{AssignmentContext, invalid_directive, resolve_assignment};
 
+pub const SLOT_TOKEN: char = '$';
+pub const SLOT_REST: char = '~';
+pub const SLOT_EXT: char = '+';
+
 #[derive(Debug, Default)]
 pub struct SectionDirective {
     pub labels: Vec<Label>,
+    pub slots: Vec<SlotsDirective>,
 }
 
 impl FieldAssign for SectionDirective {
     fn assign_field(&mut self, data: AssignmentData, context: &mut Parser) {
         match data.key_name.as_str() {
             "label" => self.labels.extend(parse_label(context, &data)),
+            "slots" => self.slots.extend(parse_slots(context, &data)),
             _ => {
                 context.reporter.error(
                     data.key_range,
@@ -28,6 +34,57 @@ impl FieldAssign for SectionDirective {
             }
         }
     }
+}
+
+#[derive(Debug, Clone)]
+pub struct SlotsDirective {
+    pub sid: ScopeId,
+    pub pattern: String,
+    pub fields: BTreeMap<String, SymbolId>,
+}
+
+pub fn parse_slots(parser: &mut Parser, data: &AssignmentData) -> Option<SlotsDirective> {
+    let node = data.value_node;
+
+    if node.kind_id() != node_types::KV_ASSIGNMENTS {
+        invalid_directive(parser, node.range(), "slots", "expected slots fields");
+        return None;
+    }
+
+    let mut pattern: Option<String> = None;
+    let mut fields = BTreeMap::new();
+
+    for assignment in node.named_children(&mut node.walk()) {
+        if assignment.kind_id() != node_types::PARAMETER_ASSIGNMENT {
+            continue;
+        }
+
+        let assignment = resolve_assignment(parser, assignment)?;
+        let mut ctx = AssignmentContext::new(parser, &assignment, "slots", data.scope_id);
+
+        match assignment.key.as_str() {
+            "pattern" => ctx.assign(&mut fields, &mut pattern),
+            _ => ctx.invalid_key(),
+        }
+    }
+
+    let Some(pattern) = pattern else {
+        invalid_directive(parser, data.full_range, "slots", "missing 'pattern' field");
+        return None;
+    };
+
+    if pattern.chars().any(|ch| {
+        ![SLOT_TOKEN, SLOT_REST, SLOT_EXT].contains(&ch) && !ch.is_whitespace()
+    }) {
+        invalid_directive(parser, data.value_range, "slots", "invalid slot pattern");
+        return None;
+    }
+
+    Some(SlotsDirective {
+        sid: data.scope_id,
+        pattern,
+        fields,
+    })
 }
 
 #[derive(Debug, Clone)]

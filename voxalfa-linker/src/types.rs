@@ -2,6 +2,10 @@ use serde::Deserialize;
 
 use crate::error::Result;
 
+pub const SLOT_TOKEN: char = '$';
+pub const SLOT_REST: char = '~';
+pub const SLOT_EXT: char = '+';
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Slot {
     Token,
@@ -9,14 +13,14 @@ pub enum Slot {
     Ext,
 }
 
-impl TryFrom<&str> for Slot {
+impl TryFrom<char> for Slot {
     type Error = String;
 
-    fn try_from(value: &str) -> std::result::Result<Self, Self::Error> {
+    fn try_from(value: char) -> std::result::Result<Self, Self::Error> {
         match value {
-            "<TOKEN>" => Ok(Slot::Token),
-            "<REST>" => Ok(Slot::Rest),
-            "<EXT>" => Ok(Slot::Ext),
+            SLOT_TOKEN => Ok(Slot::Token),
+            SLOT_REST => Ok(Slot::Rest),
+            SLOT_EXT => Ok(Slot::Ext),
             _ => Err(value.to_string()),
         }
     }
@@ -46,7 +50,7 @@ pub struct Verse {
     pub tokens: Vec<Token>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Token {
     pub parts: Vec<String>,
     pub operator: Option<Operator>,
@@ -85,7 +89,7 @@ fn escape(part: &str) -> String {
     escaped
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Operator {
     Space,

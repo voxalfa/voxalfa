@@ -13,9 +13,11 @@ use std::{
 };
 
 pub use injection::Injection;
+pub use primitives::Formattable;
 
 use voxalfa_core::{
     ast::{
+        directives::{SLOT_EXT, SLOT_REST, SLOT_TOKEN},
         header::HeaderMetadata,
         lyrics::{LyricKind, LyricOperatorKind},
         params::{InitialParams, SectionParams, SubSectionParams},
@@ -33,7 +35,6 @@ use voxalfa_core::{
 use crate::{
     directive::{SUB_DIRECTIVES, format_directive},
     lyrics::FormatterLyric,
-    primitives::Formattable,
     types::{Assignment, LineRank, PartialLine},
 };
 
@@ -295,7 +296,7 @@ impl<'a> Formatter<'a> {
     }
 
     fn mark_lyrics_slots(&mut self, sub_section: &SubSectionIr) {
-        let mut buffer = ";; @slots".to_string();
+        let mut pattern = String::new();
         let mut slurs = vec![false; sub_section.solfa.len()];
         let line_id = self.partials.last().map(|p| p.line_id).unwrap_or_default();
 
@@ -328,14 +329,16 @@ impl<'a> Formatter<'a> {
                 }
 
                 if all_empty {
-                    buffer.push_str(" <REST>");
+                    pattern.push(SLOT_REST);
                 } else if all_extended {
-                    buffer.push_str(" <EXT>");
+                    pattern.push(SLOT_EXT);
                 } else {
-                    buffer.push_str(" <TOKEN>");
+                    pattern.push(SLOT_TOKEN);
                 }
             }
         }
+
+        let buffer = format!(";; @slots pattern=\"{pattern}\"");
 
         self.push_line(LineRank::LyricsAnnotation, line_id, buffer);
     }
@@ -476,10 +479,12 @@ impl<'a> Formatter<'a> {
     fn resolve_comment_position(&self, comment: &Comment) -> (usize, usize, LineRank) {
         let line_id = self.source.symbols.get_symbol_range(comment.sid).line();
 
-        if comment.value.starts_with(";;") {
+        let is_slots_annotation = comment.value.starts_with(";; @slots ");
+
+        if comment.value.starts_with(";;") || is_slots_annotation {
             let scope = self.scope_bounds.partition_point(|&line| line <= line_id);
 
-            let rank = if comment.value.starts_with(";; @slots") {
+            let rank = if is_slots_annotation {
                 LineRank::LyricsAnnotation
             } else if SUB_DIRECTIVES
                 .iter()

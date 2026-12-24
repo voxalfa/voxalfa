@@ -1,3 +1,5 @@
+use crate::primitives::Formattable;
+
 #[derive(Debug, Default, Clone)]
 pub struct Injection {
     pub(crate) slots: bool,
@@ -12,8 +14,8 @@ impl Injection {
         }
     }
 
-    pub fn metadata(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
-        self.metadata.push((key.into(), value.into()));
+    pub fn metadata(mut self, key: impl Into<String>, value: impl Formattable) -> Self {
+        self.metadata.push((key.into(), value.format(false)));
         self
     }
 
