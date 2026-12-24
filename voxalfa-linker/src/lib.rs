@@ -68,11 +68,12 @@ impl<'a> Linker<'a> {
             let extra = tokens.len().saturating_sub(self.cursors[verse_id]);
 
             if extra > 0 {
-                failed[verse_id] = true;
+                failed[verse_id..].fill(true);
                 errors.push(LinkErrorKind::Overfit {
                     verse: verse_id + 1,
                     extra,
                 });
+                break;
             }
         }
 
@@ -119,8 +120,9 @@ impl<'a> Linker<'a> {
             lines[verse_id] = Some(line);
 
             if let Some(error) = error {
-                failed[verse_id] = true;
+                failed[verse_id..].fill(true);
                 errors.push(error);
+                break;
             }
         }
 
@@ -487,9 +489,6 @@ mod tests {
 
         let error = Linker::new(content, &tokenizer_output).link().unwrap_err();
 
-        assert_eq!(
-            error.to_string(),
-            "verse 1: 1 extra token(s)\nverse 2: 1 extra token(s)"
-        );
+        assert_eq!(error.to_string(), "verse 1: 1 extra token(s)");
     }
 }
