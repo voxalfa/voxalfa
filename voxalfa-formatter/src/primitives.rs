@@ -1,6 +1,5 @@
 use voxalfa_core::data_types::{
-    Barline, Dynamic, ExtendedTempo, Jump, Key, List, Mark, TimeSignature, TimedValue, Touch,
-    Voice,
+    Barline, Dynamic, ExtendedTempo, Jump, Key, List, Mark, TimeSignature, TimedValue, Touch, Voice,
 };
 
 pub trait Formattable {
@@ -13,7 +12,19 @@ pub trait Formattable {
 
 impl Formattable for String {
     fn format(&self, _embedded: bool) -> String {
-        format!("\"{self}\"")
+        let mut output = String::with_capacity(self.len());
+
+        for ch in self.chars() {
+            match ch {
+                '\\' => output.push_str("\\\\"),
+                '"' => output.push_str("\\\""),
+                '\n' => output.push_str("\\n"),
+                '\t' => output.push_str("\\t"),
+                _ => output.push(ch),
+            }
+        }
+
+        format!("\"{}\"", output)
     }
 }
 

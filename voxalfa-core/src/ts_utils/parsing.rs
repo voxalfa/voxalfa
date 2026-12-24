@@ -82,13 +82,44 @@ impl ParseNode for f32 {
     }
 }
 
+fn normalize_string(input: &str) -> String {
+    let mut output = String::with_capacity(input.len());
+    let mut chars = input.chars();
+
+    while let Some(ch) = chars.next() {
+        if ch != '\\' {
+            output.push(ch);
+            continue;
+        }
+
+        match chars.next() {
+            Some('"') => output.push('"'),
+            Some('\\') => output.push('\\'),
+            Some('n') => output.push('\n'),
+            Some('t') => output.push('\t'),
+            Some(other) => {
+                output.push('\\');
+                output.push(other);
+            }
+            None => output.push('\\'),
+        }
+    }
+
+    output
+}
+
 impl ParseNode for String {
     fn parse_node(context: &mut Parser, node: Node<'_>, _scope_id: ScopeId) -> Option<Self> {
         let range = node.range();
 
         if node.kind_id() == node_types::STRING {
-            let value_node = node.named_child(0).unwrap_or(node);
-            let value = context.resolve_node_string(value_node)?;
+            let value = match node.named_child(0) {
+                Some(value_node) => {
+                    let raw = context.resolve_node_string(value_node)?;
+                    normalize_string(&raw)
+                }
+                None => String::new(),
+            };
 
             Some(value)
         } else {

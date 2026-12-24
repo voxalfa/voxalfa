@@ -96,7 +96,7 @@ export default grammar({
 
     list: ($) => seq($._value_structured, ",", sep1(",", $._value_structured)),
 
-    string: ($) => seq('"', $.string_content, '"'),
+    string: ($) => seq('"', optional($.string_content), '"'),
 
     builtin: () => /[a-zA-Z#][a-zA-Z0-9#]*/,
 
@@ -124,7 +124,7 @@ export default grammar({
         field("part", $.fraction),
       ),
 
-    string_content: () => /[^"\n]*/,
+    string_content: () => /([^"\\\n]|\\.)+/,
 
     verse_wildcard: () => "*",
 
