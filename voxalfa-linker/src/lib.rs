@@ -77,9 +77,7 @@ impl<'a> Linker<'a> {
             }
         }
 
-        let linked = failed.iter().filter(|failed| !**failed).count();
-
-        if !self.verses.is_empty() && linked == 0 {
+        if !self.verses.is_empty() && failed.iter().all(|&failed| failed) {
             let partial = render_items(&self.items, &failed, false);
             return Err(Error::Link(LinkError::new(errors, partial)));
         }
@@ -109,6 +107,7 @@ impl<'a> Linker<'a> {
         let slots = parsed.map_err(|kind| self.line_error(line, kind, failed))?;
 
         let is_last_section = self.is_last_section(line_id);
+        let placeholder = finalize_segment("~ ".repeat(slots.len()), is_last_section);
         let mut lines = vec![None; self.verses.len()];
 
         for verse_id in 0..self.verses.len() {
@@ -116,7 +115,8 @@ impl<'a> Linker<'a> {
                 continue;
             }
 
-            let (line, error) = self.process_verse(verse_id, &slots, is_last_section);
+            let (line, error) = self.process_verse(verse_id, &slots, is_last_section, &placeholder);
+
             lines[verse_id] = Some(line);
 
             if let Some(error) = error {
@@ -126,7 +126,6 @@ impl<'a> Linker<'a> {
             }
         }
 
-        let placeholder = finalize_segment("~ ".repeat(slots.len()), is_last_section);
         self.items.push(OutputItem::Slots { lines, placeholder });
 
         Ok(())
@@ -151,23 +150,31 @@ impl<'a> Linker<'a> {
         verse_id: usize,
         slots: &[Slot],
         is_last_section: bool,
+        placeholder: &str,
     ) -> (String, Option<LinkErrorKind>) {
         match self.link_slots(slots, verse_id) {
-            Ok(segment) => (
-                format!(
-                    "[{}] {}",
-                    verse_id + 1,
-                    finalize_segment(segment, is_last_section)
-                ),
-                None,
-            ),
-            Err(underfit) => (
-                format!("[{}] {}", verse_id + 1, underfit.content.trim_end()),
-                Some(LinkErrorKind::Underfit {
+            Ok(segment) => {
+                let content = finalize_segment(segment, is_last_section);
+                let line = format!("[{}] {content}", verse_id + 1);
+
+                (line, None)
+            }
+            Err(underfit) => {
+                let content = if underfit.content.is_empty() {
+                    placeholder
+                } else {
+                    &underfit.content
+                };
+
+                let line = format!("[{}] {content}", verse_id + 1);
+
+                let error = LinkErrorKind::Underfit {
                     verse: verse_id + 1,
                     missing: underfit.missing,
-                }),
-            ),
+                };
+
+                (line, Some(error))
+            }
         }
     }
 
@@ -274,6 +281,7 @@ fn finalize_segment(mut segment: String, is_last_section: bool) -> String {
 
 fn render_items(items: &[OutputItem], failed: &[bool], use_placeholders: bool) -> String {
     let mut output = String::new();
+    let first_failed = failed.iter().position(|&failed| failed);
 
     for item in items {
         match item {
@@ -285,7 +293,9 @@ fn render_items(items: &[OutputItem], failed: &[bool], use_placeholders: bool) -
                 for (verse_id, line) in lines.iter().enumerate() {
                     if use_placeholders && failed[verse_id] {
                         output.push_str(&format!("[{}] {placeholder}\n", verse_id + 1));
-                    } else if let Some(line) = line {
+                    } else if first_failed.is_none_or(|failed_id| verse_id <= failed_id)
+                        && let Some(line) = line
+                    {
                         output.push_str(line);
                         output.push('\n');
                     }
@@ -464,13 +474,13 @@ mod tests {
     }
 
     #[test]
-    fn test_partial_output() {
+    fn test_underfit_placeholder() {
         let content = "[S] |d :r ||\n;; @slots pattern=\"$$\"\n";
         let tokenizer_output = output(vec![verse(vec![token(&["only"], Some(Operator::Space))])]);
         let error = Linker::new(content, &tokenizer_output).link().unwrap_err();
 
-        assert_eq!(error.to_string(), "verse 1: 1 token(s) missing");
         assert_eq!(error.partial(), Some("[S] |d :r ||\n[1] only\n"));
+        assert_eq!(error.to_string(), "verse 1: 1 token(s) missing");
     }
 
     #[test]
@@ -489,6 +499,7 @@ mod tests {
 
         let error = Linker::new(content, &tokenizer_output).link().unwrap_err();
 
+        assert_eq!(error.partial(), Some("[1] one\n"));
         assert_eq!(error.to_string(), "verse 1: 1 extra token(s)");
     }
 }
