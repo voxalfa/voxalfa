@@ -16,7 +16,7 @@ fn render_list(values: &[String], index: Option<usize>) -> String {
             .and_then(|index| values.get(index))
             .cloned()
             .unwrap_or_default(),
-        None => values.join(", "),
+        None => values.join("\n"),
     }
 }
 
@@ -379,7 +379,14 @@ impl<'a> RowLayoutBuilder<'a> {
         let mut line_width = 0.0;
 
         for token in self.tokens(segments) {
+            if token.text == "\n" {
+                lines.push(self.merge(std::mem::take(&mut line)));
+                line_width = 0.0;
+                continue;
+            }
+
             let token_width = token.style.font.width(&token.text);
+
             let gap = match line.last() {
                 Some(previous) => self.segment_gap(previous, &token),
                 None => 0.0,
@@ -428,30 +435,36 @@ impl<'a> RowLayoutBuilder<'a> {
         let mut tokens = Vec::new();
 
         for segment in segments {
-            let mut token = String::new();
-            let mut space = None;
-
-            for ch in segment.text.chars() {
-                let is_space = ch.is_whitespace();
-
-                if space.is_some_and(|space| space != is_space) {
+            let mut push = |text: String| {
+                if !text.is_empty() {
                     tokens.push(TextSegment {
-                        text: std::mem::take(&mut token),
+                        text,
                         style: segment.style.clone(),
                         id: segment.id,
                     });
                 }
+            };
 
-                space = Some(is_space);
-                token.push(ch);
-            }
+            for (index, line) in segment.text.split('\n').enumerate() {
+                if index > 0 {
+                    push("\n".to_string());
+                }
 
-            if !token.is_empty() {
-                tokens.push(TextSegment {
-                    text: token,
-                    style: segment.style.clone(),
-                    id: segment.id,
-                });
+                let mut token = String::new();
+                let mut space = None;
+
+                for ch in line.chars() {
+                    let is_space = ch.is_whitespace();
+
+                    if space.is_some_and(|space| space != is_space) {
+                        push(std::mem::take(&mut token));
+                    }
+
+                    space = Some(is_space);
+                    token.push(ch);
+                }
+
+                push(token);
             }
         }
 
@@ -463,9 +476,10 @@ impl<'a> RowLayoutBuilder<'a> {
     }
 
     fn push_row(&mut self, mut texts: Vec<RowText>, style: Option<&ElementStyle>) {
+        let first_line = texts.iter().map(|text| text.line).min().unwrap_or(0);
         let baseline = texts
             .iter()
-            .filter(|text| text.line == 0)
+            .filter(|text| text.line == first_line)
             .map(|text| text.baseline)
             .fold(0.0, f32::max);
 
