@@ -47,16 +47,24 @@ pub fn jump_label(jump: Jump, repeat: Option<usize>) -> String {
 }
 
 pub fn build_voice_map(data: &FinalOutput) -> BTreeMap<VoiceId, String> {
-    data.header
-        .get_params(|p| &p.voices)
-        .map(|voices| {
-            voices
-                .iter()
-                .enumerate()
-                .map(|(id, voice)| (id, voice.value.to_string()))
-                .collect()
-        })
-        .unwrap_or_default()
+    let mut labels = BTreeMap::new();
+    let voice_directive = data.header.directives.voice.as_ref();
+
+    if let Some(voices) = data.header.get_params(|p| &p.voices) {
+        for (id, voice) in voices.iter().enumerate() {
+            let mut name = voice.value.to_string();
+
+            if let Some(directive) = voice_directive {
+                if let Some(alias) = directive.names.get(id) {
+                    name = alias.clone();
+                }
+            }
+
+            labels.insert(id, name);
+        }
+    }
+
+    labels
 }
 
 pub fn format_voice_names(labels: &BTreeMap<VoiceId, String>, voice_ids: &[VoiceId]) -> String {
