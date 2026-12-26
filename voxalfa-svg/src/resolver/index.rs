@@ -41,9 +41,17 @@ pub fn make_indexed_notes<'a>(views: impl Iterator<Item = &'a PulseView>) -> Vec
 
 pub fn resolve_index(positions: &[IndexedNote], index: f32, after: bool) -> Option<RelativeIndex> {
     positions.iter().find_map(|note| {
-        ((note.abs_index - index).abs() < FLOAT_ERROR).then_some(RelativeIndex {
-            pulse: note.pulse,
-            unit: note.rel_index + if after { note.duration } else { 0.0 },
+        ((note.abs_index - index).abs() < FLOAT_ERROR).then(|| {
+            let mut unit = note.rel_index + if after { note.duration } else { 0.0 };
+
+            if after && (unit - 1.0).abs() < 1e-3 {
+                unit = 1.0;
+            }
+
+            RelativeIndex {
+                pulse: note.pulse,
+                unit,
+            }
         })
     })
 }

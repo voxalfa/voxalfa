@@ -54,10 +54,8 @@ pub fn build_voice_map(data: &FinalOutput) -> BTreeMap<VoiceId, String> {
         for (id, voice) in voices.iter().enumerate() {
             let mut name = voice.value.to_string();
 
-            if let Some(directive) = voice_directive {
-                if let Some(alias) = directive.names.get(id) {
-                    name = alias.clone();
-                }
+            if let Some(alias) = voice_directive.and_then(|d| d.names.get(id)) {
+                name = alias.clone();
             }
 
             labels.insert(id, name);

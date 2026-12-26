@@ -143,7 +143,11 @@ impl TimedPlacement for JumpEvent {
 
 impl TimedPlacement for Barline {
     fn anchor(&self) -> EventAnchor {
-        EventAnchor::Before
+        EventAnchor::After
+    }
+
+    fn implicit_index(&self, last_index: f32) -> f32 {
+        last_index
     }
 }
 

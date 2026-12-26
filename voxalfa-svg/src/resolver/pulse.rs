@@ -769,11 +769,18 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             return;
         };
 
+        let last_index = self.get_last_section_index(context.id);
+
         for barline in &barlines.value {
             let timed = &barline.value;
-            let index = if timed.implicit { 0.0 } else { timed.start };
 
-            if let Some(index) = context.resolve_index(index, false)
+            let index = if timed.implicit {
+                last_index
+            } else {
+                timed.start
+            };
+
+            if let Some(index) = context.resolve_index(index, true)
                 && matches!(timed.value, Barline::Double)
             {
                 self.pending_barlines.push((index.pulse, index.unit));

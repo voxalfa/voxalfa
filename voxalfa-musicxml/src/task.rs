@@ -185,7 +185,7 @@ impl<'a> MeasureTask<'a> {
 
         for event in &events {
             if let EventKind::Barline(barline) = event.kind {
-                self.handle_barline_event(barline, bounds.start);
+                self.handle_barline_event(barline, bounds);
             }
         }
 
@@ -314,7 +314,7 @@ impl<'a> MeasureTask<'a> {
         }
     }
 
-    fn handle_barline_event(&mut self, barline: CoreBarline, measure_start: bool) {
+    fn handle_barline_event(&mut self, barline: CoreBarline, bounds: MeasureBounds) {
         if barline != CoreBarline::Double {
             return;
         }
@@ -325,13 +325,10 @@ impl<'a> MeasureTask<'a> {
             ending: None,
         });
 
-        if !measure_start && self.has_notes() {
-            self.items.push(item);
+        self.items.push(item);
+
+        if !bounds.end {
             self.split_measure();
-        } else if let Some(measure) = self.result.last_mut() {
-            measure.items.push(item);
-        } else {
-            self.items.push(item);
         }
     }
 
