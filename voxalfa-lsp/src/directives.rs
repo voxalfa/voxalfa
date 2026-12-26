@@ -376,6 +376,12 @@ pub const SYSTEM_PARAMS: &[ParamSpec] = &[
         doc: "Brace thickness.",
     },
     ParamSpec {
+        name: "voice-label",
+        type_str: "\"never\" | \"once\" | \"always\"",
+        snippet: "voice-label=${1:\"once\"}",
+        doc: "Controls when voice labels are displayed.",
+    },
+    ParamSpec {
         name: "pickup",
         type_str: "\"strech\" | \"offset\"",
         snippet: "pickup={${1:\"offset\"}}",
