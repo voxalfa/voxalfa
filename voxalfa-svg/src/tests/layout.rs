@@ -200,13 +200,13 @@ fn test_subsection_span() {
     let soprano = layout
         .rows
         .iter()
-        .find(|row| matches!(row.kind, SystemRowKind::Voice(voice) if voice.role == Voice::S))
+        .find(|row| matches!(&row.kind, SystemRowKind::Voice(voice) if voice.role == Voice::S))
         .unwrap();
 
     let alto = layout
         .rows
         .iter()
-        .find(|row| matches!(row.kind, SystemRowKind::Voice(voice) if voice.role == Voice::A))
+        .find(|row| matches!(&row.kind, SystemRowKind::Voice(voice) if voice.role == Voice::A))
         .unwrap();
 
     assert!(hairpin.center_y > soprano.y);
@@ -498,17 +498,20 @@ fn test_silent_voice_lyrics_merge() {
     );
 
     let rows = &layouts[0].rows;
+
     let tenor = rows
         .iter()
-        .position(|row| matches!(row.kind, SystemRowKind::Voice(voice) if voice.role == Voice::T))
+        .position(|row| matches!(&row.kind, SystemRowKind::Voice(voice) if voice.role == Voice::T))
         .unwrap();
+
     let bass = rows
         .iter()
-        .position(|row| matches!(row.kind, SystemRowKind::Voice(voice) if voice.role == Voice::B))
+        .position(|row| matches!(&row.kind, SystemRowKind::Voice(voice) if voice.role == Voice::B))
         .unwrap();
+
     let lyric = rows
         .iter()
-        .position(|row| matches!(row.kind, SystemRowKind::Lyric { .. }))
+        .position(|row| matches!(&row.kind, SystemRowKind::Lyric { .. }))
         .unwrap();
 
     assert!(tenor < lyric && lyric < bass);

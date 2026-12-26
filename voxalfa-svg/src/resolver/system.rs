@@ -1,31 +1,44 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-use voxalfa_core::ast::directives::Pickup;
+use voxalfa_core::ast::directives::{Pickup, VoiceLabelDisplay};
 
 use crate::{
     model::{
         FlatSpan, FlatVolta, LyricBlock, LyricToken, Measure, PulseStack, System, SystemLyricGroup,
-        SystemMarker, SystemNoteGroup, SystemParams, SystemPulse, SystemSpan, SystemVoiceLyrics,
-        SystemVolta, VoiceInstance,
+        SystemMarker, SystemNoteGroup, SystemPulse, SystemSpan, SystemVoiceLyrics, SystemVolta,
+        VoiceInstance,
     },
-    resolver::{PulseId, pulse::PulseResolverOutput},
+    resolver::{PulseId, label::format_voice_names, pulse::PulseResolverOutput},
 };
 
+pub struct SystemInput<'a, 'b> {
+    pub pulse_output: PulseResolverOutput<'a>,
+    pub width_map: BTreeMap<usize, f32>,
+    pub voice_labels: &'b BTreeMap<usize, String>,
+    pub label_display: VoiceLabelDisplay,
+}
+
+#[derive(Debug, Default)]
+struct SystemDraft {
+    first: bool,
+    measures: Vec<Measure>,
+    pickup_offset: usize,
+}
+
 pub fn build_systems<'a>(
-    pulse_output: PulseResolverOutput<'a>,
-    width_map: BTreeMap<usize, f32>,
+    input: SystemInput<'a, '_>,
     max_width: f32,
     pickup: Pickup,
 ) -> Vec<System<'a>> {
-    let breaks = resolve_group_breaks(&pulse_output.pulses);
-    let measures = build_measures(&pulse_output, &width_map);
+    let breaks = resolve_group_breaks(&input.pulse_output.pulses);
+    let measures = build_measures(&input);
     let measures = split_measures(measures, &breaks);
     let stretch = matches!(pickup, Pickup::Stretch);
 
     let mut systems = Vec::new();
     let mut width = 0.0;
 
-    let mut params = SystemParams {
+    let mut draft = SystemDraft {
         first: true,
         ..Default::default()
     };
@@ -35,7 +48,7 @@ pub fn build_systems<'a>(
         let measure_width = (measure.end - measure.start) as f32 * pulse_width;
         let pickup_width = measure.pickup_offset as f32 * pulse_width;
 
-        let overflow_limit = if stretch && !params.first {
+        let overflow_limit = if stretch && !draft.first {
             max_width - pickup_width
         } else {
             max_width
@@ -44,33 +57,34 @@ pub fn build_systems<'a>(
         let overflow = breaks.contains(&measure.start) || width + measure_width > overflow_limit;
 
         if overflow {
-            if !params.measures.is_empty() {
-                let params = std::mem::take(&mut params);
-                let system = make_system(params, &pulse_output, &width_map, stretch);
+            if !draft.measures.is_empty() {
+                let draft = std::mem::take(&mut draft);
+                let system = make_system(draft, &input, stretch);
 
                 systems.push(system);
             }
 
-            params.first = false;
+            draft.first = false;
             width = 0.0;
         }
 
-        if !params.first {
-            params.pickup_offset = measure.pickup_offset;
+        if !draft.first {
+            draft.pickup_offset = measure.pickup_offset;
         }
 
         width += measure_width;
-        params.measures.push(measure);
+        draft.measures.push(measure);
     }
 
-    if !params.measures.is_empty() {
-        let system = make_system(params, &pulse_output, &width_map, stretch);
+    if !draft.measures.is_empty() {
+        let system = make_system(draft, &input, stretch);
 
         systems.push(system);
     }
 
     scale_systems(&mut systems, stretch);
     fix_barlines(&mut systems);
+    filter_labels(&mut systems, input.label_display);
 
     systems
 }
@@ -104,21 +118,18 @@ fn resolve_group_breaks(pulses: &[PulseStack]) -> BTreeSet<usize> {
     breaks
 }
 
-fn build_measures(
-    pulse_output: &PulseResolverOutput<'_>,
-    width_map: &BTreeMap<usize, f32>,
-) -> Vec<Measure> {
+fn build_measures(input: &SystemInput<'_, '_>) -> Vec<Measure> {
     let mut measures = Vec::new();
     let mut start = 0;
 
-    for chunk in pulse_output.pulses.chunk_by(|a, b| a.time == b.time) {
+    for chunk in input.pulse_output.pulses.chunk_by(|a, b| a.time == b.time) {
         let Some(first) = chunk.first() else { continue };
 
         let pulse_count: usize = first.time.top.into();
         let pickup_offset = chunk.len() % pulse_count;
         let measure_count = (chunk.len() - pickup_offset) / pulse_count;
         let base_offset = start + pickup_offset;
-        let pulse_width = width_map[&pulse_count];
+        let pulse_width = input.width_map[&pulse_count];
 
         if pickup_offset > 0 {
             measures.push(Measure {
@@ -243,16 +254,11 @@ fn fix_barlines(systems: &mut [System]) {
     }
 }
 
-fn make_system<'a>(
-    params: SystemParams,
-    pulse_output: &PulseResolverOutput<'a>,
-    width_map: &BTreeMap<usize, f32>,
-    stretched: bool,
-) -> System<'a> {
-    let time = params.measures[0].time;
-    let layout = SystemLayout::new(pulse_output, params.measures);
+fn make_system<'a>(draft: SystemDraft, input: &SystemInput<'a, '_>, stretched: bool) -> System<'a> {
+    let time = draft.measures[0].time;
+    let layout = SystemLayout::new(&input.pulse_output, draft.measures);
     let (voices, lyric_groups) = layout.lyrics();
-    let pulses = layout.system_pulses(width_map);
+    let pulses = layout.system_pulses(&input.width_map);
 
     let mut pulse_offsets = Vec::with_capacity(pulses.len());
     let mut x = 0.0;
@@ -262,18 +268,57 @@ fn make_system<'a>(
         x += pulse.pulse_width;
     }
 
+    let voice_labels = voices
+        .iter()
+        .map(|voice| {
+            (
+                voice.id,
+                format_voice_names(input.voice_labels, &voice.voice_ids),
+            )
+        })
+        .collect();
+
     System {
-        first: params.first,
+        first: draft.first,
         markers: layout.markers(),
-        spans: layout.spans(&pulse_output.spans),
+        spans: layout.spans(&input.pulse_output.spans),
         voltas: layout.voltas(),
-        pickup_offset: params.pickup_offset,
+        pickup_offset: draft.pickup_offset,
         stretched,
         pulses,
         pulse_offsets,
         lyric_groups,
         voices,
+        voice_labels,
         time,
+    }
+}
+
+fn filter_labels(systems: &mut [System], mode: VoiceLabelDisplay) {
+    match mode {
+        VoiceLabelDisplay::Never => {
+            for system in systems {
+                system.voice_labels.clear();
+            }
+        }
+        VoiceLabelDisplay::Once => {
+            let mut previous: Option<Vec<Vec<usize>>> = None;
+
+            for system in systems {
+                let signature = system
+                    .voices
+                    .iter()
+                    .map(|voice| voice.voice_ids.clone())
+                    .collect::<Vec<_>>();
+
+                if previous.as_ref() == Some(&signature) {
+                    system.voice_labels.clear();
+                }
+
+                previous = Some(signature);
+            }
+        }
+        VoiceLabelDisplay::Always => {}
     }
 }
 
@@ -314,7 +359,7 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
 
                 SystemSpan {
                     kind: span.kind,
-                    voice: span.voice,
+                    voice: span.voice.clone(),
                     start: span.start_pulse.saturating_sub(self.start),
                     start_unit: span.start_unit,
                     end: if ends_after {
@@ -368,7 +413,7 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
                         unit: marker.unit,
                         kind: marker.kind.clone(),
                         glyph: marker.glyph.clone(),
-                        voice: marker.voice,
+                        voice: marker.voice.clone(),
                     })
             })
             .collect()
@@ -467,8 +512,8 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
 
         voices
             .iter()
-            .copied()
             .filter(|voice| active.contains(&voice.id))
+            .cloned()
             .collect()
     }
 
@@ -479,7 +524,7 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
             .pulses()
             .flat_map(|pulse_id| &self.pulses[pulse_id].groups)
             .flat_map(|group| &group.rows)
-            .map(|unit| unit.voice)
+            .map(|unit| unit.voice.clone())
             .filter(|voice| seen.insert(voice.id))
             .collect::<Vec<_>>();
 

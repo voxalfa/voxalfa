@@ -13,10 +13,14 @@ use crate::{
     locale::Locale,
     model::*,
     options::RenderOptions,
-    resolver::{label::key_label, pulse::PulseResolver, system::build_systems},
+    resolver::{
+        label::{build_voice_map, key_label},
+        pulse::PulseResolver,
+        system::{SystemInput, build_systems},
+    },
 };
 
-pub use crate::resolver::notes::NoteMetrics;
+pub use crate::resolver::{label::label_padding, notes::NoteMetrics};
 
 type PulseId = usize;
 
@@ -50,7 +54,14 @@ pub fn resolve<'a>(
     let mut width_map = note_metrics.build_pulse_map(&pulse_output.pulses, fonts, pulse_padding);
     lyrics::fit_pulse_widths(&mut width_map, &pulse_output, pulse_padding);
 
-    let systems = build_systems(pulse_output, width_map, content_width, system.pickup);
+    let input = SystemInput {
+        pulse_output,
+        width_map,
+        voice_labels: &header.voice_labels,
+        label_display: system.voice_label,
+    };
+
+    let systems = build_systems(input, content_width, system.pickup);
 
     Ok(ResolvedScore {
         header,
@@ -88,6 +99,8 @@ fn build_header(data: &FinalOutput) -> HeaderView {
         .get_params(|p| &p.tempo)
         .map(|bpm| bpm.to_string());
 
+    let voice_labels = build_voice_map(data);
+
     HeaderView {
         title,
         authors,
@@ -100,5 +113,6 @@ fn build_header(data: &FinalOutput) -> HeaderView {
         tempo,
         meter,
         rows: data.header.directives.rows.clone(),
+        voice_labels,
     }
 }

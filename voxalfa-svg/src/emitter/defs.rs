@@ -61,6 +61,7 @@ fn emit_font_rules(svg: &mut String, fonts: &Fonts, options: &RenderOptions) -> 
 
     let rules = [
         (".note-text", &text.note, serif, &styles.note),
+        (".voice-label", &label.voice, serif, &styles.voice_label),
         (".divider-text", &text.divider, serif, &styles.divider),
         (".octave-text", &text.octave, serif, &styles.octave),
         (".superscript-text", &label.script, serif, &styles.script),

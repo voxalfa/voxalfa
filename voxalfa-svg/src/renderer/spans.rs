@@ -28,7 +28,7 @@ impl SpanPlan {
         let mut local_counts = HashMap::new();
 
         for span in &ctx.system.spans {
-            let Some(voice) = span.voice else {
+            let Some(voice) = span.voice.as_ref() else {
                 continue;
             };
 
@@ -78,7 +78,7 @@ impl SpanPlan {
                 &ctx.fonts.label.dynamic
             };
 
-            let center_y = if let Some(voice) = span.voice {
+            let center_y = if let Some(voice) = span.voice.as_ref() {
                 let Some(row) = voice_row(rows, voice.id) else {
                     continue;
                 };
@@ -190,12 +190,12 @@ fn resolve_bounds(
     let fallback_end_x = geometry.note_x(span.end, span.end_unit) - style.right();
 
     let start_x = geometry
-        .note_bounds(span.start, span.start_unit, span.voice)
+        .note_bounds(span.start, span.start_unit, span.voice.as_ref())
         .map(|(start, _)| start + style.left())
         .unwrap_or(fallback_start_x);
 
     let end_x = geometry
-        .note_bounds(span.end, span.end_unit, span.voice)
+        .note_bounds(span.end, span.end_unit, span.voice.as_ref())
         .map(|(_, end)| end - style.right())
         .unwrap_or(fallback_end_x);
 

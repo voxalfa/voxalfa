@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use voxalfa_core::ast::directives::{
     BlockStyle, BoxStyle, EdgeValues, ElementStyle, HeaderDirective, Pickup, SystemLayoutStyle,
+    VoiceLabelDisplay,
 };
 
 use crate::renderer::constants::*;
@@ -26,6 +27,7 @@ pub struct SystemLayout {
     pub pulse_padding: f32,
     pub barline_stroke: f32,
     pub brace_stroke: f32,
+    pub voice_label: VoiceLabelDisplay,
     pub pickup: Pickup,
     pub layout: SystemLayoutStyle,
 }
@@ -71,6 +73,7 @@ fn default_system_layout() -> SystemLayout {
         marker_gap: DEFAULT_MARKER_GAP,
         barline_stroke: DEFAULT_BARLINE_STROKE,
         brace_stroke: DEFAULT_BRACE_STROKE,
+        voice_label: VoiceLabelDisplay::Never,
         pickup: Pickup::Stretch,
         layout: SystemLayoutStyle::Simplified,
     }
@@ -90,6 +93,8 @@ fn default_element_styles() -> ElementStyles {
     styles.lyrics.box_style.margin.bottom = LYRIC_ROW_MARGIN;
 
     styles.note.font_size = Some(DEFAULT_NOTE_FONT_SIZE);
+    styles.voice_label.box_style.margin.right = DEFAULT_VOICE_LABEL_MARGIN;
+    styles.voice_label.font_size = Some(DEFAULT_VOICE_LABEL_FONT_SIZE);
     styles.divider.font_size = Some(DEFAULT_NOTE_FONT_SIZE);
     styles.octave.font_size = Some(DEFAULT_OCTAVE_FONT_SIZE);
     styles.script.font_size = Some(DEFAULT_SUPERSCRIPT_FONT_SIZE);
@@ -183,6 +188,10 @@ impl RenderOptions {
                 self.system_layout.brace_stroke = brace_stroke;
             }
 
+            if let Some(voice_label) = value.voice_label {
+                self.system_layout.voice_label = voice_label;
+            }
+
             if let Some(pickup) = value.pickup {
                 self.system_layout.pickup = pickup;
             }
@@ -240,6 +249,7 @@ define_element_styles! {
     "time-text" => time,
     "meter-text" => meter,
     "note-text" => note,
+    "voice-label" => voice_label,
     "octave-text" => octave,
     "superscript-text" => script,
     "bridge-text" => note2,

@@ -27,7 +27,7 @@ use crate::{
         rows::RowLayout,
         systems::{SystemLayout, layout_system},
     },
-    resolver::resolve,
+    resolver::{label_padding, resolve},
 };
 
 use defs::emit_defs;
@@ -47,14 +47,13 @@ pub fn render_pages(
     options.apply_directives(&data.header.directives);
 
     let options = &options;
-    let fonts = Fonts::with_faces(options, faces)?;
-    let brace_padding = brace_padding(&fonts);
     let system_style = &options.system_layout.block;
-    let content_width = options.printable_width()
-        - system_style.left()
-        - system_style.right()
-        - brace_padding.0
-        - brace_padding.1;
+    let fonts = Fonts::with_faces(options, faces)?;
+    let (left_brace_padding, right_brace_padding) = brace_padding(&fonts);
+    let left_padding = left_brace_padding + label_padding(data, &fonts, options);
+    let reserved_space = system_style.x_space() + left_padding + right_brace_padding;
+    let content_width = options.printable_width() - reserved_space;
+
     let score = resolve(data, &fonts, options, content_width)?;
     let header = layout_header(&score.header, &fonts, options);
 
@@ -131,8 +130,8 @@ pub fn render_pages(
                 layout: &system_layouts[placed.index],
                 y: placed.y,
                 body_offset: current_offset,
-                brace_padding_left: brace_padding.0,
                 is_last_system: placed.index + 1 == score.systems.len(),
+                left_padding,
             };
 
             emit_system(&mut svg, &fonts, &score, placement, options)?;

@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use voxalfa_core::{
     ast::{
         directives::{BoxAssignment, ElementStyle, LabelAlign, Row},
@@ -11,11 +13,12 @@ use voxalfa_core::{
 
 use crate::resolver::NoteMetrics;
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct VoiceInstance {
     pub id: VoiceId,
     pub role: Voice,
     pub grouped: bool,
+    pub voice_ids: Vec<VoiceId>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -31,6 +34,7 @@ pub struct HeaderView {
     pub tempo: Option<String>,
     pub meter: Option<String>,
     pub rows: Vec<Row>,
+    pub voice_labels: BTreeMap<VoiceId, String>,
 }
 
 pub struct PulseStack<'a> {
@@ -93,7 +97,7 @@ pub enum MarkerGlyph {
     Segno(u8),
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct PulseNoteUnit<'a> {
     pub voice: VoiceInstance,
     pub pulse: &'a PulseIr,
@@ -130,13 +134,6 @@ pub struct Measure {
     pub time: TimeSignature,
 }
 
-#[derive(Debug, Default)]
-pub struct SystemParams {
-    pub first: bool,
-    pub measures: Vec<Measure>,
-    pub pickup_offset: usize,
-}
-
 pub struct System<'a> {
     pub first: bool,
     pub pulses: Vec<SystemPulse<'a>>,
@@ -149,6 +146,7 @@ pub struct System<'a> {
     pub voltas: Vec<SystemVolta>,
     pub pickup_offset: usize,
     pub stretched: bool,
+    pub voice_labels: BTreeMap<VoiceId, String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -174,7 +172,7 @@ impl SpanKind {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct FlatSpan {
     pub kind: SpanKind,
     pub voice: Option<VoiceInstance>,
@@ -184,7 +182,7 @@ pub struct FlatSpan {
     pub end_unit: f32,
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct SystemSpan {
     pub kind: SpanKind,
     pub voice: Option<VoiceInstance>,

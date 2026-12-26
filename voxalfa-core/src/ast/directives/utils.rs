@@ -42,6 +42,12 @@ pub trait BoxAssignment {
     }
 }
 
+pub trait Choice: Copy {
+    const ERROR: &'static str;
+
+    fn parse_choice(value: &str) -> Option<Self>;
+}
+
 pub struct AssignmentContext<'a, 'b, 'c> {
     parser: &'a mut Parser<'b>,
     assignment: &'a Assignment<'c>,
@@ -128,6 +134,24 @@ impl<'a, 'b, 'c> AssignmentContext<'a, 'b, 'c> {
             self.record(fields, &symbol);
             *target = Some(symbol.value);
         }
+    }
+
+    pub fn assign_choice<T: Choice>(
+        &mut self,
+        fields: &mut BTreeMap<String, SymbolId>,
+        target: &mut Option<T>,
+    ) {
+        let Some(value) = self.parse::<String>() else {
+            return;
+        };
+
+        let Some(parsed) = T::parse_choice(value.value.as_str()) else {
+            self.invalid_value(T::ERROR);
+            return;
+        };
+
+        self.record(fields, &value);
+        *target = Some(parsed);
     }
 
     pub fn invalid_key(&mut self) {

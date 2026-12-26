@@ -395,6 +395,7 @@ pub struct TextFonts {
 }
 
 pub struct LabelFonts {
+    pub voice: FontMetrics,
     pub key: FontMetrics,
     pub jump: FontMetrics,
     pub mark: FontMetrics,
@@ -466,6 +467,7 @@ impl LabelFonts {
         let styles = &options.elements;
 
         Ok(Self {
+            voice: builder.metric(FaceRole::TEXT, &styles.voice_label)?,
             key: builder.metric(FaceRole::TEXT_B, &styles.key_label)?,
             jump: builder.metric(FaceRole::TEXT_B, &styles.jump)?,
             mark: builder.metric(FaceRole::SERIF_I, &styles.mark)?,

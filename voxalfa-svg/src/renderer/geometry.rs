@@ -67,7 +67,7 @@ pub fn column_unit(clock: u8, factor: u8) -> f32 {
     clock as f32 / factor as f32
 }
 
-fn find_voice<'a>(pulse: &SystemPulse<'a>, voice: VoiceInstance) -> Option<&'a PulseIr> {
+fn find_voice<'a>(pulse: &SystemPulse<'a>, voice: &VoiceInstance) -> Option<&'a PulseIr> {
     pulse.groups.iter().find_map(|group| {
         group
             .rows
@@ -119,7 +119,7 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
         &self,
         pulse_id: usize,
         unit: f32,
-        voice: Option<VoiceInstance>,
+        voice: Option<&VoiceInstance>,
     ) -> Option<f32> {
         self.note_bounds(pulse_id, unit, voice)
             .map(|(start, end)| (start + end) / 2.0)
@@ -129,7 +129,7 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
         &self,
         pulse_id: usize,
         unit: f32,
-        voice: Option<VoiceInstance>,
+        voice: Option<&VoiceInstance>,
     ) -> Option<(f32, f32)> {
         let pulse = self.system.pulses.get(pulse_id)?;
         let usable_width = self.usable_widths[pulse_id];
@@ -137,7 +137,7 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
 
         let voices = match voice {
             Some(voice) => vec![voice],
-            None => self.system.voices.clone(),
+            None => self.system.voices.iter().collect(),
         };
 
         for voice in voices {
@@ -212,7 +212,7 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
                         continue;
                     }
 
-                    let bridge = bridge_tone(&pulse.bridge_tones, unit.voice, step);
+                    let bridge = bridge_tone(&pulse.bridge_tones, &unit.voice, step);
                     let extent =
                         note_metrics.extent_with(note_metrics.lead, &column.note, bridge, fonts);
                     let available = pulse.pulse_width - extent - note.x_space() - NOTE_EXTRA;

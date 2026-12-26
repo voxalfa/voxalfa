@@ -235,6 +235,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                         id: first.voice_id,
                         role: first.role,
                         grouped: line.unison,
+                        voice_ids: line.voices.iter().map(|voice| voice.voice_id).collect(),
                     });
                 }
             }
@@ -584,7 +585,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
 
     fn add_dynamic_markers(&mut self, context: &SectionContext) {
         for (sub_id, sub) in context.section.items.iter().enumerate() {
-            let voice = context.voices[sub_id].first().copied();
+            let voice = context.voices[sub_id].first().cloned();
 
             self.add_dynamic_markers_impl(context, sub_id, sub, voice);
         }
@@ -628,7 +629,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
 
                 self.spans.push(FlatSpan {
                     kind,
-                    voice,
+                    voice: voice.clone(),
                     start_pulse: offset + start.pulse,
                     start_unit: start.unit,
                     end_pulse: offset + end.pulse,
@@ -639,7 +640,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                     kind: MarkerKind::Dynamic,
                     glyph: MarkerGlyph::Text(dynamic.to_string()),
                     unit: resolved.unit,
-                    voice,
+                    voice: voice.clone(),
                 };
 
                 self.pending_markers.push((offset + resolved.pulse, marker));
@@ -812,7 +813,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
                 .zip(&context.voices[sub_id])
                 .filter_map(|(line, voice)| {
                     line.pulses.get(pulse_id).map(|pulse| PulseNoteUnit {
-                        voice: *voice,
+                        voice: voice.clone(),
                         pulse,
                     })
                 })

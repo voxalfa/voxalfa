@@ -1546,6 +1546,43 @@ fn test_section_voice_subset() {
 }
 
 #[test]
+fn test_voice_labels() {
+    let output = analyze(
+        r#"
+;; @system voice-label="always"
+
+[$] key={C} | time={4,4} | tempo={100} | voices={S,A,T,B}
+
+---
+
+[$] unison={1,2}
+[+] |d :r !m :f ||
+[T] |d :r !m :f ||
+[B] |s :l !t :d ||
+"#,
+    );
+
+    let svg = render(&output).unwrap();
+    let labels = svg
+        .lines()
+        .filter(|line| line.contains(r#"class="voice-label""#))
+        .collect::<Vec<_>>();
+
+    assert_eq!(labels.len(), 3);
+    assert!(labels.iter().any(|line| line.contains(">S, A</text>")));
+    assert!(labels.iter().any(|line| line.contains(">T</text>")));
+    assert!(labels.iter().any(|line| line.contains(">B</text>")));
+    assert!(
+        labels
+            .iter()
+            .all(|line| line.contains(r#"text-anchor="end""#))
+    );
+    assert!(svg.contains(
+        ".voice-label {\n      font-family: 'Libre Caslon Text', serif;\n      font-size: 11.00px;\n      font-weight: 400;"
+    ));
+}
+
+#[test]
 fn test_unison_grouping() {
     let output = analyze(
         r#"

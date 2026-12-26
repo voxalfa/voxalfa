@@ -25,6 +25,7 @@ pub fn layout_markers(ctx: &LayoutContext) -> MarkerLayout {
             marker.kind == MarkerKind::Dynamic
                 && marker
                     .voice
+                    .as_ref()
                     .is_some_and(|voice| Some(voice.id) != global_voice)
         });
 
@@ -198,7 +199,7 @@ fn place_marker(
         anchor,
         pulse: marker.pulse,
         unit: marker.unit,
-        voice: marker.voice,
+        voice: marker.voice.clone(),
     }
 }
 
@@ -340,7 +341,8 @@ impl MarkerLayout {
 
     pub fn find_dynamics(&self, voice_id: usize) -> Option<&PlacedMarker> {
         self.markers.iter().find(|marker| {
-            marker.kind == MarkerKind::Dynamic && marker.voice.map(|item| item.id) == Some(voice_id)
+            marker.kind == MarkerKind::Dynamic
+                && marker.voice.as_ref().map(|item| item.id) == Some(voice_id)
         })
     }
 
@@ -348,7 +350,8 @@ impl MarkerLayout {
         let pulse = if at_end { span.end } else { span.start };
 
         self.markers.iter().find(|marker| {
-            marker.voice.map(|voice| voice.id) == span.voice.map(|voice| voice.id)
+            marker.voice.as_ref().map(|voice| voice.id)
+                == span.voice.as_ref().map(|voice| voice.id)
                 && marker.pulse == pulse
         })
     }

@@ -1,4 +1,15 @@
-use voxalfa_core::data_types::{Jump, Key, KeyAccidental};
+use std::collections::BTreeMap;
+
+use voxalfa_core::{
+    ast::{
+        directives::{BoxAssignment, VoiceLabelDisplay},
+        symbols::VoiceId,
+    },
+    data_types::{Jump, Key, KeyAccidental},
+    output::FinalOutput,
+};
+
+use crate::{fonts::Fonts, options::RenderOptions};
 
 pub fn key_label(key: Key) -> String {
     let mut text = key.to_string();
@@ -33,4 +44,57 @@ pub fn jump_label(jump: Jump, repeat: Option<usize>) -> String {
         Some(count) => format!("{label} x {count}"),
         None => label,
     }
+}
+
+pub fn build_voice_map(data: &FinalOutput) -> BTreeMap<VoiceId, String> {
+    data.header
+        .get_params(|p| &p.voices)
+        .map(|voices| {
+            voices
+                .iter()
+                .enumerate()
+                .map(|(id, voice)| (id, voice.value.to_string()))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+pub fn format_voice_names(labels: &BTreeMap<VoiceId, String>, voice_ids: &[VoiceId]) -> String {
+    voice_ids
+        .iter()
+        .filter_map(|id| labels.get(id))
+        .cloned()
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+pub fn label_padding(data: &FinalOutput, fonts: &Fonts, options: &RenderOptions) -> f32 {
+    if options.system_layout.voice_label == VoiceLabelDisplay::Never {
+        return 0.0;
+    }
+
+    let mut max_width: f32 = 0.0;
+    let labels = build_voice_map(data);
+
+    let lines = data
+        .body
+        .sections
+        .iter()
+        .flat_map(|section| &section.items)
+        .flat_map(|sub_section| &sub_section.solfa);
+
+    for line in lines {
+        let ids = line
+            .voices
+            .iter()
+            .map(|voice| voice.voice_id)
+            .collect::<Vec<_>>();
+
+        let text = format_voice_names(&labels, &ids);
+        let width = fonts.label.voice.width(&text);
+
+        max_width = max_width.max(width);
+    }
+
+    max_width + options.elements.voice_label.x_space()
 }

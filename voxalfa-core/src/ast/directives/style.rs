@@ -21,6 +21,7 @@ pub const STYLE_ELEMENTS: &[&str] = &[
     "time-text",
     "meter-text",
     "note-text",
+    "voice-label",
     "octave-text",
     "superscript-text",
     "bridge-text",

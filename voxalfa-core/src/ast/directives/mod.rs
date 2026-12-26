@@ -7,7 +7,7 @@ mod utils;
 
 pub use header::{
     FileDirective, HeaderDirective, KeyStyle, MidiDirective, PageStyle, Pickup, SystemLayoutStyle,
-    SystemStyle, TempoStyle, VersesDirective,
+    SystemStyle, TempoStyle, VersesDirective, VoiceLabelDisplay,
 };
 pub use row::{Row, RowCell, parse_row};
 pub use section::{

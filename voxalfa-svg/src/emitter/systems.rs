@@ -54,7 +54,7 @@ pub fn emit_system(
 
     let origin_x = options.page_margin.left
         + block.left()
-        + placement.brace_padding_left
+        + placement.left_padding
         + placement.body_offset
         + system_offset;
 
@@ -68,7 +68,7 @@ pub struct SystemPlacement<'a> {
     pub system: &'a System<'a>,
     pub layout: &'a SystemLayout,
     pub body_offset: f32,
-    pub brace_padding_left: f32,
+    pub left_padding: f32,
     pub y: f32,
     pub is_last_system: bool,
 }
@@ -300,7 +300,7 @@ impl<'a> SystemEmitter<'a> {
                 SystemRowKind::Voice(voice) => {
                     let voice_baseline = style.note.centered_baseline(y + row.y, row.height);
 
-                    self.emit_voice_row(*voice, voice_baseline)?;
+                    self.emit_voice_row(voice, voice_baseline)?;
                 }
                 SystemRowKind::Lyric { segments } => {
                     let lyric_baseline = style.lyric.centered_baseline(y + row.y, row.height);
@@ -460,7 +460,26 @@ impl<'a> SystemEmitter<'a> {
         Ok(())
     }
 
-    fn emit_voice_row(&mut self, voice: VoiceInstance, baseline: f32) -> Result<()> {
+    fn emit_voice_row(&mut self, voice: &VoiceInstance, baseline: f32) -> Result<()> {
+        if let Some(label) = self.system.voice_labels.get(&voice.id) {
+            let note_size = self.fonts.text.note.size();
+            let style = &self.options.elements.voice_label;
+            let x = self.origin_x
+                - note_size * (BRACE_GAP + 2.0 * BRACE_HALF_WIDTH)
+                - style.right();
+
+            let node = Text {
+                x,
+                y: baseline + style.top() - style.bottom(),
+                text: label,
+                class: "voice-label",
+                anchor: "end",
+                ..Text::default()
+            };
+
+            emit_text(self.svg, &node)?;
+        }
+
         let mut underline_start: Option<f32> = None;
         let mut last_note_end = self.origin_x;
 
@@ -775,7 +794,7 @@ impl<'a> SystemEmitter<'a> {
     }
 }
 
-fn find_voice<'a>(pulse: &SystemPulse<'a>, voice: VoiceInstance) -> Option<&'a PulseIr> {
+fn find_voice<'a>(pulse: &SystemPulse<'a>, voice: &VoiceInstance) -> Option<&'a PulseIr> {
     pulse.groups.iter().find_map(|group| {
         group
             .rows

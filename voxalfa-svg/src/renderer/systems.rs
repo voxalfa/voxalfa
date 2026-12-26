@@ -119,7 +119,7 @@ fn layout_rows(
     let mut kinds = Vec::new();
 
     for (voice_index, voice) in ctx.system.voices.iter().enumerate() {
-        let has_dynamic = marker_layout.has_voice_dynamic(*voice, global_voice);
+        let has_dynamic = marker_layout.has_voice_dynamic(voice, global_voice);
 
         specs.push(RowSpec {
             height: voice_height,
@@ -127,7 +127,7 @@ fn layout_rows(
                 + span_plan.local_height(voice.id),
         });
 
-        kinds.push(SystemRowKind::Voice(*voice));
+        kinds.push(SystemRowKind::Voice(voice.clone()));
 
         for &(group_index, verse_index) in &lyric_rows[voice_index] {
             specs.push(RowSpec {

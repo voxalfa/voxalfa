@@ -15,7 +15,7 @@ use crate::{
 use super::{
     row::{Row, parse_row},
     style::{BlockStyle, BoxStyle, EdgeValues, ElementStyle, parse_block_style, parse_style},
-    utils::{AssignmentContext, invalid_directive, resolve_assignment},
+    utils::{AssignmentContext, Choice, invalid_directive, resolve_assignment},
 };
 
 #[derive(Debug, Default)]
@@ -112,6 +112,7 @@ pub struct SystemStyle {
     pub pulse_padding: Option<f32>,
     pub marker_gap: Option<f32>,
     pub barline_stroke: Option<f32>,
+    pub voice_label: Option<VoiceLabelDisplay>,
     pub brace_stroke: Option<f32>,
     pub pickup: Option<Pickup>,
     pub layout: Option<SystemLayoutStyle>,
@@ -134,6 +135,18 @@ impl SystemLayoutStyle {
     }
 }
 
+impl Choice for SystemLayoutStyle {
+    const ERROR: &'static str = "invalid system layout";
+
+    fn parse_choice(value: &str) -> Option<Self> {
+        match value {
+            "classic" => Some(Self::Classic),
+            "simplified" => Some(Self::Simplified),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub enum Pickup {
     #[default]
@@ -146,6 +159,49 @@ impl Pickup {
         match self {
             Self::Stretch => "stretch",
             Self::Offset => "offset",
+        }
+    }
+}
+
+impl Choice for Pickup {
+    const ERROR: &'static str = "invalid pickup value";
+
+    fn parse_choice(value: &str) -> Option<Self> {
+        match value {
+            "stretch" => Some(Self::Stretch),
+            "offset" => Some(Self::Offset),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub enum VoiceLabelDisplay {
+    #[default]
+    Never,
+    Once,
+    Always,
+}
+
+impl VoiceLabelDisplay {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Never => "never",
+            Self::Once => "once",
+            Self::Always => "always",
+        }
+    }
+}
+
+impl Choice for VoiceLabelDisplay {
+    const ERROR: &'static str = "invalid voice label display";
+
+    fn parse_choice(value: &str) -> Option<Self> {
+        match value {
+            "never" => Some(Self::Never),
+            "once" => Some(Self::Once),
+            "always" => Some(Self::Always),
+            _ => None,
         }
     }
 }
@@ -305,28 +361,9 @@ fn parse_system_style(parser: &mut Parser, data: &AssignmentData) -> Option<Syst
             "marker-gap" => ctx.assign::<f32>(fields, &mut style.marker_gap),
             "barline-stroke" => ctx.assign_number(fields, &mut style.barline_stroke),
             "brace-stroke" => ctx.assign_number(fields, &mut style.brace_stroke),
-            "pickup" if let Some(value) = ctx.parse::<String>() => match value.value.as_str() {
-                "offset" => {
-                    ctx.record(fields, &value);
-                    style.pickup = Some(Pickup::Offset);
-                }
-                "stretch" => {
-                    ctx.record(fields, &value);
-                    style.pickup = Some(Pickup::Stretch);
-                }
-                _ => ctx.invalid_value("invalid pickup value"),
-            },
-            "layout" if let Some(value) = ctx.parse::<String>() => match value.value.as_str() {
-                "classic" => {
-                    ctx.record(fields, &value);
-                    style.layout = Some(SystemLayoutStyle::Classic);
-                }
-                "simplified" => {
-                    ctx.record(fields, &value);
-                    style.layout = Some(SystemLayoutStyle::Simplified);
-                }
-                _ => ctx.invalid_value("invalid system layout"),
-            },
+            "voice-label" => ctx.assign_choice(fields, &mut style.voice_label),
+            "pickup" => ctx.assign_choice(fields, &mut style.pickup),
+            "layout" => ctx.assign_choice(fields, &mut style.layout),
             _ => ctx.apply_box_modifier(block),
         }
     }

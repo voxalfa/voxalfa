@@ -80,7 +80,7 @@ impl NoteMetrics {
                     _ => self.lead,
                 };
 
-                let bridge = bridge_tone(&pulse.bridge_tones, unit.voice, step);
+                let bridge = bridge_tone(&pulse.bridge_tones, &unit.voice, step);
 
                 self.extent_with(lead, &column.note, bridge, fonts) + NOTE_EXTRA
             })
