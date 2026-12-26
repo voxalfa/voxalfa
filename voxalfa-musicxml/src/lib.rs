@@ -40,6 +40,7 @@ impl<'a> Converter<'a> {
         let time = *self.extract_field("time", params.time.as_ref())?;
         let tempo = *self.extract_field("tempo", params.tempo.as_ref())?;
         let voices = self.extract_field("voice", params.voices.as_ref())?;
+        let voice_selection = self.source.header.voice_selection();
 
         let lyrics_builder = LyricsBuilder::default();
         let builder_out = lyrics_builder.build_map::<LyricFormatter>(self.source, 0);
@@ -51,6 +52,10 @@ impl<'a> Converter<'a> {
         };
 
         for (voice_id, voice) in voices.iter().enumerate() {
+            if !voice_selection.includes(voice_id) {
+                continue;
+            }
+
             score.part_list.score_part.push(ScorePart {
                 id: voice_id.to_string(),
                 part_name: voice.value.to_string(),

@@ -55,10 +55,10 @@ impl NoteMetrics {
 
         for pulse in pulses {
             let index = pulse.time.top.into();
+            let entry = map.entry(index).or_insert(min_width);
 
             for group in &pulse.groups {
                 for unit in &group.rows {
-                    let entry = map.entry(index).or_insert(min_width);
                     let width = self.compute_pulse_width(pulse, unit, fonts);
 
                     *entry = entry.max(width + extra_padding);

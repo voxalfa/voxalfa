@@ -21,6 +21,7 @@ pub enum DirectiveKind {
     Key,
     Tempo,
     Verses,
+    Voice,
     Midi,
     Row,
     Label,
@@ -38,6 +39,7 @@ impl DirectiveKind {
             "key" => Some(Self::Key),
             "tempo" => Some(Self::Tempo),
             "verses" => Some(Self::Verses),
+            "voice" => Some(Self::Voice),
             "midi" => Some(Self::Midi),
             "label" => Some(Self::Label),
             _ => None,
@@ -55,6 +57,7 @@ impl DirectiveKind {
             Self::Key => KEY_PARAMS,
             Self::Tempo => TEMPO_PARAMS,
             Self::Verses => VERSES_PARAMS,
+            Self::Voice => VOICE_PARAMS,
             Self::Midi => MIDI_PARAMS,
             Self::Label => LABEL_PARAMS,
         }
@@ -127,6 +130,12 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         detail: "render directive",
         snippet: "verses include={${1:1}}",
         doc: "Filters the verses rendered.",
+    },
+    DirectiveSpec {
+        name: "voice",
+        detail: "render directive",
+        snippet: "voice include={${1:1}}",
+        doc: "Filters the voices rendered.",
     },
     DirectiveSpec {
         name: "midi",
@@ -598,6 +607,13 @@ pub const VERSES_PARAMS: &[ParamSpec] = &[ParamSpec {
     type_str: "false | number | {number...}",
     snippet: "include={${1:1}}",
     doc: "Verse numbers to include in the output, or false for none.",
+}];
+
+pub const VOICE_PARAMS: &[ParamSpec] = &[ParamSpec {
+    name: "include",
+    type_str: "number | {number...}",
+    snippet: "include={${1:1}}",
+    doc: "Voice IDs to include in the output.",
 }];
 
 pub const MIDI_PARAMS: &[ParamSpec] = &[

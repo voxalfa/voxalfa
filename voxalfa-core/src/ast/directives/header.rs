@@ -35,6 +35,7 @@ pub struct HeaderDirective {
     pub tempo: Vec<TempoStyle>,
     pub key: Option<KeyStyle>,
     pub verses: Option<VersesDirective>,
+    pub voice: Option<VoiceDirective>,
     pub midi: Option<MidiDirective>,
     pub rows: Vec<Row>,
     pub extra_rows: Vec<Row>,
@@ -54,6 +55,7 @@ impl FieldAssign for HeaderDirective {
             "tempo" => self.assign_tempo(data, context),
             "key" => self.key = parse_key(context, &data),
             "verses" => self.verses = parse_verses(context, &data),
+            "voice" => self.voice = parse_voice(context, &data),
             "midi" => self.midi = parse_midi(context, &data),
             "header-row" if let Some(row) = parse_row(context, &data, "header-row") => {
                 self.rows.push(row);
@@ -226,6 +228,13 @@ pub struct KeyStyle {
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct VersesDirective {
+    pub sid: ScopeId,
+    pub include: Vec<usize>,
+    pub fields: BTreeMap<String, SymbolId>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct VoiceDirective {
     pub sid: ScopeId,
     pub include: Vec<usize>,
     pub fields: BTreeMap<String, SymbolId>,
@@ -468,6 +477,51 @@ fn parse_verses(parser: &mut Parser, data: &AssignmentData) -> Option<VersesDire
             parser,
             data.value_range,
             "verses",
+            "missing 'include' field",
+        );
+        None
+    }
+}
+
+fn parse_voice(parser: &mut Parser, data: &AssignmentData) -> Option<VoiceDirective> {
+    let node = data.value_node;
+
+    if node.kind_id() != node_types::KV_ASSIGNMENTS {
+        invalid_directive(parser, node.range(), "voice", "expected voice fields");
+        return None;
+    }
+
+    let mut include = None;
+    let mut fields = BTreeMap::new();
+
+    for assignment in node.named_children(&mut node.walk()) {
+        if assignment.kind_id() != node_types::PARAMETER_ASSIGNMENT {
+            continue;
+        }
+
+        let assignment = resolve_assignment(parser, assignment)?;
+        let mut ctx = AssignmentContext::new(parser, &assignment, "voice", data.scope_id);
+
+        match assignment.key.as_str() {
+            "include" if let Some(value) = ctx.parse::<Vec<_>>() => {
+                ctx.record(&mut fields, &value);
+                include = Some(value.value.iter().map(|item| item.value).collect());
+            }
+            _ => ctx.invalid_key(),
+        }
+    }
+
+    if let Some(include) = include {
+        Some(VoiceDirective {
+            sid: data.scope_id,
+            include,
+            fields,
+        })
+    } else {
+        invalid_directive(
+            parser,
+            data.value_range,
+            "voice",
             "missing 'include' field",
         );
         None

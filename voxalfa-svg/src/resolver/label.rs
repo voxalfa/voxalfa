@@ -75,6 +75,7 @@ pub fn label_padding(data: &FinalOutput, fonts: &Fonts, options: &RenderOptions)
 
     let mut max_width: f32 = 0.0;
     let labels = build_voice_map(data);
+    let selection = data.header.voice_selection();
 
     let lines = data
         .body
@@ -84,11 +85,17 @@ pub fn label_padding(data: &FinalOutput, fonts: &Fonts, options: &RenderOptions)
         .flat_map(|sub_section| &sub_section.solfa);
 
     for line in lines {
-        let ids = line
-            .voices
-            .iter()
-            .map(|voice| voice.voice_id)
-            .collect::<Vec<_>>();
+        let mut ids = Vec::new();
+
+        for voice in &line.voices {
+            if selection.includes(voice.voice_id) {
+                ids.push(voice.voice_id);
+            }
+        }
+
+        if ids.is_empty() {
+            continue;
+        }
 
         let text = format_voice_names(&labels, &ids);
         let width = fonts.label.voice.width(&text);

@@ -1583,6 +1583,34 @@ fn test_voice_labels() {
 }
 
 #[test]
+fn test_voice_include() {
+    let output = analyze(
+        r#"
+;; @voice include={1,3}
+;; @system voice-label="always"
+
+[$] key={C} | time={4,4} | tempo={100} | voices={S,A,T}
+
+---
+
+[S] |d :r !m :f ||
+[A] |s :l !t :d ||
+[T] |d :r !m :f ||
+"#,
+    );
+
+    let svg = render(&output).unwrap();
+
+    assert!(svg.contains(r#"data-note="v0:"#));
+    assert!(svg.contains(r#"data-note="v2:"#));
+    assert!(!svg.contains(r#"data-note="v1:"#));
+    assert!(svg.contains(">S</text>"));
+    assert!(svg.contains(">T</text>"));
+    assert!(!svg.contains(">A</text>"));
+    assert_eq!(svg.matches(r#"class="voice-label""#).count(), 2);
+}
+
+#[test]
 fn test_unison_grouping() {
     let output = analyze(
         r#"

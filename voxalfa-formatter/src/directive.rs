@@ -7,6 +7,7 @@ pub const SUB_DIRECTIVES: &[&str] = &[
     "@key",
     "@tempo",
     "@verses",
+    "@voice",
     "@midi",
     "@header-row",
     "@extra-row",

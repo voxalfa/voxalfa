@@ -225,17 +225,31 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
 
     fn get_section_voices(&self, section: &SectionIr) -> Vec<Vec<VoiceInstance>> {
         let mut voices = Vec::with_capacity(section.items.len());
+        let selection = self.data.header.voice_selection();
 
         for sub in &section.items {
             let mut subsection = Vec::with_capacity(sub.solfa.len());
 
             for line in &sub.solfa {
-                if let Some(first) = line.voices.first() {
+                let mut first = None;
+                let mut voice_ids = Vec::new();
+
+                for voice in &line.voices {
+                    if selection.includes(voice.voice_id) {
+                        if first.is_none() {
+                            first = Some((voice.voice_id, voice.role));
+                        }
+
+                        voice_ids.push(voice.voice_id);
+                    }
+                }
+
+                if let Some((id, role)) = first {
                     subsection.push(VoiceInstance {
-                        id: first.voice_id,
-                        role: first.role,
+                        id,
+                        role,
                         grouped: line.unison,
-                        voice_ids: line.voices.iter().map(|voice| voice.voice_id).collect(),
+                        voice_ids,
                     });
                 }
             }
@@ -807,23 +821,29 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
         let mut accent = PulseAccent::Strong;
 
         for (sub_id, sub) in context.section.items.iter().enumerate() {
-            let group = sub
-                .solfa
-                .iter()
-                .zip(&context.voices[sub_id])
-                .filter_map(|(line, voice)| {
-                    line.pulses.get(pulse_id).map(|pulse| PulseNoteUnit {
+            let mut group = Vec::new();
+
+            for voice in &context.voices[sub_id] {
+                let pulse = sub
+                    .solfa
+                    .iter()
+                    .find_map(|s| s.has_voice(voice.id).then_some(&s.pulses[pulse_id]));
+
+                if let Some(pulse) = pulse {
+                    group.push(PulseNoteUnit {
                         voice: voice.clone(),
                         pulse,
-                    })
-                })
-                .collect::<Vec<_>>();
+                    });
+                }
+            }
 
             if let Some(unit) = group.first() {
                 accent = unit.pulse.accent;
             }
 
-            stack.push(PulseNoteGroup { rows: group });
+            if !group.is_empty() {
+                stack.push(PulseNoteGroup { rows: group });
+            }
         }
 
         let pulse = PulseStack {

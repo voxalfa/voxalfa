@@ -271,10 +271,9 @@ fn make_system<'a>(draft: SystemDraft, input: &SystemInput<'a, '_>, stretched: b
     let voice_labels = voices
         .iter()
         .map(|voice| {
-            (
-                voice.id,
-                format_voice_names(input.voice_labels, &voice.voice_ids),
-            )
+            let voice_text = format_voice_names(input.voice_labels, &voice.voice_ids);
+
+            (voice.id, voice_text)
         })
         .collect();
 

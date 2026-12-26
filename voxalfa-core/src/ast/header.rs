@@ -3,7 +3,7 @@ use crate::{
         directives::HeaderDirective,
         params::InitialParams,
         parser::Parser,
-        symbols::{Field, FieldAssign, ScopeId, SymbolRef},
+        symbols::{Field, FieldAssign, ScopeId, SymbolRef, VoiceId},
     },
     data_types::List,
     diagnostics::types::DiagnosticKind,
@@ -51,6 +51,16 @@ impl Header {
             .unwrap_or_default()
     }
 
+    pub fn voice_selection(&self) -> VoiceSelection<'_> {
+        VoiceSelection {
+            include: self
+                .directives
+                .voice
+                .as_ref()
+                .map(|directive| directive.include.as_slice()),
+        }
+    }
+
     pub fn verse_selection(&self) -> VerseSelection<'_> {
         VerseSelection {
             count: self
@@ -63,6 +73,18 @@ impl Header {
                 .as_ref()
                 .map(|directive| directive.include.as_slice()),
         }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct VoiceSelection<'a> {
+    include: Option<&'a [usize]>,
+}
+
+impl VoiceSelection<'_> {
+    pub fn includes(self, voice_id: VoiceId) -> bool {
+        self.include
+            .is_none_or(|include| include.contains(&(voice_id + 1)))
     }
 }
 
