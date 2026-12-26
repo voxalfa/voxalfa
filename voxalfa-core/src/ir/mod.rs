@@ -38,7 +38,7 @@ impl SectionIr {
         self.items.iter().find_map(|s| {
             s.solfa
                 .iter()
-                .any(|s| s.voice == *voice)
+                .any(|line| line.voices.iter().any(|v| v.role == *voice))
                 .then_some(s.lyrics.as_slice())
         })
     }
@@ -172,11 +172,7 @@ impl PulseView {
         slot: usize,
         pulse: &'a PulseIr,
     ) -> impl Iterator<Item = &'a PulseColumn> + 'a {
-        let slot_start = self
-            .durations
-            .iter()
-            .take(slot).copied()
-            .sum::<u8>();
+        let slot_start = self.durations.iter().take(slot).copied().sum::<u8>();
 
         let slot_duration = self.durations.get(slot).copied();
         let slot_end = slot_start + slot_duration.unwrap_or(0);

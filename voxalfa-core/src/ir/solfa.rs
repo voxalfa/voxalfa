@@ -8,20 +8,31 @@ use crate::{
 };
 
 #[derive(Debug)]
+pub struct SolfaVoice {
+    pub voice_id: VoiceId,
+    pub role: Voice,
+}
+
+#[derive(Debug)]
 pub struct SolfaLineIr {
     pub sid: ScopeId,
-    pub voice: Voice,
-    pub voice_id: VoiceId,
+    pub voices: Vec<SolfaVoice>,
+    pub unison: bool,
     pub pulses: Vec<PulseIr>,
 }
+
 impl SolfaLineIr {
-    pub fn new(sid: ScopeId, voice: Voice, voice_id: VoiceId) -> Self {
+    pub fn new(sid: ScopeId, voices: Vec<SolfaVoice>, unison: bool) -> Self {
         Self {
             sid,
-            voice,
-            voice_id,
+            voices,
+            unison,
             pulses: Vec::new(),
         }
+    }
+
+    pub fn has_voice(&self, voice_id: VoiceId) -> bool {
+        self.voices.iter().any(|member| member.voice_id == voice_id)
     }
 
     pub fn fit_underlines(&mut self, underlines: &[UnderlineRange]) {

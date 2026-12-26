@@ -93,7 +93,6 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
 
         let default_key = data.header.get_params(|p| &p.key).copied();
         let key_directive = data.header.directives.key.as_ref();
-
         let bridge_tone = key_directive.and_then(|k| k.bridge_tone).unwrap_or(true);
 
         Self {
@@ -231,10 +230,13 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             let mut subsection = Vec::with_capacity(sub.solfa.len());
 
             for line in &sub.solfa {
-                subsection.push(VoiceInstance {
-                    id: line.voice_id,
-                    role: line.voice,
-                });
+                if let Some(first) = line.voices.first() {
+                    subsection.push(VoiceInstance {
+                        id: first.voice_id,
+                        role: first.role,
+                        grouped: line.unison,
+                    });
+                }
             }
 
             voices.push(subsection);

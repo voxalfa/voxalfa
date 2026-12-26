@@ -2,8 +2,8 @@ use crate::ast::{
     directives::SectionDirective,
     lyrics::LyricLine,
     params::{SectionParams, SubSectionParams},
-    solfa::SolfaLine,
-    symbols::ScopeId,
+    solfa::{LineVoice, SolfaLine},
+    symbols::{ScopeId, VoiceId},
 };
 
 #[derive(Debug, Default)]
@@ -35,6 +35,37 @@ impl Section {
             sid,
             ..Default::default()
         }
+    }
+
+    pub fn resolve_voices(&self, selected: &[VoiceId]) -> Vec<Vec<VoiceId>> {
+        let mut cursor = 0;
+        let mut voices = Vec::new();
+
+        for sub_section in &self.items {
+            let group = sub_section.params.unison.as_ref().map(|group| {
+                group
+                    .value
+                    .iter()
+                    .map(|item| item.value.saturating_sub(1))
+                    .collect::<Vec<_>>()
+            });
+
+            for line in &sub_section.solfa {
+                let ids = match line.voice.value {
+                    LineVoice::Single(_) => {
+                        vec![selected.get(cursor).copied().unwrap_or(cursor)]
+                    }
+                    LineVoice::Group => group
+                        .clone()
+                        .unwrap_or_else(|| selected.get(cursor..).unwrap_or_default().to_vec()),
+                };
+
+                cursor += ids.len();
+                voices.push(ids);
+            }
+        }
+
+        voices
     }
 }
 

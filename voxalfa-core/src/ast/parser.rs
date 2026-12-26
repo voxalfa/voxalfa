@@ -9,7 +9,7 @@ use crate::{
             LyricChunk, LyricChunkKind, LyricColumn, LyricKind, LyricLine, LyricOperator,
             LyricOperatorKind, LyricSpecialChar, LyricString, LyricStringKind, LyricToken,
         },
-        solfa::{Pulse, PulseAccent, PulseToken, PulseTokenKind, SolfaLine},
+        solfa::{LineVoice, Pulse, PulseAccent, PulseToken, PulseTokenKind, SolfaLine},
         symbols::{
             Comment, DelimiterKind, Field, FieldAssign, ROOT_SCOPE_ID, ScopeId, ScopeKind,
             SymbolKind, SymbolRef, SymbolTree,
@@ -256,26 +256,31 @@ impl<'a> Parser<'a> {
         &mut self,
         node: Node<'_>,
         parent_sid: ScopeId,
-    ) -> Option<SymbolRef<Voice>> {
+    ) -> Option<SymbolRef<LineVoice>> {
         let voice_node = node.child_by_field_name("voice")?;
         let voice_str = self.resolve_node_string(voice_node)?;
-        let voice = Voice::try_from(voice_str.clone());
 
-        if let Ok(value) = voice {
-            let voice_id = self.tree.create_voice_id(parent_sid);
+        let (value, voice_id) = match voice_str.as_str() {
+            "+" => (LineVoice::Group, None),
+            _ if let Ok(voice) = Voice::try_from(voice_str.clone()) => (
+                LineVoice::Single(voice),
+                Some(self.tree.create_voice_id(parent_sid)),
+            ),
+            _ => {
+                self.reporter
+                    .error(voice_node.range(), DiagnosticKind::InvalidVoice(voice_str));
+                return None;
+            }
+        };
 
-            let sid =
-                self.tree
-                    .add_symbol(SymbolKind::Voice(voice_id), voice_node.range(), parent_sid);
+        let kind = voice_id.map(SymbolKind::Voice).unwrap_or(SymbolKind::Token);
+        let sid = self.tree.add_symbol(kind, voice_node.range(), parent_sid);
 
+        if let Some(voice_id) = voice_id {
             self.tree.store_voice_ref(voice_id, sid);
-
-            Some(SymbolRef { sid, value })
-        } else {
-            self.reporter
-                .error(voice_node.range(), DiagnosticKind::InvalidVoice(voice_str));
-            None
         }
+
+        Some(SymbolRef { sid, value })
     }
 
     fn resolve_pulse(&mut self, node: Node<'_>, scope_id: ScopeId) -> Option<Pulse> {

@@ -3,10 +3,16 @@ use crate::{
     data_types::{Key, Voice},
 };
 
+#[derive(Debug, Clone, Copy)]
+pub enum LineVoice {
+    Single(Voice),
+    Group,
+}
+
 #[derive(Debug)]
 pub struct SolfaLine {
     pub sid: ScopeId,
-    pub voice: SymbolRef<Voice>,
+    pub voice: SymbolRef<LineVoice>,
     pub pulses: Vec<Pulse>,
 }
 

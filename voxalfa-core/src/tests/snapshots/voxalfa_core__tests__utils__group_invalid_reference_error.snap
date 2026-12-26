@@ -1,0 +1,21 @@
+---
+source: voxalfa-core/src/tests/utils.rs
+expression: output_str
+---
+=== INPUT ===
+[$] key={C} | time={4,4} | voices={S,A}
+
+---
+
+[$] unison={1,3}
+[+] |d :r !m :f ||
+
+=== DIAGNOSTICS ===
+error[E036]: invalid voice reference 3, expected a number between 1 to 2
+  ┌─ group_invalid_reference_error.vfa:6:15
+  │
+2 │ [$] key={C} | time={4,4} | voices={S,A}
+  │                                    --- voices defined here
+  ·
+6 │ [$] unison={1,3}
+  │               ^

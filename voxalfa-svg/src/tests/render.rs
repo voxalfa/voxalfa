@@ -1544,3 +1544,34 @@ fn test_section_voice_subset() {
     assert!(!svg.contains(r#"data-note="v1:"#));
     assert!(!svg.contains(r#"data-note="v3:"#));
 }
+
+#[test]
+fn test_unison_grouping() {
+    let output = analyze(
+        r#"
+[#] verses={1}
+
+[$] key={C} | time={4,4} | tempo={100} | voices={S,A,T,B}
+---
+
+[$] unison={1,2}
+[+] |d :r !m :f ||
+[1] do re mi fa
+
+++
+
+[$] unison={3,4}
+[+] |d :r !m :f ||
+[1] do re mi fa
+"#,
+    );
+
+    let svg = render(&output).unwrap();
+
+    assert_eq!(svg.matches(r#"class="note-text""#).count(), 8);
+    assert_eq!(svg.matches(r#"class="lyrics-text""#).count(), 4);
+    assert!(svg.contains(r#"data-note="v0:"#));
+    assert!(svg.contains(r#"data-note="v2:"#));
+    assert!(!svg.contains(r#"data-note="v1:"#));
+    assert!(!svg.contains(r#"data-note="v3:"#));
+}

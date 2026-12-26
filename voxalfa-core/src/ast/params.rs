@@ -90,7 +90,7 @@ impl FieldAssign for SectionParams {
             "touches" => context.assign_field(data, &mut self.touches),
             "barline" => context.assign_field(data, &mut self.barline),
             "repeat" => context.assign_field(data, &mut self.repeat),
-            "bridge" | "dynamics" => {}
+            "bridge" | "dynamics" | "unison" => {}
             _ => {
                 context.reporter.error(
                     data.full_range,
@@ -105,11 +105,13 @@ impl FieldAssign for SectionParams {
 pub struct SubSectionParams {
     pub bridge: Field<TimedList<Key>>,
     pub dynamics: Field<TimedList<Dynamic>>,
+    pub unison: Field<List<usize>>,
 }
 
 impl FieldAssign for SubSectionParams {
     fn assign_field(&mut self, data: AssignmentData, context: &mut Parser) {
         match data.key_name.as_str() {
+            "unison" => context.assign_field(data, &mut self.unison),
             "bridge" => context.assign_field(data, &mut self.bridge),
             "dynamics" => context.assign_field(data, &mut self.dynamics),
             _ => {

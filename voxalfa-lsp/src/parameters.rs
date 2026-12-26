@@ -146,6 +146,12 @@ pub const SECTION_PARAMS: &[ParamSpec] = &[
         doc: "Sets section performance dynamics (e.g., f, p, mf).",
     },
     ParamSpec {
+        name: "unison",
+        type_str: "{integer...}",
+        snippet: "unison={${1:1},${2:2}}",
+        doc: "Defines the local sub-section voice unison when using [+].",
+    },
+    ParamSpec {
         name: "touches",
         type_str: "{touch...}",
         snippet: "touches={${1:staccato}}",

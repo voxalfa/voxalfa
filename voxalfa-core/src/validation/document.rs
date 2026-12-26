@@ -1,11 +1,12 @@
 use crate::{
     ast::{
+        body::Section,
         lyrics::LyricToken,
         parser::ParserOutput,
-        solfa::{Pulse, PulseAccent},
-        symbols::SymbolRef,
+        solfa::{LineVoice, Pulse, PulseAccent},
+        symbols::{SymbolRef, VoiceId},
     },
-    data_types::{TimeSignature, is_valid_meter},
+    data_types::{List, TimeSignature, Voice, is_valid_meter},
     diagnostics::{
         reporter::DiagnosticReporter,
         types::{DiagnosticKind, ReportStage},
@@ -36,6 +37,7 @@ impl<'a> DocumentValidator<'a> {
     pub fn validate(mut self) -> DocumentValidatorOutput {
         self.validate_meter();
         self.validate_pulses();
+        self.validate_voice_def();
         self.validate_voices();
         self.validate_time_signature();
         self.validate_lyrics_join();
@@ -93,106 +95,173 @@ impl<'a> DocumentValidator<'a> {
         }
     }
 
-    fn validate_voices(&mut self) {
-        let Some(voices_def) = &self.output.header.params.voices else {
-            for section in &self.output.body.sections {
-                if section.items.iter().any(|sub| !sub.solfa.is_empty())
-                    || section.params.voices.is_some()
-                {
-                    let range = self.output.symbols.get_scope_range(section.sid);
-                    let context_range = self.output.symbols.get_scope_range(self.output.header.sid);
+    fn validate_voice_def(&mut self) {
+        if self.output.header.get_params(|p| &p.voices).is_some() {
+            return;
+        }
 
-                    self.reporter.error(
-                        range,
-                        DiagnosticKind::UndefinedVoiceParameter(context_range),
-                    );
-                }
+        let output = self.output;
+        let context_range = output.symbols.get_scope_range(output.header.sid);
+
+        for section in &output.body.sections {
+            let has_solfa = section.items.iter().any(|sub| !sub.solfa.is_empty());
+
+            if has_solfa || section.params.voices.is_some() {
+                let range = output.symbols.get_scope_range(section.sid);
+
+                self.reporter.error(
+                    range,
+                    DiagnosticKind::UndefinedVoiceParameter(context_range),
+                );
             }
+        }
+    }
 
+    fn validate_voices(&mut self) {
+        let output = self.output;
+
+        let Some(voices_def) = &output.header.params.voices else {
             return;
         };
 
         let expected_voices = &voices_def.value;
         let expected_count = expected_voices.len();
-        let context_range = self.output.symbols.get_symbol_range(voices_def.sid);
-        let mut selected = (0..expected_count).collect::<Vec<_>>();
+        let header_voices = (0..expected_count).collect::<Vec<_>>();
+        let mut selected = header_voices.clone();
 
-        for section in &self.output.body.sections {
-            let range = self.output.symbols.get_scope_range(section.sid);
-
+        for section in &output.body.sections {
             if let Some(selection) = &section.params.voices {
-                let mut previous = None;
+                self.validate_voice_refs(&selection.value, &header_voices, voices_def);
 
-                for item in &selection.value {
-                    let index = item.value;
-                    let item_range = self.output.symbols.get_symbol_range(item.sid);
-
-                    if let Some(previous) = previous
-                        && index <= previous
-                    {
-                        self.reporter.error(
-                            item_range,
-                            DiagnosticKind::UnorderedVoiceIndices(index, previous),
-                        );
-                    }
-
-                    previous = Some(index);
-
-                    if index == 0 || index > expected_count {
-                        self.reporter.error(
-                            item_range,
-                            DiagnosticKind::InvalidVoiceReference(
-                                index,
-                                expected_count,
-                                context_range,
-                            ),
-                        );
-                    }
+                if let Some(resolved) = section.params.resolve_voices() {
+                    selected = resolved;
                 }
             }
 
-            if let Some(resolved) = section.params.resolve_voices() {
-                selected = resolved;
-            }
+            self.validate_section_voices(section, &selected, voices_def);
+        }
+    }
 
-            let voices = section
-                .items
+    fn validate_section_voices(
+        &mut self,
+        section: &Section,
+        selected: &[VoiceId],
+        voices_def: &SymbolRef<List<Voice>>,
+    ) {
+        let expected_voices = &voices_def.value;
+        let context_range = self.output.symbols.get_symbol_range(voices_def.sid);
+        let mut remaining = selected;
+
+        let lines = section.items.iter().flat_map(|sub_section| {
+            sub_section
+                .solfa
                 .iter()
-                .flat_map(|sub| sub.solfa.iter().map(|s| &s.voice))
-                .collect::<Vec<_>>();
+                .map(|line| (line, sub_section.params.unison.as_ref()))
+        });
 
-            let current_len = voices.len();
+        for (line, group) in lines {
+            let range = self.output.symbols.get_symbol_range(line.voice.sid);
 
-            if current_len > 0 && current_len != selected.len() {
-                self.reporter.error(
-                    range,
-                    DiagnosticKind::VoiceCountMismatch(selected.len(), current_len, context_range),
-                );
-            }
+            match line.voice.value {
+                LineVoice::Single(voice)
+                    if let Some((&voice_id, rest)) = remaining.split_first() =>
+                {
+                    remaining = rest;
 
-            for (id, voice) in voices.iter().enumerate() {
-                let voice_range = self.output.symbols.get_symbol_range(voice.sid);
-
-                match selected.get(id) {
-                    Some(header_id) => {
-                        if let Some(expected) = expected_voices.get(*header_id)
-                            && voice.value != expected.value
-                        {
-                            self.reporter.error(
-                                voice_range,
-                                DiagnosticKind::VoiceMismatch(expected.value, voice.value),
-                            );
-                        }
+                    if let Some(expected) = expected_voices.get(voice_id)
+                        && voice != expected.value
+                    {
+                        self.reporter
+                            .error(range, DiagnosticKind::VoiceMismatch(expected.value, voice));
                     }
-                    None => {
-                        self.reporter.error(
-                            voice_range,
-                            DiagnosticKind::UndefinedVoice(voice.value, context_range),
-                        );
+                }
+                LineVoice::Single(voice) => {
+                    self.reporter
+                        .error(range, DiagnosticKind::UndefinedVoice(voice, context_range));
+                }
+                LineVoice::Group if let Some(group) = group => {
+                    let group_valid = self.validate_voice_refs(&group.value, selected, voices_def);
+                    let expected = group.value.iter().map(|item| item.value.saturating_sub(1));
+
+                    let entries_match = remaining
+                        .get(..group.value.len())
+                        .is_some_and(|slice| slice.iter().copied().eq(expected));
+
+                    if group_valid && !entries_match {
+                        let group_range = self.output.symbols.get_symbol_range(group.sid);
+
+                        self.reporter
+                            .error(group_range, DiagnosticKind::UnisonMismatch);
                     }
+
+                    remaining = remaining.get(group.value.len()..).unwrap_or_default();
+                }
+                LineVoice::Group => {
+                    if remaining.is_empty() {
+                        self.reporter.error(range, DiagnosticKind::EmptyVoices);
+                    }
+
+                    remaining = &[];
                 }
             }
         }
+
+        let count = selected.len() - remaining.len();
+
+        if count > 0 && count != selected.len() {
+            let range = self.output.symbols.get_scope_range(section.sid);
+
+            self.reporter.error(
+                range,
+                DiagnosticKind::VoiceCountMismatch(selected.len(), count, context_range),
+            );
+        }
+    }
+
+    fn validate_voice_refs(
+        &mut self,
+        selection: &[SymbolRef<usize>],
+        selected: &[VoiceId],
+        voices_def: &SymbolRef<List<Voice>>,
+    ) -> bool {
+        let expected_count = voices_def.value.len();
+        let context_range = self.output.symbols.get_symbol_range(voices_def.sid);
+        let mut previous = None;
+
+        for item in selection {
+            let index = item.value;
+            let voice_id = index - 1;
+            let range = self.output.symbols.get_symbol_range(item.sid);
+
+            if let Some(previous) = previous.filter(|&p| index <= p) {
+                self.reporter.error(
+                    range,
+                    DiagnosticKind::UnorderedVoiceIndices(index, previous),
+                );
+
+                return false;
+            }
+
+            if index == 0 || index > expected_count {
+                self.reporter.error(
+                    range,
+                    DiagnosticKind::InvalidVoiceReference(index, expected_count, context_range),
+                );
+
+                return false;
+            }
+
+            if !selected.contains(&voice_id) {
+                self.reporter
+                    .error(range, DiagnosticKind::UnselectedVoice(index));
+
+                return false;
+            }
+
+            previous = Some(index);
+        }
+
+        true
     }
 
     fn validate_time_signature(&mut self) {
@@ -220,15 +289,16 @@ impl<'a> DocumentValidator<'a> {
                 let mut voice_lines: BTreeMap<_, Vec<&Pulse>> = BTreeMap::new();
 
                 for (section, selected) in sections {
+                    let voices = section.resolve_voices(&selected);
                     let lines = section.items.iter().flat_map(|item| &item.solfa);
 
-                    for (index, line) in lines.enumerate() {
-                        let voice_id = selected.get(index).copied().unwrap_or(index);
-
-                        voice_lines
-                            .entry(voice_id)
-                            .or_default()
-                            .extend(&line.pulses);
+                    for (line, voice_ids) in lines.zip(voices) {
+                        for voice_id in voice_ids {
+                            voice_lines
+                                .entry(voice_id)
+                                .or_default()
+                                .extend(&line.pulses);
+                        }
                     }
                 }
 

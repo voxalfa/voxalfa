@@ -550,3 +550,93 @@ fn test_section_voice_selection_error() {
 
     assert_diagnostic_snapshot("section_voice_selection_error", source);
 }
+
+#[test]
+fn test_group_voices() {
+    let source = r#"
+[$] key={C} | time={4,4} | tempo={100} | voices={S,A,T,B}
+
+---
+
+[+] |d :r !m :f ||
+
+--
+
+[$] unison={1,2}
+[+] |d :r !m :f ||
+
+++
+
+[$] unison={3,4}
+[+] |d :r !m :f ||
+
+--
+
+[S] |d :r !m :f ||
+[+] |s :l !t :d+1 ||
+"#;
+
+    assert_diagnostic_snapshot("group_voices", source);
+}
+
+#[test]
+fn test_group_invalid_reference_error() {
+    let source = r#"
+[$] key={C} | time={4,4} | voices={S,A}
+
+---
+
+[$] unison={1,3}
+[+] |d :r !m :f ||
+"#;
+
+    assert_diagnostic_snapshot("group_invalid_reference_error", source);
+}
+
+#[test]
+fn test_group_unselected_voice_error() {
+    let source = r#"
+[$] key={C} | time={4,4} | voices={S,A,T,B}
+
+---
+
+[$] voices={1,2}
+[$] unison={2,3}
+[+] |d :r !m :f ||
+"#;
+
+    assert_diagnostic_snapshot("group_unselected_voice_error", source);
+}
+
+#[test]
+fn test_group_mismatch_error() {
+    let source = r#"
+[$] key={C} | time={4,4} | voices={S,A,T,B}
+
+---
+
+[$] unison={1,2}
+[S] |d :r !m :f ||
+[+] |d :r !m :f ||
+[B] |d :r !m :f ||
+"#;
+
+    assert_diagnostic_snapshot("group_mismatch_error", source);
+}
+
+#[test]
+fn test_group_empty_error() {
+    let source = r#"
+[$] key={C} | time={4,4} | voices={S,A,T,B}
+
+---
+
+[S] |d :r !m :f ||
+[A] |d :r !m :f ||
+[T] |d :r !m :f ||
+[B] |d :r !m :f ||
+[+] |d :r !m :f ||
+"#;
+
+    assert_diagnostic_snapshot("group_empty_error", source);
+}

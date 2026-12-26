@@ -298,6 +298,10 @@ impl SymbolTree {
         self.cache.voice_defs.get(voice_id).map(|def| def.voice)
     }
 
+    pub fn voice_count(&self) -> usize {
+        self.cache.voice_defs.len()
+    }
+
     pub fn resolve_voice_id(&self, kind: Voice, index: usize) -> Option<VoiceId> {
         self.cache
             .voice_defs

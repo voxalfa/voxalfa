@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use voxalfa_core::ast::directives::Pickup;
 
@@ -17,7 +17,9 @@ pub fn build_systems<'a>(
     max_width: f32,
     pickup: Pickup,
 ) -> Vec<System<'a>> {
+    let breaks = resolve_group_breaks(&pulse_output.pulses);
     let measures = build_measures(&pulse_output, &width_map);
+    let measures = split_measures(measures, &breaks);
     let stretch = matches!(pickup, Pickup::Stretch);
 
     let mut systems = Vec::new();
@@ -39,7 +41,7 @@ pub fn build_systems<'a>(
             max_width
         };
 
-        let overflow = width + measure_width > overflow_limit;
+        let overflow = breaks.contains(&measure.start) || width + measure_width > overflow_limit;
 
         if overflow {
             if !params.measures.is_empty() {
@@ -73,11 +75,40 @@ pub fn build_systems<'a>(
     systems
 }
 
+fn resolve_group_breaks(pulses: &[PulseStack]) -> BTreeSet<usize> {
+    let mut breaks = BTreeSet::new();
+    let mut previous: Option<BTreeMap<usize, bool>> = None;
+
+    for (index, pulse) in pulses.iter().enumerate() {
+        let mut layout = BTreeMap::new();
+
+        for group in &pulse.groups {
+            for unit in &group.rows {
+                layout.insert(unit.voice.id, unit.voice.grouped);
+            }
+        }
+
+        if let Some(previous) = previous {
+            let changed = previous
+                .iter()
+                .any(|(id, grouped)| layout.get(id).is_some_and(|current| current != grouped));
+
+            if changed {
+                breaks.insert(index);
+            }
+        }
+
+        previous = Some(layout);
+    }
+
+    breaks
+}
+
 fn build_measures(
     pulse_output: &PulseResolverOutput<'_>,
     width_map: &BTreeMap<usize, f32>,
 ) -> Vec<Measure> {
-    let mut measures: Vec<Measure> = Vec::new();
+    let mut measures = Vec::new();
     let mut start = 0;
 
     for chunk in pulse_output.pulses.chunk_by(|a, b| a.time == b.time) {
@@ -94,8 +125,8 @@ fn build_measures(
                 start,
                 end: base_offset,
                 time: first.time,
-                pickup_offset: 0,
                 pulse_width,
+                pickup_offset: 0,
             });
         }
 
@@ -115,6 +146,38 @@ fn build_measures(
     }
 
     measures
+}
+
+fn split_measures(measures: Vec<Measure>, breaks: &BTreeSet<usize>) -> Vec<Measure> {
+    let mut split = Vec::new();
+
+    for measure in measures {
+        let mut split_start = measure.start;
+        let mut pickup_offset = measure.pickup_offset;
+
+        for &break_pulse in breaks.range(measure.start + 1..measure.end) {
+            split.push(Measure {
+                start: split_start,
+                end: break_pulse,
+                time: measure.time,
+                pulse_width: measure.pulse_width,
+                pickup_offset,
+            });
+
+            split_start = break_pulse;
+            pickup_offset = 0;
+        }
+
+        split.push(Measure {
+            start: split_start,
+            end: measure.end,
+            time: measure.time,
+            pulse_width: measure.pulse_width,
+            pickup_offset,
+        });
+    }
+
+    split
 }
 
 fn scale_systems(systems: &mut Vec<System>, stretch_pickup: bool) {
@@ -412,12 +475,16 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
     fn resolve_voice_set(&self) -> Vec<VoiceInstance> {
         let mut seen = HashSet::new();
 
-        self.pulses()
+        let mut voices = self
+            .pulses()
             .flat_map(|pulse_id| &self.pulses[pulse_id].groups)
             .flat_map(|group| &group.rows)
             .map(|unit| unit.voice)
             .filter(|voice| seen.insert(voice.id))
-            .collect()
+            .collect::<Vec<_>>();
+
+        voices.sort_by_key(|voice| voice.id);
+        voices
     }
 
     fn collect_lyrics(&self, voices: &[VoiceInstance]) -> Vec<SystemVoiceLyrics> {

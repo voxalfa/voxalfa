@@ -1,0 +1,40 @@
+---
+source: voxalfa-midi/src/tests/utils.rs
+expression: output
+---
+FILE: test_grouped_voices
+
+=== SOURCE ===
+[$] key={C} | time={4,4} | tempo={100} | voices={S,A}
+
+---
+
+[+] |d :r !m :f ||
+
+=== MIDI TRACKS ===
+--- Track 0 [Tempo / Meta] ---
+[00000 t / +000 t] Event 00 | Meta: Tempo(u24(600000))
+[00000 t / +000 t] Event 01 | Meta: TimeSignature(4, 2, 24, 8)
+[01920 t / +1920 t] Event 02 | Meta: EndOfTrack
+
+--- Track 1 ---
+[00000 t / +000 t] Event 00 | Ch 00 | NoteOn  key: 072 (C5) vel: 080
+[00456 t / +456 t] Event 01 | Ch 00 | NoteOff key: 072 (C5) vel: 000
+[00480 t / +024 t] Event 02 | Ch 00 | NoteOn  key: 074 (D5) vel: 080
+[00936 t / +456 t] Event 03 | Ch 00 | NoteOff key: 074 (D5) vel: 000
+[00960 t / +024 t] Event 04 | Ch 00 | NoteOn  key: 076 (E5) vel: 080
+[01416 t / +456 t] Event 05 | Ch 00 | NoteOff key: 076 (E5) vel: 000
+[01440 t / +024 t] Event 06 | Ch 00 | NoteOn  key: 077 (F5) vel: 080
+[01896 t / +456 t] Event 07 | Ch 00 | NoteOff key: 077 (F5) vel: 000
+[01920 t / +024 t] Event 08 | Meta: EndOfTrack
+
+--- Track 2 ---
+[00000 t / +000 t] Event 00 | Ch 01 | NoteOn  key: 060 (C4) vel: 080
+[00456 t / +456 t] Event 01 | Ch 01 | NoteOff key: 060 (C4) vel: 000
+[00480 t / +024 t] Event 02 | Ch 01 | NoteOn  key: 062 (D4) vel: 080
+[00936 t / +456 t] Event 03 | Ch 01 | NoteOff key: 062 (D4) vel: 000
+[00960 t / +024 t] Event 04 | Ch 01 | NoteOn  key: 064 (E4) vel: 080
+[01416 t / +456 t] Event 05 | Ch 01 | NoteOff key: 064 (E4) vel: 000
+[01440 t / +024 t] Event 06 | Ch 01 | NoteOn  key: 065 (F4) vel: 080
+[01896 t / +456 t] Event 07 | Ch 01 | NoteOff key: 065 (F4) vel: 000
+[01920 t / +024 t] Event 08 | Meta: EndOfTrack

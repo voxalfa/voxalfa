@@ -15,6 +15,7 @@ use crate::resolver::NoteMetrics;
 pub struct VoiceInstance {
     pub id: VoiceId,
     pub role: Voice,
+    pub grouped: bool,
 }
 
 #[derive(Debug, Clone, Default)]

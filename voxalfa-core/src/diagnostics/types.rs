@@ -95,6 +95,12 @@ pub enum DiagnosticKind {
     InvalidMeter(String),
     #[error("voice indices must be in ascending order (got {0} after {1})")]
     UnorderedVoiceIndices(usize, usize),
+    #[error("voice {0} is not selected")]
+    UnselectedVoice(usize),
+    #[error("unison does not match remaining voices")]
+    UnisonMismatch,
+    #[error("no voices left for unison")]
+    EmptyVoices,
 }
 
 impl DiagnosticKind {
@@ -139,6 +145,9 @@ impl DiagnosticKind {
             DiagnosticKind::InvalidVoiceReference(_, _, _) => "E036",
             DiagnosticKind::UnorderedVoiceIndices(_, _) => "E037",
             DiagnosticKind::InvalidMeter(_) => "E038",
+            DiagnosticKind::UnselectedVoice(_) => "E039",
+            DiagnosticKind::UnisonMismatch => "E040",
+            DiagnosticKind::EmptyVoices => "E041",
         }
     }
 

@@ -237,3 +237,16 @@ fn test_section_voice_subset_rests() {
 
     run_snapshot("test_section_voice_subset_rests", source);
 }
+
+#[test]
+fn test_grouped_voices() {
+    let source = r#"
+[$] key={C} | time={4,4} | tempo={100} | voices={S,A}
+
+---
+
+[+] |d :r !m :f ||
+"#;
+
+    run_snapshot("test_grouped_voices", source);
+}

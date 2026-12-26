@@ -1,3 +1,6 @@
+mod layout;
+mod render;
+
 use voxalfa_core::validation::Validator;
 
 use crate::{
@@ -45,6 +48,3 @@ fn marker(layout: &SystemLayout, kind: MarkerKind) -> &PlacedMarker {
         .find(|marker| marker.kind == kind)
         .unwrap()
 }
-
-mod layout;
-mod render;

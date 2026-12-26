@@ -61,7 +61,7 @@ export default grammar({
     solfa_line: ($) =>
       seq(
         "[",
-        field("voice", $.identifier),
+        field("voice", choice($.identifier, "+")),
         "]",
         field("content", $.solfa_content),
         "||",
@@ -111,18 +111,10 @@ export default grammar({
     _index: ($) => choice($.mixed_fraction, $.fraction, $._number),
 
     fraction: ($) =>
-      seq(
-        field("numerator", $.integer),
-        "/",
-        field("denominator", $.integer),
-      ),
+      seq(field("numerator", $.integer), "/", field("denominator", $.integer)),
 
     mixed_fraction: ($) =>
-      seq(
-        field("whole", $.integer),
-        "+",
-        field("part", $.fraction),
-      ),
+      seq(field("whole", $.integer), "+", field("part", $.fraction)),
 
     string_content: () => /([^"\\\n]|\\.)+/,
 
@@ -246,12 +238,7 @@ export default grammar({
     _space: () => /[ \t]+/,
     _linebreak: () => /[\n]+/,
 
-    language_directive: ($) =>
-      seq(
-        ";;",
-        "@",
-        $._kv_directive,
-      ),
+    language_directive: ($) => seq(";;", "@", $._kv_directive),
 
     _kv_directive: ($) =>
       seq(

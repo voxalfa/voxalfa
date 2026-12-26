@@ -1,0 +1,19 @@
+---
+source: voxalfa-core/src/tests/utils.rs
+expression: output_str
+---
+=== INPUT ===
+[$] key={C} | time={4,4} | voices={S,A,T,B}
+
+---
+
+[$] voices={1,2}
+[$] unison={2,3}
+[+] |d :r !m :f ||
+
+=== DIAGNOSTICS ===
+error[E039]: voice 3 is not selected
+  ┌─ group_unselected_voice_error.vfa:7:15
+  │
+7 │ [$] unison={2,3}
+  │               ^

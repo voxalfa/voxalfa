@@ -219,13 +219,19 @@ impl<'a> Formatter<'a> {
 
         self.add_assignment(kind, "bridge", params.bridge.as_ref());
         self.add_assignment(kind, "dynamics", params.dynamics.as_ref());
+        self.add_assignment(kind, "unison", params.unison.as_ref());
     }
 
     fn process_solfa(&mut self, solfa: &SolfaLineIr) {
         let scope = self.source.symbols.get_scope(solfa.sid);
         let line_id = scope.range.start_point.row;
         let pulse_width = self.col_width * self.col_factor;
-        let mut buffer = format!("[{:?}] ", solfa.voice);
+
+        let mut buffer = if solfa.unison {
+            "[+] ".to_string()
+        } else {
+            format!("[{:?}] ", solfa.voices[0].role)
+        };
 
         for pulse in &solfa.pulses {
             let pulse_str = self.format_pulse(pulse);

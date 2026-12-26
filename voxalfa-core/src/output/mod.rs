@@ -81,7 +81,7 @@ impl FinalOutput {
             let mut sub_section_id = None;
 
             for (id, sub) in section.items.iter().enumerate() {
-                if sub.solfa.iter().any(|line| line.voice_id == voice_id) {
+                if sub.solfa.iter().any(|line| line.has_voice(voice_id)) {
                     sub_section_id = Some(id);
                     break;
                 }
@@ -100,7 +100,7 @@ impl FinalOutput {
             let line = sub_section
                 .solfa
                 .iter()
-                .find(|line| line.voice_id == voice_id);
+                .find(|line| line.has_voice(voice_id));
 
             let (pulses, lyrics) = match line {
                 Some(line) => (line.pulses.as_slice(), sub_section.lyrics.as_slice()),

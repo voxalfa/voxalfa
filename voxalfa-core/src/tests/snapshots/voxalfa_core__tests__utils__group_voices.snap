@@ -1,0 +1,27 @@
+---
+source: voxalfa-core/src/tests/utils.rs
+expression: "format!(\"=== INPUT ===\\n{}\\n\\n(No diagnostics reported)\", content.trim())"
+---
+=== INPUT ===
+[$] key={C} | time={4,4} | tempo={100} | voices={S,A,T,B}
+
+---
+
+[+] |d :r !m :f ||
+
+--
+
+[$] unison={1,2}
+[+] |d :r !m :f ||
+
+++
+
+[$] unison={3,4}
+[+] |d :r !m :f ||
+
+--
+
+[S] |d :r !m :f ||
+[+] |s :l !t :d+1 ||
+
+(No diagnostics reported)

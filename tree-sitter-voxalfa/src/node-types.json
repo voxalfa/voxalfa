@@ -611,6 +611,10 @@
         "required": true,
         "types": [
           {
+            "type": "+",
+            "named": false
+          },
+          {
             "type": "identifier",
             "named": true
           }

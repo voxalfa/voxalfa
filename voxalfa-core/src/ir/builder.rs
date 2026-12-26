@@ -5,9 +5,10 @@ use crate::{
             LyricChunkKind, LyricColumn, LyricLine, LyricOperatorKind, LyricString,
             LyricStringKind, LyricToken,
         },
-        solfa::{PulseTokenKind, SolfaLine},
+        solfa::{LineVoice, PulseTokenKind, SolfaLine},
         symbols::{ScopeId, SymbolId, SymbolTree, VoiceId},
     },
+    data_types::Voice,
     diagnostics::{
         reporter::DiagnosticReporter,
         types::{DiagnosticKind, ReportStage},
@@ -15,7 +16,7 @@ use crate::{
     ir::{
         BodyIr, PulseView, SectionIr, SubSectionIr,
         lyrics::{LyricColumnIR, LyricLineIr, LyricStringIR},
-        solfa::{NoteKind, PulseColumn, PulseIr, SolfaLineIr},
+        solfa::{NoteKind, PulseColumn, PulseIr, SolfaLineIr, SolfaVoice},
         utils::{BeatBuffer, UnderlineBuffer, UnderlineMarker},
     },
     ts_utils::range::RangeUtil,
@@ -42,7 +43,7 @@ impl<'a> IrBuilder<'a> {
     }
 
     pub fn build(mut self, body: Body) -> IRBuilderOutput {
-        let mut selected = Vec::new();
+        let mut selected = (0..self.tree.voice_count()).collect::<Vec<_>>();
         let mut sections = Vec::with_capacity(body.sections.len());
 
         for section in body.sections {
@@ -64,19 +65,11 @@ impl<'a> IrBuilder<'a> {
     }
 
     fn build_section_ir(&mut self, section: Section, selected: &[VoiceId]) -> SectionIr {
-        let mut voice_ids = section
-            .items
-            .iter()
-            .flat_map(|sub| &sub.solfa)
-            .enumerate()
-            .map(|(id, _)| selected.get(id).copied().unwrap_or(id))
-            .collect::<Vec<_>>()
-            .into_iter();
-
+        let mut voices = section.resolve_voices(selected).into_iter();
         let mut items = Vec::with_capacity(section.items.len());
 
         for sub_section in section.items {
-            let ids = voice_ids
+            let ids = voices
                 .by_ref()
                 .take(sub_section.solfa.len())
                 .collect::<Vec<_>>();
@@ -101,12 +94,16 @@ impl<'a> IrBuilder<'a> {
         }
     }
 
-    fn build_sub_section_ir(&mut self, section: SubSection, voice_ids: &[VoiceId]) -> SubSectionIr {
+    fn build_sub_section_ir(
+        &mut self,
+        section: SubSection,
+        voice_ids: &[Vec<VoiceId>],
+    ) -> SubSectionIr {
         let mut solfa = section
             .solfa
             .into_iter()
             .zip(voice_ids)
-            .map(|(line, &voice_id)| self.build_solfa_line_ir(line, voice_id))
+            .map(|(line, ids)| self.build_solfa_line_ir(line, ids))
             .collect::<Vec<_>>();
 
         let lyrics = section
@@ -128,8 +125,27 @@ impl<'a> IrBuilder<'a> {
         }
     }
 
-    fn build_solfa_line_ir(&mut self, line: SolfaLine, voice_id: VoiceId) -> SolfaLineIr {
-        let mut line_ir = SolfaLineIr::new(line.sid, line.voice.value, voice_id);
+    fn build_solfa_line_ir(&mut self, line: SolfaLine, voice_ids: &[VoiceId]) -> SolfaLineIr {
+        let mut line_ir = match line.voice.value {
+            LineVoice::Single(role) => {
+                let voice_id = voice_ids.first().copied().unwrap_or_default();
+                let voices = vec![SolfaVoice { voice_id, role }];
+
+                SolfaLineIr::new(line.sid, voices, false)
+            }
+            LineVoice::Group => {
+                let voices = voice_ids
+                    .iter()
+                    .map(|&voice_id| SolfaVoice {
+                        voice_id,
+                        role: self.tree.get_voice(voice_id).unwrap_or(Voice::S),
+                    })
+                    .collect();
+
+                SolfaLineIr::new(line.sid, voices, true)
+            }
+        };
+
         let mut underline_buffer = UnderlineBuffer::default();
 
         for pulse in &line.pulses {

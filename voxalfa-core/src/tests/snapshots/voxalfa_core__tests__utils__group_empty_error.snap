@@ -1,0 +1,21 @@
+---
+source: voxalfa-core/src/tests/utils.rs
+expression: output_str
+---
+=== INPUT ===
+[$] key={C} | time={4,4} | voices={S,A,T,B}
+
+---
+
+[S] |d :r !m :f ||
+[A] |d :r !m :f ||
+[T] |d :r !m :f ||
+[B] |d :r !m :f ||
+[+] |d :r !m :f ||
+
+=== DIAGNOSTICS ===
+error[E041]: no voices left for unison
+   ┌─ group_empty_error.vfa:10:2
+   │
+10 │ [+] |d :r !m :f ||
+   │  ^
