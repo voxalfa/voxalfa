@@ -46,6 +46,7 @@ pub fn resolve<'a>(
 
     let note_metrics = NoteMetrics::new(fonts);
     let lyrics = lyrics::build(&fonts.text.lyric, data, max_factor);
+    let extra_lyrics = lyrics::build_extra_lyrics(data);
 
     let pulse_resolver = PulseResolver::new(data, &locale, lyrics, default_time);
     let pulse_output = pulse_resolver.resolve();
@@ -67,6 +68,7 @@ pub fn resolve<'a>(
         header,
         systems,
         note_metrics,
+        lyrics: extra_lyrics,
     })
 }
 
@@ -112,7 +114,7 @@ fn build_header(data: &FinalOutput) -> HeaderView {
         time,
         tempo,
         meter,
-        rows: data.header.directives.rows.clone(),
         voice_labels,
+        rows: data.header.directives.rows.clone(),
     }
 }

@@ -10,7 +10,7 @@ use tree_sitter::Tree;
 
 use crate::{
     ast::{
-        header::{Header, VerseSelection},
+        header::Header,
         solfa::PulseAccent,
         symbols::{SymbolTree, VoiceId},
     },
@@ -74,8 +74,11 @@ impl FinalOutput {
     pub fn build_voice_line(&self, voice_id: VoiceId) -> VoiceLine<'_> {
         let mut notes = Vec::new();
         let mut timeline = Vec::new();
-
-        let verses = self.header.verse_selection();
+        let verse_count = self
+            .header
+            .get_metadata(|metadata| &metadata.verses)
+            .copied()
+            .unwrap_or_default();
 
         for (section_id, section) in self.body.sections.iter().enumerate() {
             let mut sub_section_id = None;
@@ -122,7 +125,7 @@ impl FinalOutput {
                     let lyrics = if note.is_empty() {
                         Vec::new()
                     } else {
-                        resolve_note_lyrics(col_id, lyric_id, lyrics, verses, view)
+                        resolve_note_lyrics(col_id, lyric_id, lyrics, verse_count, view)
                     };
 
                     notes.push(NoteContext {
@@ -162,16 +165,12 @@ fn resolve_note_lyrics(
     col_id: usize,
     lyric_id: usize,
     lyrics: &[LyricLineIr],
-    verses: VerseSelection<'_>,
+    verse_count: usize,
     view: &PulseView,
 ) -> Vec<LyricContext> {
     let mut result = Vec::new();
 
     for (verse_id, line) in lyrics.iter().enumerate() {
-        if !verses.includes(line) {
-            continue;
-        }
-
         let mut span = 0;
 
         for (index, lyric) in line.columns.iter().enumerate() {
@@ -192,7 +191,7 @@ fn resolve_note_lyrics(
             if let Some(match_kind) = match_kind {
                 let operator = line.operators.get(index).map(|op| op.value);
                 let is_shared = line.kind.is_shared();
-                let end = if is_shared { verses.count() } else { 1 };
+                let end = if is_shared { verse_count } else { 1 };
 
                 for i in 1..=end {
                     result.push(LyricContext {

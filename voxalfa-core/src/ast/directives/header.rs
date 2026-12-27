@@ -238,6 +238,7 @@ pub struct VoiceDirective {
     pub sid: ScopeId,
     pub include: Vec<usize>,
     pub names: Vec<String>,
+    pub lead: Option<usize>,
     pub fields: BTreeMap<String, SymbolId>,
 }
 
@@ -494,6 +495,7 @@ fn parse_voice(parser: &mut Parser, data: &AssignmentData) -> Option<VoiceDirect
 
     let mut include = None;
     let mut names = Vec::new();
+    let mut lead = None;
     let mut fields = BTreeMap::new();
 
     for assignment in node.named_children(&mut node.walk()) {
@@ -513,6 +515,10 @@ fn parse_voice(parser: &mut Parser, data: &AssignmentData) -> Option<VoiceDirect
                 ctx.record(&mut fields, &value);
                 names = value.value.into_iter().map(|item| item.value).collect();
             }
+            "lead" if let Some(value) = ctx.parse::<usize>() => {
+                ctx.record(&mut fields, &value);
+                lead = Some(value.value);
+            }
             _ => ctx.invalid_key(),
         }
     }
@@ -522,6 +528,7 @@ fn parse_voice(parser: &mut Parser, data: &AssignmentData) -> Option<VoiceDirect
             sid: data.scope_id,
             include,
             names,
+            lead,
             fields,
         })
     } else {

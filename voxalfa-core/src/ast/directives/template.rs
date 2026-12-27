@@ -13,6 +13,8 @@ pub enum TemplateField {
     Language,
     Description,
     Page,
+    Verse,
+    Refrain,
 }
 
 impl TemplateField {
@@ -29,6 +31,8 @@ impl TemplateField {
             "language" => Some(Self::Language),
             "description" => Some(Self::Description),
             "page" => Some(Self::Page),
+            "verse" => Some(Self::Verse),
+            "refrain" => Some(Self::Refrain),
             _ => None,
         }
     }
@@ -61,6 +65,18 @@ pub struct Template {
 impl Template {
     pub fn new(parts: Vec<TemplatePart>) -> Self {
         Self { parts }
+    }
+
+    pub fn uses_lyrics(&self) -> bool {
+        self.parts.iter().any(|part| {
+            matches!(
+                part,
+                TemplatePart::Field {
+                    field: TemplateField::Verse | TemplateField::Refrain,
+                    ..
+                }
+            )
+        })
     }
 
     pub fn parse(source: &str) -> Result<Self, TemplateError> {
@@ -100,7 +116,10 @@ impl Template {
             let field = TemplateField::parse(name)
                 .ok_or_else(|| TemplateError::Unknown(name.to_string()))?;
 
-            if index.is_some() && !field.is_list() {
+            if index.is_some()
+                && !field.is_list()
+                && !matches!(field, TemplateField::Verse | TemplateField::Refrain)
+            {
                 return Err(TemplateError::NotIndexable(name.to_string()));
             }
 

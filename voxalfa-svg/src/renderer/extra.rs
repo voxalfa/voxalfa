@@ -1,29 +1,33 @@
-use voxalfa_core::ast::directives::Row;
+use voxalfa_core::{ast::directives::Row, output::lyrics::ResolvedLyrics};
 
 use crate::{
     fonts::Fonts,
-    model::HeaderView,
+    model::{HeaderView, ResolvedScore},
     options::RenderOptions,
     renderer::rows::{RowCollection, RowContext, RowLayout, layout_rows},
 };
 
-struct ExtraRowContext<'a> {
-    header: &'a HeaderView,
+struct ExtraRowContext<'a, 'b> {
+    score: &'a ResolvedScore<'b>,
 }
 
-impl RowContext for ExtraRowContext<'_> {
+impl RowContext for ExtraRowContext<'_, '_> {
     fn header(&self) -> &HeaderView {
-        self.header
+        &self.score.header
+    }
+
+    fn lyrics(&self) -> Option<&ResolvedLyrics> {
+        Some(&self.score.lyrics)
     }
 }
 
 pub fn layout_extra_row(
     row: &Row,
-    header: &HeaderView,
+    score: &ResolvedScore,
     fonts: &Fonts,
     options: &RenderOptions,
 ) -> RowLayout {
-    let context = ExtraRowContext { header };
+    let context = ExtraRowContext { score };
 
     let collection = RowCollection {
         rows: std::slice::from_ref(row),

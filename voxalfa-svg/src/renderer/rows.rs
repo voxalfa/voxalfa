@@ -1,5 +1,8 @@
-use voxalfa_core::ast::directives::{
-    BoxAssignment, ElementStyle, Row, RowCell, Template, TemplateField, TemplatePart,
+use voxalfa_core::{
+    ast::directives::{
+        BoxAssignment, ElementStyle, Row, RowCell, Template, TemplateField, TemplatePart,
+    },
+    output::lyrics::ResolvedLyrics,
 };
 
 use crate::{
@@ -27,6 +30,10 @@ pub trait RowContext {
         None
     }
 
+    fn lyrics(&self) -> Option<&ResolvedLyrics> {
+        None
+    }
+
     fn value(&self, field: TemplateField, index: Option<usize>) -> String {
         let header = self.header();
 
@@ -42,6 +49,14 @@ pub trait RowContext {
             TemplateField::Language => header.language.clone().unwrap_or_default(),
             TemplateField::Description => header.description.clone().unwrap_or_default(),
             TemplateField::Page => self.page().map(|page| page.to_string()).unwrap_or_default(),
+            TemplateField::Verse => match self.lyrics() {
+                Some(lyrics) => render_list(&lyrics.verses, index),
+                None => String::new(),
+            },
+            TemplateField::Refrain => match self.lyrics() {
+                Some(lyrics) => render_list(&lyrics.refrains, index),
+                None => String::new(),
+            },
         }
     }
 }

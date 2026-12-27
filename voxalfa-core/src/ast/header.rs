@@ -51,6 +51,15 @@ impl Header {
             .unwrap_or_default()
     }
 
+    pub fn lead_voice(&self) -> VoiceId {
+        self.directives
+            .voice
+            .as_ref()
+            .and_then(|directive| directive.lead)
+            .map(|id| id.saturating_sub(1))
+            .unwrap_or(0)
+    }
+
     pub fn voice_selection(&self) -> VoiceSelection<'_> {
         VoiceSelection {
             include: self

@@ -4,8 +4,10 @@ use voxalfa_core::{
     ast::lyrics::LyricOperatorKind,
     output::{
         FinalOutput,
-        lyrics::{LyricEvent, LyricVisitor, LyricsBuilder},
-        metrics::StringMetric,
+        lyrics::{
+            LyricEvent, LyricVisitor, LyricsBuilder, LyricsResolver, ResolvedLyrics, TextVisitor,
+        },
+        metrics::{DummyMeasurer, StringMetric},
     },
 };
 
@@ -102,6 +104,27 @@ pub fn build(fonts: &FontMetrics, data: &FinalOutput, max_factor: u8) -> SvgLyri
         .collect::<HashMap<_, _>>();
 
     SvgLyricsOutput { lyrics_map }
+}
+
+pub fn build_extra_lyrics(data: &FinalOutput) -> ResolvedLyrics {
+    let rows = &data.header.directives.extra_rows;
+
+    let uses_lyrics = rows
+        .iter()
+        .flat_map(|row| [row.left.as_ref(), row.center.as_ref(), row.right.as_ref()])
+        .flatten()
+        .flat_map(|cell| &cell.templates)
+        .any(|template| template.uses_lyrics());
+
+    if !uses_lyrics {
+        return ResolvedLyrics::default();
+    }
+
+    let builder = LyricsBuilder::new(DummyMeasurer {});
+    let builder_output = builder.build_map::<TextVisitor>(data, 0);
+    let resolver = LyricsResolver::new(data.header.lead_voice(), builder_output.lyrics_map);
+
+    resolver.process::<TextVisitor>(data)
 }
 
 pub fn fit_pulse_widths(

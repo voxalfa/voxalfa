@@ -14,7 +14,7 @@ use voxalfa_core::{
 use crate::{
     error::Result,
     fonts::{FontFaces, Fonts},
-    model::{HeaderView, System},
+    model::{ResolvedScore, System},
     options::RenderOptions,
     renderer::{
         border::BorderBox,
@@ -74,7 +74,7 @@ pub fn render_pages(
     let extra_rows = &data.header.directives.extra_rows;
 
     if !extra_rows.is_empty() {
-        pagination.place_extra_rows(extra_rows, &score.header, &fonts, options);
+        pagination.place_extra_rows(extra_rows, &score, &fonts, options);
     }
 
     let page_count = pagination.pages.len();
@@ -235,12 +235,12 @@ impl Pagination {
     fn place_extra_rows(
         &mut self,
         rows: &[Row],
-        header: &HeaderView,
+        score: &ResolvedScore,
         fonts: &Fonts,
         options: &RenderOptions,
     ) {
         for row in rows {
-            let layout = layout_extra_row(row, header, fonts, options);
+            let layout = layout_extra_row(row, score, fonts, options);
 
             if layout.lines.is_empty() {
                 continue;

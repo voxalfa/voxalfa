@@ -1396,6 +1396,39 @@ fn test_extra_rows() {
 }
 
 #[test]
+fn test_extra_row_lyrics() {
+    let output = analyze(
+        r#"
+;; @verses include={1}
+;; @extra-row left="2. {{verse:2}}"
+;; @extra-row left="Refrain: {{refrain:1}}"
+
+[#] verses={2}
+
+[$] key={C} | time={4,4} | tempo={100} | voices={S}
+
+---
+
+[S] |d :r !m :f ||
+
+[1] a b c d @@
+[2] e f g h @@
+
+--
+
+[S] |d :r !m :f ||
+
+[*] i j k l
+"#,
+    );
+
+    let svg = render(&output).unwrap();
+
+    assert!(svg.contains(">2. e f g h</text>"));
+    assert!(svg.contains(">Refrain: i j k l</text>"));
+}
+
+#[test]
 fn test_footer_page_number() {
     let output = analyze(
         r#"

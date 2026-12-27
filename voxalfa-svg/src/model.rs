@@ -9,6 +9,7 @@ use voxalfa_core::{
     },
     data_types::{ProgressiveTempo, TimeSignature, Touch, Voice},
     ir::solfa::PulseIr,
+    output::lyrics::ResolvedLyrics,
 };
 
 use crate::resolver::NoteMetrics;
@@ -258,6 +259,7 @@ pub struct ResolvedScore<'a> {
     pub header: HeaderView,
     pub systems: Vec<System<'a>>,
     pub note_metrics: NoteMetrics,
+    pub lyrics: ResolvedLyrics,
 }
 
 #[derive(Debug, Clone, Copy)]

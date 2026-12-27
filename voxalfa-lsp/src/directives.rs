@@ -615,12 +615,26 @@ pub const VERSES_PARAMS: &[ParamSpec] = &[ParamSpec {
     doc: "Verse numbers to include in the output, or false for none.",
 }];
 
-pub const VOICE_PARAMS: &[ParamSpec] = &[ParamSpec {
-    name: "include",
-    type_str: "number | {number...}",
-    snippet: "include={${1:1}}",
-    doc: "Voice IDs to include in the output.",
-}];
+pub const VOICE_PARAMS: &[ParamSpec] = &[
+    ParamSpec {
+        name: "include",
+        type_str: "number | {number...}",
+        snippet: "include={${1:1}}",
+        doc: "Voice IDs to include in the output.",
+    },
+    ParamSpec {
+        name: "names",
+        type_str: "string | {string...}",
+        snippet: "names=\"${1:value}\"",
+        doc: "Aliases used for voice labels.",
+    },
+    ParamSpec {
+        name: "lead",
+        type_str: "integer",
+        snippet: "lead={${1:1}}",
+        doc: "Lead voice index used for lyric template fields.",
+    },
+];
 
 pub const MIDI_PARAMS: &[ParamSpec] = &[
     ParamSpec {
