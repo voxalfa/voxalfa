@@ -246,6 +246,7 @@ fn fix_barlines(systems: &mut [System]) {
 
         if let Some(first) = first {
             first.section_break = None;
+            first.double_bar = false;
 
             if let Some(last) = prev.last_mut().and_then(|system| system.pulses.last_mut()) {
                 last.section_break = Some(1.0);
@@ -376,7 +377,8 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
 
     fn system_pulses(&self, width_map: &BTreeMap<usize, f32>) -> Vec<SystemPulse<'a>> {
         self.pulses()
-            .map(|index| {
+            .enumerate()
+            .map(|(local, index)| {
                 let pulse = &self.pulses[index];
 
                 let stack = pulse
@@ -392,6 +394,8 @@ impl<'a, 'b> SystemLayout<'a, 'b> {
                     section_id: pulse.section_id,
                     measure_start: pulse.measure_start,
                     section_break: pulse.section_break,
+                    double_bar: pulse.section_break == Some(0.0)
+                        || (local > 0 && pulse.double_bar),
                     pulse_width: width_map[&pulse.time.top.into()],
                     groups: stack,
                     bridge_tones: pulse.bridge_tones.clone(),

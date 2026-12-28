@@ -169,6 +169,7 @@ impl<'a, 'b> SystemGeometry<'a, 'b> {
 
                     let lead = match (step, pulse.accent) {
                         (0, PulseAccent::Strong) => self.note_metrics.barline_inset(),
+                        (0, _) if pulse.double_bar => self.note_metrics.barline_inset(),
                         _ => self.note_metrics.lead,
                     };
 

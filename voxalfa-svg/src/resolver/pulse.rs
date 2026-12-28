@@ -131,6 +131,17 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             }
         }
 
+        for index in 0..self.pulses.len() {
+            let pulse = &self.pulses[index];
+            let previous = index.checked_sub(1).map(|id| &self.pulses[id]);
+
+            let double_bar = pulse.section_break == Some(0.0)
+                || previous.is_some_and(|p| p.section_break == Some(1.0))
+                || previous.is_some_and(|p| p.volta.is_some() && pulse.volta.is_some());
+
+            self.pulses[index].double_bar = double_bar;
+        }
+
         self.apply_bridge_tones();
         self.set_measure_boundary();
 
@@ -859,6 +870,7 @@ impl<'a, 'b> PulseResolver<'a, 'b> {
             section_id: context.id,
             measure_start: false,
             section_break: None,
+            double_bar: false,
             markers: Vec::new(),
             volta: volta.cloned(),
             groups: stack,

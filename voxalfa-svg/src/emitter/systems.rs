@@ -406,7 +406,7 @@ impl<'a> SystemEmitter<'a> {
             if volta_boundary {
                 self.emit_double_barline(x, top, bottom, segments, classic)?;
                 first_barline = false;
-            } else if pulse.measure_start {
+            } else if pulse.measure_start && !pulse.double_bar {
                 self.emit_barline(x, top, bottom, segments, classic, first_barline)?;
                 first_barline = false;
             }
@@ -511,7 +511,9 @@ impl<'a> SystemEmitter<'a> {
                 let start = column_unit(clock, voice_pulse.factor);
                 let cell_x = self.origin_x + offset + start * usable_width;
 
-                let lead = if step == 0 && pulse.accent == PulseAccent::Strong {
+                let lead = if step == 0
+                    && (pulse.accent == PulseAccent::Strong || pulse.double_bar)
+                {
                     self.note_metrics.barline_inset()
                 } else {
                     self.note_metrics.lead
@@ -712,6 +714,10 @@ impl<'a> SystemEmitter<'a> {
     }
 
     fn emit_pulse_accent(&mut self, pulse: &SystemPulse, cell_x: f32, baseline: f32) -> Result<()> {
+        if pulse.double_bar {
+            return Ok(());
+        }
+
         let fonts = self.fonts;
         let lead = self.note_metrics.lead;
 

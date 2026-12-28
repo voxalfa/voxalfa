@@ -41,12 +41,10 @@ pub fn place_lyrics(
     let starts = tokens
         .iter()
         .map(|token| {
+            let pulse = &ctx.system.pulses[token.start_pulse];
+
             token.start_unit == 0.0
-                && ctx
-                    .system
-                    .pulses
-                    .get(token.start_pulse)
-                    .is_some_and(|pulse| pulse.accent == PulseAccent::Strong)
+                && (pulse.accent == PulseAccent::Strong || pulse.double_bar)
         })
         .collect::<Vec<_>>();
 

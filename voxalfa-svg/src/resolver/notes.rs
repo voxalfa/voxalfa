@@ -77,6 +77,7 @@ impl NoteMetrics {
             .map(|(step, column)| {
                 let lead = match (step, pulse.accent) {
                     (0, PulseAccent::Strong) => self.barline_inset(),
+                    (0, _) if pulse.double_bar => self.barline_inset(),
                     _ => self.lead,
                 };
 
