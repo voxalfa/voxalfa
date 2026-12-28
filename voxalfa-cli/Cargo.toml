@@ -15,6 +15,7 @@ path = "src/main.rs"
 clap = { workspace = true }
 codespan-reporting = "0.13.1"
 glob = "0.3.4"
+serde_json = { workspace = true }
 similar = { version = "3.1.1", features = ["inline"] }
 thiserror = { workspace = true }
 voxalfa-build-info = { workspace = true }

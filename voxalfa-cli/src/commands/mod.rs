@@ -1,5 +1,6 @@
 pub mod check;
 pub mod format;
+pub mod header;
 pub mod link;
 pub mod lyrics;
 pub mod midi;
@@ -10,8 +11,8 @@ pub mod xml;
 use clap::Subcommand;
 
 use crate::commands::{
-    check::CheckParams, format::FormatParams, link::LinkParams, lyrics::LyricsParams,
-    midi::MidiParams, pdf::PdfParams, svg::SvgParams, xml::XmlParams,
+    check::CheckParams, format::FormatParams, header::HeaderParams, link::LinkParams,
+    lyrics::LyricsParams, midi::MidiParams, pdf::PdfParams, svg::SvgParams, xml::XmlParams,
 };
 
 #[derive(Subcommand)]
@@ -20,6 +21,8 @@ pub enum CliCommand {
     Format(FormatParams),
     /// Format the provided partition files
     Check(CheckParams),
+    /// Dump the header metadata and parameters as JSON
+    Header(HeaderParams),
     /// Link tokenized lyrics to the a given file
     Link(LinkParams),
     /// Convert partitions into MIDI files

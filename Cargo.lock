@@ -1990,6 +1990,7 @@ dependencies = [
  "clap",
  "codespan-reporting",
  "glob",
+ "serde_json",
  "similar 3.1.1",
  "thiserror",
  "voxalfa-build-info",

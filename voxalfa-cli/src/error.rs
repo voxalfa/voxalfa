@@ -7,6 +7,9 @@ pub enum Error {
     #[error("IO error: {0}")]
     Io(#[from] io::Error),
 
+    #[error("{0}")]
+    Serde(#[from] serde_json::Error),
+
     #[error("Validator error: {0}")]
     Validator(#[from] voxalfa_core::error::Error),
 

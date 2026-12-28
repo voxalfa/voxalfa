@@ -27,6 +27,7 @@ fn main() -> ExitCode {
     let result = match cli.command {
         CliCommand::Format(params) => format::execute(params),
         CliCommand::Check(params) => check::execute(params),
+        CliCommand::Header(params) => header::execute(params),
         CliCommand::Link(params) => link::execute(params),
         CliCommand::Midi(params) => midi::execute(params),
         CliCommand::Xml(params) => xml::execute(params),
