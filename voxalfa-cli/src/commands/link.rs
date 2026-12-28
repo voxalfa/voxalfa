@@ -17,6 +17,9 @@ use crate::{
 pub struct LinkParams {
     /// File path
     file: String,
+    /// Output path
+    #[clap(short, long)]
+    output: Option<String>,
     /// Tokenized lyrics in JSON format (reads from stdin when omitted)
     #[clap(short, long)]
     tokens: Option<String>,
@@ -27,6 +30,7 @@ pub struct LinkParams {
 
 pub fn execute(params: LinkParams) -> Result<ExitCode> {
     let file = read_file(params.file.into())?;
+    let output_path = params.output.as_ref().unwrap_or(&file.path);
     let output = parse_file(&file.content)?;
     let mut cli_reporter = CliReporter::new(1);
 
@@ -37,7 +41,7 @@ pub fn execute(params: LinkParams) -> Result<ExitCode> {
 
     if params.annotate {
         let content = Formatter::new(&output).inject(Injection::slots())?;
-        write_file(&file.path, content)?;
+        write_file(output_path, content)?;
         return Ok(cli_reporter.finalize());
     }
 
@@ -53,7 +57,7 @@ pub fn execute(params: LinkParams) -> Result<ExitCode> {
 
     match result {
         Ok((linked, errors)) => {
-            write_file(&file.path, linked)?;
+            write_file(output_path, linked)?;
 
             if !errors.is_empty() {
                 for error in &errors {
