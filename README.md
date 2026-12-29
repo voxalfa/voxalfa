@@ -6,14 +6,11 @@
 
 [Documentation](https://voxalfa.github.io/documentation) · [Playground](https://voxalfa.github.io/playground) · [Download](https://github.com/voxalfa/voxalfa/releases) · [Roadmap](https://github.com/voxalfa/voxalfa/milestone/1) · [License](LICENSE)
 
-[![Build/test](https://github.com/voxalfa/voxalfa/actions/workflows/ci.yml/badge.svg)](https://github.com/voxalfa/voxalfa/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/voxalfa/voxalfa?include_prereleases&style=flat)](https://github.com/voxalfa/voxalfa/releases) [![GitHub Repo stars](https://img.shields.io/github/stars/voxalfa/voxalfa?style=flat)](https://github.com/voxalfa/voxalfa/stargazers)
+[![Build/test](https://github.com/voxalfa/voxalfa/actions/workflows/ci.yml/badge.svg)](https://github.com/voxalfa/voxalfa/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/voxalfa/voxalfa?style=flat)](https://github.com/voxalfa/voxalfa/releases) [![GitHub Repo stars](https://img.shields.io/github/stars/voxalfa/voxalfa?style=flat)](https://github.com/voxalfa/voxalfa/stargazers)
 
 </div>
 
 Voxalfa is a declarative, data-oriented language for composing and storing Tonic Sol-fa scores in a compact, human-readable format.
-
-> [!NOTE]
-> This project is currently in beta phase. The language specification is mostly stable, but bugs are still expected.
 
 ## Key Features
 
