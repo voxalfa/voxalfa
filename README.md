@@ -30,12 +30,6 @@ Prebuilt binaries for the CLI and the language server are available on the [rele
 
 For an introduction to the language and how to use the CLI, head over to the [documentation](https://voxalfa.github.io/documentation). You can also try it right now in your [browser](https://voxalfa.github.io/playground).
 
-## Roadmap
-
-Voxalfa is currently in early development. Features are rapidly evolving, and frequent breaking changes are expected until the stable release.
-
-Track current progress and upcoming features on our [Roadmap](https://github.com/voxalfa/voxalfa/milestone/1).
-
 ## License
 
 Licensed under the [Apache-2.0](LICENSE) license.
