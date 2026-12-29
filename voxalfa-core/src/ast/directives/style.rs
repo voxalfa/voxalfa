@@ -1,6 +1,8 @@
 use std::collections::BTreeMap;
 
-use super::utils::{AssignmentContext, BoxAssignment, invalid_directive, resolve_assignment};
+use super::utils::{
+    AssignmentContext, BoxAssignment, Choice, invalid_directive, resolve_assignment,
+};
 use crate::{
     ast::{
         parser::Parser,
@@ -185,6 +187,37 @@ impl FontStretch {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum TextAlign {
+    #[default]
+    Left,
+    Center,
+    Right,
+}
+
+impl TextAlign {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Left => "left",
+            Self::Center => "center",
+            Self::Right => "right",
+        }
+    }
+}
+
+impl Choice for TextAlign {
+    const ERROR: &'static str = "invalid text alignment";
+
+    fn parse_choice(value: &str) -> Option<Self> {
+        match value {
+            "left" => Some(Self::Left),
+            "center" => Some(Self::Center),
+            "right" => Some(Self::Right),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct ElementStyle {
     pub sid: ScopeId,
@@ -194,6 +227,7 @@ pub struct ElementStyle {
     pub font_weight: Option<u16>,
     pub font_stretch: Option<FontStretch>,
     pub italic: Option<bool>,
+    pub text_align: Option<TextAlign>,
     pub color: Option<String>,
     pub underline_stroke: Option<f32>,
     pub underline_gap: Option<f32>,
@@ -209,6 +243,7 @@ impl ElementStyle {
         merge_option(&mut self.font_weight, &patch.font_weight);
         merge_option(&mut self.font_stretch, &patch.font_stretch);
         merge_option(&mut self.italic, &patch.italic);
+        merge_option(&mut self.text_align, &patch.text_align);
         merge_option(&mut self.color, &patch.color);
         merge_option(&mut self.underline_stroke, &patch.underline_stroke);
         merge_option(&mut self.underline_gap, &patch.underline_gap);
@@ -338,6 +373,7 @@ pub fn parse_style(parser: &mut Parser, data: &AssignmentData) -> Option<(String
             "line-gap" => ctx.assign_number(fields, &mut style.line_gap),
             "font-family" => ctx.assign(fields, &mut style.font_family),
             "font-size" => ctx.assign_number(fields, &mut style.font_size),
+            "text-align" => ctx.assign_choice(fields, &mut style.text_align),
 
             "font-style" if let Some(symbol) = ctx.parse::<String>() => {
                 match symbol.value.as_str() {

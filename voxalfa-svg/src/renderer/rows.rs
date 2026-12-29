@@ -1,6 +1,6 @@
 use voxalfa_core::{
     ast::directives::{
-        BoxAssignment, ElementStyle, Row, RowCell, Template, TemplateField, TemplatePart,
+        BoxAssignment, ElementStyle, Row, RowCell, Template, TemplateField, TemplatePart, TextAlign,
     },
     output::lyrics::ResolvedLyrics,
 };
@@ -312,9 +312,32 @@ impl<'a> RowLayoutBuilder<'a> {
     }
 
     fn wrap_cell(&self, cell: Cell<'a>, width: f32) -> Vec<RowText> {
-        let available = (width - cell.style.element.x_space()).max(1.0);
+        let element = &cell.style.element;
+        let available = (width - element.x_space()).max(1.0);
         let lines = self.wrap_segments(&cell.segments, available);
         let mut texts = Vec::new();
+
+        if let Some(align) = element.text_align {
+            let widths = lines
+                .iter()
+                .map(|segments| self.line_width(segments))
+                .collect::<Vec<_>>();
+
+            let block = widths.iter().copied().fold(0.0, f32::max);
+            let start = self.line_start(&cell, block);
+
+            for (line, segments) in lines.into_iter().enumerate() {
+                let offset = match align {
+                    TextAlign::Left => 0.0,
+                    TextAlign::Center => (block - widths[line]) / 2.0,
+                    TextAlign::Right => block - widths[line],
+                };
+
+                self.push_line(&mut texts, segments, start + offset, line);
+            }
+
+            return texts;
+        }
 
         for (line, segments) in lines.into_iter().enumerate() {
             if let [segment] = segments.as_slice() {
@@ -332,36 +355,48 @@ impl<'a> RowLayoutBuilder<'a> {
             }
 
             let width = self.line_width(&segments);
+            let start = self.line_start(&cell, width);
 
-            let start = match cell.anchor {
-                TextAnchor::Start => cell.x + cell.style.element.left(),
-                TextAnchor::Middle => {
-                    cell.x + (cell.style.element.left() - cell.style.element.right() - width) / 2.0
-                }
-                TextAnchor::End => cell.x - cell.style.element.right() - width,
-            };
-
-            let mut x = start;
-            let mut previous: Option<(usize, RowTextStyle<'a>)> = None;
-
-            for segment in segments {
-                if let Some((index, style)) = &previous
-                    && *index != segment.id
-                {
-                    x += style.element.gap_to(segment.style.element);
-                }
-
-                let segment_width = segment.style.font.width(&segment.text);
-                let index = segment.id;
-                let style = segment.style.clone();
-
-                texts.push(RowText::start(segment.text, x, segment.style, line));
-                x += segment_width;
-                previous = Some((index, style));
-            }
+            self.push_line(&mut texts, segments, start, line);
         }
 
         texts
+    }
+
+    fn line_start(&self, cell: &Cell<'a>, width: f32) -> f32 {
+        let element = &cell.style.element;
+
+        match cell.anchor {
+            TextAnchor::Start => cell.x + element.left(),
+            TextAnchor::Middle => cell.x + (element.left() - element.right() - width) / 2.0,
+            TextAnchor::End => cell.x - element.right() - width,
+        }
+    }
+
+    fn push_line(
+        &self,
+        texts: &mut Vec<RowText>,
+        segments: Vec<TextSegment<'a>>,
+        mut x: f32,
+        line: usize,
+    ) {
+        let mut previous: Option<(usize, RowTextStyle<'a>)> = None;
+
+        for segment in segments {
+            if let Some((index, style)) = &previous
+                && *index != segment.id
+            {
+                x += style.element.gap_to(segment.style.element);
+            }
+
+            let segment_width = segment.style.font.width(&segment.text);
+            let index = segment.id;
+            let style = segment.style.clone();
+
+            texts.push(RowText::start(segment.text, x, segment.style, line));
+            x += segment_width;
+            previous = Some((index, style));
+        }
     }
 
     fn line_width(&self, segments: &[TextSegment<'a>]) -> f32 {

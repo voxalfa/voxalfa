@@ -427,6 +427,12 @@ pub const STYLE_PARAMS: &[ParamSpec] = &[
         doc: "Font stretch, from \"ultra-condensed\" to \"ultra-expanded\".",
     },
     ParamSpec {
+        name: "text-align",
+        type_str: "\"left\" | \"center\" | \"right\"",
+        snippet: "text-align=${1:\"left\"}",
+        doc: "Text alignment inside row cells.",
+    },
+    ParamSpec {
         name: "font-weight",
         type_str: "string",
         snippet: "font-weight=\"${1:normal}\"",
@@ -733,6 +739,24 @@ pub const FONT_STYLE_VALUES: &[BuiltinValueSpec] = &[
     },
 ];
 
+pub const TEXT_ALIGN_VALUES: &[BuiltinValueSpec] = &[
+    BuiltinValueSpec {
+        label: "left",
+        detail: "Left",
+        doc: "Align lines to the left edge of the text block.",
+    },
+    BuiltinValueSpec {
+        label: "center",
+        detail: "Center",
+        doc: "Center lines inside the text block.",
+    },
+    BuiltinValueSpec {
+        label: "right",
+        detail: "Right",
+        doc: "Align lines to the right edge of the text block.",
+    },
+];
+
 pub const FONT_WEIGHT_VALUES: &[BuiltinValueSpec] = &[
     BuiltinValueSpec {
         label: "thin",
@@ -836,6 +860,7 @@ impl DirectiveKind {
                 "font-style" => Some(FONT_STYLE_VALUES),
                 "font-weight" => Some(FONT_WEIGHT_VALUES),
                 "font-stretch" => Some(FONT_STRETCH_VALUES),
+                "text-align" => Some(TEXT_ALIGN_VALUES),
                 _ => None,
             },
             _ => None,
