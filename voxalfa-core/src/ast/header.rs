@@ -66,7 +66,7 @@ impl Header {
                 .directives
                 .voice
                 .as_ref()
-                .and_then(|directive| directive.include.as_ref().map(|voices| voices.as_slice())),
+                .and_then(|directive| directive.include.as_deref()),
         }
     }
 
