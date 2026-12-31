@@ -236,7 +236,7 @@ pub struct VersesDirective {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct VoiceDirective {
     pub sid: ScopeId,
-    pub include: Vec<usize>,
+    pub include: Option<Vec<usize>>,
     pub names: Vec<String>,
     pub lead: Option<usize>,
     pub fields: BTreeMap<String, SymbolId>,
@@ -523,23 +523,13 @@ fn parse_voice(parser: &mut Parser, data: &AssignmentData) -> Option<VoiceDirect
         }
     }
 
-    if let Some(include) = include {
-        Some(VoiceDirective {
-            sid: data.scope_id,
-            include,
-            names,
-            lead,
-            fields,
-        })
-    } else {
-        invalid_directive(
-            parser,
-            data.value_range,
-            "voice",
-            "missing 'include' field",
-        );
-        None
-    }
+    Some(VoiceDirective {
+        sid: data.scope_id,
+        include,
+        names,
+        lead,
+        fields,
+    })
 }
 
 fn parse_midi(parser: &mut Parser, data: &AssignmentData) -> Option<MidiDirective> {
