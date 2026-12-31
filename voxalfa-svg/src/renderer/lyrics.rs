@@ -1,10 +1,8 @@
-use voxalfa_core::ast::{
-    directives::BoxAssignment, lyrics::LyricOperatorKind, solfa::PulseAccent,
-};
+use voxalfa_core::ast::{directives::BoxAssignment, lyrics::LyricOperatorKind, solfa::PulseAccent};
 
 use crate::{
     model::LyricToken,
-    renderer::{context::LayoutContext, geometry::SystemGeometry},
+    renderer::{constants::NOTE_EXTRA, context::LayoutContext, geometry::SystemGeometry},
 };
 
 #[derive(Debug)]
@@ -43,8 +41,7 @@ pub fn place_lyrics(
         .map(|token| {
             let pulse = &ctx.system.pulses[token.start_pulse];
 
-            token.start_unit == 0.0
-                && (pulse.accent == PulseAccent::Strong || pulse.double_bar)
+            token.start_unit == 0.0 && (pulse.accent == PulseAccent::Strong || pulse.double_bar)
         })
         .collect::<Vec<_>>();
 
@@ -175,7 +172,11 @@ fn fit_last(
         .last()
         .map_or(f32::NEG_INFINITY, |item| item.x + item.width);
 
-    let overflow = segment.x + segment.width - boundary;
+    let mut overflow = segment.x + segment.width - boundary;
+
+    if ctx.is_classic() {
+        overflow += NOTE_EXTRA;
+    }
 
     if overflow > 0.0 {
         segment.x = (segment.x - overflow).max(left);

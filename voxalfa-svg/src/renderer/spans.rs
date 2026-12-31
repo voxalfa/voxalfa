@@ -10,7 +10,7 @@ use crate::{
 use super::{
     collision::Rect,
     constants::*,
-    dynamics::voice_row,
+    dynamics::resolve_voice_row,
     geometry::SystemGeometry,
     markers::{MarkerLayout, PlacedMarker},
     systems::SystemRow,
@@ -79,7 +79,7 @@ impl SpanPlan {
             };
 
             let center_y = if let Some(voice) = span.voice.as_ref() {
-                let Some(row) = voice_row(rows, voice.id) else {
+                let Some(row) = resolve_voice_row(rows, voice.id) else {
                     continue;
                 };
 

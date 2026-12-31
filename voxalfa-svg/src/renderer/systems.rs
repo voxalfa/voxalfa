@@ -1,10 +1,6 @@
-use voxalfa_core::ast::directives::BoxAssignment;
+use voxalfa_core::ast::directives::{BoxAssignment, SystemLayoutStyle};
 
-use crate::{
-    fonts::Fonts,
-    model::{System, VoiceInstance},
-    renderer::markers::PlacedMarker,
-};
+use crate::{fonts::Fonts, model::VoiceInstance, renderer::markers::PlacedMarker};
 
 use super::{
     constants::*,
@@ -74,20 +70,28 @@ pub fn solfa_segments(rows: &[SystemRow], fonts: &Fonts, y: f32) -> Vec<(f32, f3
     segments
 }
 
-fn collect_lyric_rows(system: &System) -> Vec<Vec<(usize, usize)>> {
-    let mut rows = vec![Vec::new(); system.voices.len()];
+fn collect_lyric_rows(ctx: &LayoutContext) -> Vec<Vec<(usize, usize)>> {
+    let mut rows = vec![Vec::new(); ctx.system.voices.len()];
 
-    for (group_index, group) in system.lyric_groups.iter().enumerate() {
-        let last_voice = group
+    for (group_index, group) in ctx.system.lyric_groups.iter().enumerate() {
+        let voice_indices = group
             .voices
             .iter()
-            .filter_map(|voice| system.voices.iter().position(|item| item == voice))
-            .max();
+            .filter_map(|voice| ctx.system.voices.iter().position(|item| item == voice))
+            .collect::<Vec<_>>();
 
-        if let Some(last_voice) = last_voice {
+        let layout = ctx.options.system_layout.layout;
+        let last_index = voice_indices.len().saturating_sub(1);
+
+        let target = match layout {
+            SystemLayoutStyle::Classic => last_index / 2,
+            SystemLayoutStyle::Simplified => last_index,
+        };
+
+        if let Some(target) = voice_indices.get(target) {
             for (verse_index, verse) in group.verses.iter().enumerate() {
                 if !verse.is_empty() {
-                    rows[last_voice].push((group_index, verse_index));
+                    rows[*target].push((group_index, verse_index));
                 }
             }
         };
@@ -102,11 +106,10 @@ fn layout_rows(
     span_plan: &SpanPlan,
 ) -> (Vec<SystemRow>, ColumnLayout) {
     let geometry = SystemGeometry::new(*ctx);
-    let lyric_rows = collect_lyric_rows(ctx.system);
+    let lyric_rows = collect_lyric_rows(ctx);
     let elements = &ctx.options.elements;
 
     let voice_height = ctx.fonts.text.note.line_height() + elements.note.y_space();
-
     let lyric_height = ctx.fonts.text.lyric.line_height() + elements.lyrics.y_space();
 
     let dynamic_height = ctx.fonts.label.dynamic.line_height()

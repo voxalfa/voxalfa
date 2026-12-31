@@ -10,11 +10,7 @@ use super::{
 };
 
 impl MarkerLayout {
-    pub fn has_voice_dynamic(
-        &self,
-        voice: &VoiceInstance,
-        global_voice: Option<usize>,
-    ) -> bool {
+    pub fn has_voice_dynamic(&self, voice: &VoiceInstance, global_voice: Option<usize>) -> bool {
         Some(voice.id) != global_voice
             && self.markers.iter().any(|marker| {
                 marker.kind == MarkerKind::Dynamic
@@ -40,7 +36,7 @@ impl MarkerLayout {
                 continue;
             }
 
-            let Some(row) = voice_row(rows, voice.id) else {
+            let Some(row) = resolve_voice_row(rows, voice.id) else {
                 continue;
             };
 
@@ -49,7 +45,7 @@ impl MarkerLayout {
     }
 }
 
-pub fn voice_row(rows: &[SystemRow], id: usize) -> Option<&SystemRow> {
+pub fn resolve_voice_row(rows: &[SystemRow], id: usize) -> Option<&SystemRow> {
     rows.iter()
         .find(|row| matches!(&row.kind, SystemRowKind::Voice(current) if current.id == id))
 }
